@@ -20,6 +20,18 @@ All issues across mobile, website, Clergy Dashboard, and Supabase live in `VineM
 - **Stop on open decisions:** If an item relies on an open choice (such as a **"Decision needed"** marker in `apps/web/docs/dashboard/glossary.md`), file or link a *Decision Needed* issue instead of guessing.
 - **Slack issue creation:** Built-in Slack `/github open` bypasses GitHub's structured YAML forms, so issue creation happens directly on GitHub rather than from Slack for now.
 
+### Right-sizing specs
+
+Match spec ceremony to change risk so lightweight maintenance stays fast while trust boundaries are always reviewed upfront:
+
+| Change type | Artefact | What to include |
+| :--- | :--- | :--- |
+| New user behaviour, schema/RLS changes, permissions, or UK GDPR / safeguarding data | **Feature / Spec** (`feature-spec.yml` / `write-spec`) | Keep to ~1 screen: Goal, Non-goals, 3–6 testable EARS criteria (`WHEN ... THEN ... SHALL ...`), Data/RLS impact (who can read/write, `security_invoker`, personal data), and Open Decisions |
+| Sentry crashes, UI regressions, and non-sensitive bugs | **Bug Report** (`bug-report.yml`) | Reproduction steps, expected vs actual output, and 1–3 acceptance checks (never paste real personal data or live exploit detail) |
+| Dependency bumps, docs tweaks, and routine lint/CI chores | **No spec needed** | Open a scoped branch and PR directly following [CONTRIBUTING.md](../../CONTRIBUTING.md) |
+
+- **Small-team AI division of labour:** Humans own intent, trust boundaries, and Tier 3 (`CODEOWNERS`) review; AI agents implement from the spec, write regression tests, and run `pre-pr-verify` + `security-audit`; deterministic CI (`test (20.x)`, `supabase-gate`, `codeowner-gate`, CodeQL) enforces the floor.
+
 ### Labels overview
 
 - **Issue type:** `enhancement`, `bug`, `decision`, `question`, `wontfix`
@@ -104,3 +116,16 @@ Context and guardrails live in the repository so every developer's agent shares 
   - `church-data-protection` — UK GDPR and safeguarding checks for personal data changes
   - `security-audit` — Security review checklist (findings stay out of tracked files and public PRs)
 - **Automated PR reviews:** Codex (`chatgpt-codex-connector`) reviews PRs automatically on open and on `@codex review` comments. See [CONTRIBUTING.md](../../CONTRIBUTING.md) for the full branching, risk-tier PR, and merge rules.
+
+---
+
+## 6. Weekly security and quality hygiene
+
+Run a **20–30 minute Monday "Zero-Inbox Hygiene" pass** rather than letting dependency and code-scanning alerts accumulate or building noisy unattended PR bots:
+
+1. **Dependabot PRs:** Review and Squash & merge the grouped weekly PRs targeting `dev` once CI passes (verify `apps/web` Vercel Preview builds; keep `apps/mobile` aligned with `npx expo install --check` rather than piecemeal React Native bumps).
+2. **`#sentry-alerts`:** Triage unresolved alerts (`👀` while investigating → *Bug Report* referencing the Sentry short ID without personal data → `✅`).
+3. **GitHub Security and quality (CodeQL):** Keep open alerts at zero by fixing genuine findings in small PRs with neutral titles, or dismissing confirmed false positives in GitHub with a documented reason.
+
+- **Public-repo safety rule:** Never post leaked secrets, unpatched exploit details, or church-member personal data in public issues, PRs, or automated bot comments. Report vulnerabilities privately via [`SECURITY.md`](../../SECURITY.md).
+- **Scanner policy & open setup tasks:** See [GitHub Security and quality](../security/access-and-secrets.md#github-security-and-quality) and the open [security-tooling TODO checklist](../security/access-and-secrets.md#checks-to-do).

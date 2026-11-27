@@ -115,6 +115,7 @@ Examples:
 - All issues, including Clergy Dashboard issues, live in `VineMe-App/vineme2.0`. Reference them as `#<number>` (e.g. `Closes #337`).
 - Dashboard issues were moved here from `VineMe-App/vineme-website`, so they have new numbers. Old links redirect, but old `vineme-website#<number>` references in past commits and PRs use the old numbers.
 - Blank issues are disabled; file new issues using the structured forms in `.github/ISSUE_TEMPLATE/` (*Feature / Spec*, *Bug Report*, or *Decision Needed*).
+- Right-size specs to change risk — see [docs/guides/team-workflow.md#right-sizing-specs](./docs/guides/team-workflow.md#right-sizing-specs) for when to write a full spec vs a lightweight bug report vs no spec.
 
 ### Risk-Tiered PRs & Review Policy
 
@@ -144,6 +145,13 @@ This repository is public, and git history is permanent: deleting a file doesn't
 - **If you commit a secret by mistake:** revoke or rotate it at the provider first, then tell the team privately. Removing the commit isn't enough.
 
 Where each secret lives: [docs/security/access-and-secrets.md](./docs/security/access-and-secrets.md).
+
+### Security Policy & Automated Scanning
+
+- Report security or safeguarding vulnerabilities privately via [`SECURITY.md`](./SECURITY.md) — never in a public issue or PR.
+- GitHub runs Secret Scanning (with push protection), CodeQL code scanning, and weekly grouped Dependabot PRs ([`.github/dependabot.yml`](./.github/dependabot.yml)) targeting `dev`.
+- Keep `apps/mobile` dependency upgrades aligned with Expo SDK checks (`npx expo install --check`); `github-actions` PRs touch `.github/workflows/` and require Code Owner approval (`codeowner-gate`).
+- Open security-tooling TODOs live in [`docs/security/access-and-secrets.md#checks-to-do`](./docs/security/access-and-secrets.md#checks-to-do), and the weekly Monday triage habit is documented in [`docs/guides/team-workflow.md`](./docs/guides/team-workflow.md).
 
 ---
 

@@ -14,6 +14,7 @@ const GITHUB_BRANCH = 'dev'
 const EXTRA_PAGES = [
   /^README\.md$/,
   /^CONTRIBUTING\.md$/,
+  /^SECURITY\.md$/,
   /^supabase\/README\.md$/,
   /^apps\/web\/README\.md$/,
   /^apps\/web\/docs\/.+\.md$/,
@@ -143,6 +144,7 @@ const sidebar = [
       { text: 'Data protection', link: '/security/data-protection' },
       { text: 'Safeguarding', link: '/security/safeguarding' },
       { text: 'Access & secrets', link: '/security/access-and-secrets' },
+      { text: 'Security policy', link: '/repo/SECURITY' },
     ],
   },
   {
