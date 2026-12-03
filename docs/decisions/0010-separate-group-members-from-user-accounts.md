@@ -21,37 +21,20 @@ The kickoff draft of this ADR also covered re-referral, multi-church users and g
 
 ## Decision
 
-- A `users` row exists **only for someone who signed up themselves.** Everyone else (referred or leader-added people) is a group member record, linked to a user if and when they accept an invite and sign up.
+- A `users` row exists **only for someone who signed up themselves.**
+- **We still store referred people's details.** Referrals exist because someone meets a person (say at church on a Sunday) who wants a group and willingly hands over their name, phone number and email so the church can help. VineMe keeps those details, with a record that the person agreed to share them, but **not as a user account.**
+- **Consent is recorded at the point of referral.** The referrer confirms (for example with a tick box) that the person is happy for their details to be shared and to be contacted. The first message the person receives says who passed on their details and how to opt out.
+- **A referred person is linked to a user account only if they sign up themselves**, for example through the invite.
 - **Referred people are never pushed to ChurchSuite.** Only users are ([ADR-0008](./0008-churchsuite-contacts-only.md)). `trigger_sync_churchsuite_contact` must change to fire only for people who signed up themselves.
 
-```mermaid
-erDiagram
-  groups ||--o{ group_members : has
-  users |o--o{ group_members : "linked when invite accepted"
-  group_members ||--o{ invites : "sent via"
-  group_members {
-    uuid id
-    uuid group_id
-    uuid user_id "null until linked"
-    text display_name
-    text status
-    int journey_status
-  }
-  invites {
-    uuid id
-    text token
-    timestamp accepted_at
-  }
-```
-
-Column lists are partial, from the kickoff draft. Aonghas to finalise them against the schema in #436.
+This record states the decision, not the schema. The tables and columns are for Aonghas to design in #436; don't take the kickoff sketch as the design.
 
 ## Options considered
 
 | Option | Pros | Cons |
 | --- | --- | --- |
 | Keep creating full accounts for referred people (today) | No migration | Accounts and ChurchSuite contacts for people who haven't agreed to anything |
-| Separate member records, linked on invite (chosen in principle) | Nothing is created as an account, or synced, until the person signs up | Large migration across `group_memberships`, RLS, the dashboard views and the mobile app |
+| Store referred people's details with a consent record, linked to an account on sign-up (chosen in principle) | Details are kept for follow-up, but nothing is created as an account, or synced, until the person signs up | Large migration across `group_memberships`, RLS, the dashboard views and the mobile app |
 
 ## Consequences
 
