@@ -1,0 +1,30 @@
+# ADR-0017: Merging is not releasing: web ships with `main`, mobile ships on purpose
+
+- **Status:** Proposed (drafted from Jacob's "How we build VineMe together" deck; to confirm with Olly and Jacob)
+- **Date:** 2026-12-03
+- **Deciders:** Jacob, Olly (to confirm)
+- **Scope:** web, mobile, infra
+- **Related:** [guides/deployment.md](../guides/deployment.md), [ADR-0011](./0011-one-dev-branch-and-release-to-main.md)
+
+## Context
+
+The website deploys continuously, but mobile apps go through store review and stay installed for months. One release process can't fit both.
+
+## Decision
+
+- **Web** ships when a release PR from `dev` merges into `main`: Vercel deploys production automatically. Mobile-only commits skip the web build.
+- **Mobile** ships deliberately: `eas build --profile production` and `eas submit`, then a tag such as `mobile-v2.0.4`. `main` does not push over-the-air updates. An urgent store fix while `dev` has moved on is branched as `release/mobile-x.y.z` from the tag.
+- Releases are announced in **#tech**.
+
+## Options considered
+
+| Option | Pros | Cons |
+| --- | --- | --- |
+| Web on merge, mobile on purpose (chosen) | Fast web, controlled mobile | Two processes to know |
+| Auto OTA updates from `main` | Mobile fixes reach users faster | Risky with store review and old builds |
+
+## Consequences
+
+- **Good:** a merge to `dev` never surprises users.
+- **Trade-off:** someone has to run the mobile release steps.
+- **Open question:** who decides when `dev` is released to `main`, and how often?
