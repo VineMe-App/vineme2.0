@@ -3,6 +3,7 @@
 - **Status:** Accepted (backfilled)
 - **Date:** 2026-11-21
 - **Scope:** mobile, db
+- **Related:** issue #437 (two-factor sign-in for the Clergy Dashboard)
 
 ## Context
 
