@@ -37,6 +37,14 @@ Don't write one for bug fixes, refactors that keep behaviour, or copy and UI twe
 | [0009](./0009-church-website-embed-for-group-discovery.md) | Offer a VineMe embed for church websites | Accepted | 2026-11-21 |
 | [0010](./0010-separate-group-members-from-user-accounts.md) | Only create a user account when someone signs up themselves | **Proposed** (agreed in principle; design in #436) | 2026-11-21 |
 | [0011](./0011-separate-dev-supabase-project.md) | Use a separate free Supabase project with dummy data for development | **Proposed** | 2026-12-07 |
+| [0011](./0011-one-dev-branch-and-release-to-main.md) | Work on one shared `dev` branch and release to `main` | **Proposed** | 2026-12-03 |
+| [0012](./0012-every-change-starts-with-an-issue.md) | Every change starts with an issue, tracked on one board | **Proposed** | 2026-12-03 |
+| [0013](./0013-agents-follow-agents-md-and-project-skills.md) | AI agents follow AGENTS.md and the project skills | **Proposed** | 2026-12-03 |
+| [0014](./0014-risk-tiers-decide-review.md) | Risk tiers decide who reviews a pull request | **Proposed** | 2026-12-03 |
+| [0015](./0015-required-checks-on-every-pr.md) | Required automated checks on every pull request | **Proposed** | 2026-12-03 |
+| [0016](./0016-keep-dev-shippable.md) | Keep `dev` shippable with feature flags and expand-migrate-contract | **Proposed** | 2026-12-03 |
+| [0017](./0017-merging-is-not-releasing.md) | Merging is not releasing: web ships with `main`, mobile ships on purpose | **Proposed** | 2026-12-03 |
+| [0018](./0018-public-repo-security-and-team-habits.md) | Treat the repo as public, and keep a weekly maintenance routine | **Proposed** | 2026-12-03 |
 | [0019](./0019-re-referral-creates-a-new-request.md) | A re-referral archives the old request and creates a new one | **Proposed** | 2026-12-03 |
 | [0020](./0020-church-memberships-for-multi-church-users.md) | Support users who belong to more than one church | **Proposed** (for later) | 2026-12-03 |
 | [0021](./0021-group-types.md) | Support different types of group | **Proposed** (not scoped) | 2026-12-03 |
