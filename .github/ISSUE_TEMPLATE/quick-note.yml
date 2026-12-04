@@ -1,0 +1,33 @@
+name: Quick Note / Triage
+description: Quickly log an idea, bug, or question without filling out a full spec (will be triaged and expanded later)
+title: ""
+labels: ["needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this lightweight form for quick human capture (e.g., from a phone or a non-dev teammate).
+        Developers working with an AI coding agent should use the **`create-issue`** skill instead.
+        Never paste real personal data (names, emails, phone numbers, safeguarding notes) or secrets.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What's on your mind?
+      description: Describe the idea, bug, or question in plain English. Add screenshots or links if helpful (no real personal data).
+      placeholder: What happened or what would you like to change?
+    validations:
+      required: true
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Rough Type
+      description: Optional hint to help triage this later.
+      options:
+        - Feature / Idea
+        - Bug
+        - Decision Needed
+        - Not sure
+    validations:
+      required: false

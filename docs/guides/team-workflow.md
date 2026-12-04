@@ -6,19 +6,21 @@
 
 ## 1. Filing and scoping issues
 
-All issues across mobile, website, Clergy Dashboard, and Supabase live in `VineMe-App/vineme2.0`. Blank issues are disabled (`.github/ISSUE_TEMPLATE/config.yml`), so pick one of the three structured forms:
+All issues across mobile, website, Clergy Dashboard, and Supabase live in `VineMe-App/vineme2.0`. Blank issues are disabled (`.github/ISSUE_TEMPLATE/config.yml`), so developers working with an AI coding agent should use the **`create-issue`** skill (which interviews you via `grilling`, inspects the codebase, and fills out the right form). Manual filing on GitHub uses one of four structured forms:
 
 | Form | Template | Auto-label | When to use |
 | :--- | :--- | :--- | :--- |
-| **Feature / Spec** | `.github/ISSUE_TEMPLATE/feature-spec.yml` | `enhancement` | New behaviour or a scoped implementation task with testable EARS acceptance criteria (`WHEN ... THEN ... SHALL ...`), doc/ADR links, non-goals, and data/RLS impact |
-| **Bug Report** | `.github/ISSUE_TEMPLATE/bug-report.yml` | `bug` | Broken behaviour with reproduction steps, expected vs actual output, role/environment context, and fix criteria (never paste real personal data) |
+| **Feature / Spec** | `.github/ISSUE_TEMPLATE/feature-spec.yml` | `enhancement` | New behaviour or a scoped implementation task with a plain-English summary, testable EARS acceptance criteria (`WHEN ... THEN ... SHALL ...`), doc/ADR links, non-goals, and data/RLS impact |
+| **Bug Report** | `.github/ISSUE_TEMPLATE/bug-report.yml` | `bug` | Broken behaviour with a plain-English summary, reproduction steps, expected vs actual output, role/environment context, and fix criteria (never paste real personal data) |
 | **Decision Needed** | `.github/ISSUE_TEMPLATE/decision-needed.yml` | `decision` | Any unresolved product, schema, glossary, or privacy ambiguity blocking work |
+| **Quick Note / Triage** | `.github/ISSUE_TEMPLATE/quick-note.yml` | `needs-triage` | Lightweight capture for non-dev teammates or mobile filing, later expanded via `cleanup-issues` |
 
 **Working rules:**
 
 - **One logical issue per PR:** Keep unrelated clean-ups in separate issues rather than bundling them into an active branch.
+- **Native hierarchy and blockers:** Break multi-PR work into GitHub **Sub-issues** and link prerequisites with GitHub's native **Blocking / Blocked by** feature instead of plain-text lists.
 - **Stop on open decisions:** If an item relies on an open choice (such as a **"Decision needed"** marker in `apps/web/docs/dashboard/glossary.md`), file or link a *Decision Needed* issue instead of guessing.
-- **Slack issue creation:** Built-in Slack `/github open` bypasses GitHub's structured YAML forms, so issue creation happens directly on GitHub rather than from Slack for now.
+- **Slack issue creation:** Built-in Slack `/github open` bypasses GitHub's structured YAML forms, so issue creation happens via `create-issue` or directly on GitHub rather than from Slack for now.
 
 ### Right-sizing specs
 
@@ -26,8 +28,8 @@ Match spec ceremony to change risk so lightweight maintenance stays fast while t
 
 | Change type | Artefact | What to include |
 | :--- | :--- | :--- |
-| New user behaviour, schema/RLS changes, permissions, or UK GDPR / safeguarding data | **Feature / Spec** (`feature-spec.yml` / `write-spec`) | Keep to ~1 screen: Goal, Non-goals, 3–6 testable EARS criteria (`WHEN ... THEN ... SHALL ...`), Data/RLS impact (who can read/write, `security_invoker`, personal data), and Open Decisions |
-| Sentry crashes, UI regressions, and non-sensitive bugs | **Bug Report** (`bug-report.yml`) | Reproduction steps, expected vs actual output, and 1–3 acceptance checks (never paste real personal data or live exploit detail) |
+| New user behaviour, schema/RLS changes, permissions, or UK GDPR / safeguarding data | **Feature / Spec** (`feature-spec.yml` / `create-issue`) | Keep to ~1 screen: Summary, Goal, Non-goals, 3–6 testable EARS criteria (`WHEN ... THEN ... SHALL ...`), Data/RLS impact (who can read/write, `security_invoker`, personal data), and Open Decisions |
+| Sentry crashes, UI regressions, and non-sensitive bugs | **Bug Report** (`bug-report.yml`) | Summary, reproduction steps, expected vs actual output, and 1–3 acceptance checks (never paste real personal data or live exploit detail) |
 | Dependency bumps, docs tweaks, and routine lint/CI chores | **No spec needed** | Open a scoped branch and PR directly following [CONTRIBUTING.md](../../CONTRIBUTING.md) |
 
 - **Small-team AI division of labour:** Humans own intent, trust boundaries, and Tier 3 (`CODEOWNERS`) review; AI agents implement from the spec, write regression tests, and run `pre-pr-verify` + `security-audit`; deterministic CI (`test (20.x)`, `supabase-gate`, `codeowner-gate`, CodeQL) enforces the floor.
@@ -35,7 +37,7 @@ Match spec ceremony to change risk so lightweight maintenance stays fast while t
 ### Labels overview
 
 - **Issue type:** `enhancement`, `bug`, `decision`, `question`, `wontfix`
-- **Triage & sizing:** `good first issue`, `urgent`, `size:S` (<1h), `size:M` (2–3h), `size:L` (>1 session)
+- **Triage & sizing:** `needs-triage`, `good first issue`, `urgent`, `size:S` (<1h), `size:M` (2–3h), `size:L` (>1 session)
 - **Area & epic tags:** Monorepo/dashboard areas (`dashboard`, `needs-dev`, `data`, `overview`, `follow-ups`, `groups`, `members`, `insights`, `settings`, `shared`, `design`) and existing mobile epics (`Onboarding`, `Home Page`, `Group Explorer`, `Group Management`, `Friends`, `Newcomers`, `Notifications`, `Permissions`, `Analytics`, `Profile`, `UI/UX`)
 - **Automation (bot-managed):** `risk:low`, `risk:medium`, `risk:high`, `eas-build`, `codex`
 
@@ -109,7 +111,10 @@ Context and guardrails live in the repository so every developer's agent shares 
 
 - **Instruction hierarchy:** Root [`AGENTS.md`](../../AGENTS.md) plus scoped guides (`apps/mobile/AGENTS.md`, `apps/web/AGENTS.md`, `supabase/AGENTS.md`). Each `CLAUDE.md` imports its matching `AGENTS.md`.
 - **Reusable skills (`.agents/skills/`, symlinked at `.claude/skills/`):**
-  - `write-spec` — Turn a feature idea or issue into a testable specification
+  - `create-issue` — Interview via `grilling`, inspect codebase/docs, and publish a spec-ready GitHub issue
+  - `cleanup-issues` — Audit, align, split, and wire sub-issues/blockers across open GitHub issues
+  - `grilling` — Relentless design-tree interview to resolve requirements and open choices
+  - `humanizer` — Remove AI writing tells from human-facing prose without changing facts
   - `implement-issue` — End-to-end issue flow from `dev` branch through PR and verification
   - `supabase-migration` — Safe SQL migrations (`security_invoker`, RLS, backward compatibility, `db:types`)
   - `pre-pr-verify` — Scoped lint, typecheck, test, build, and migration checks before committing

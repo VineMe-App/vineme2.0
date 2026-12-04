@@ -42,7 +42,7 @@ test('Tier 2: AGENTS.md, CLAUDE.md, .agents/**, docs/.vitepress/**, and app code
     'apps/web/AGENTS.md',
     'CLAUDE.md',
     'apps/mobile/CLAUDE.md',
-    '.agents/skills/write-spec/SKILL.md',
+    '.agents/skills/create-issue/SKILL.md',
     '.claude/skills',
     'docs/.vitepress/config.mts',
     'apps/web/components/dashboard/OverviewCard.tsx',

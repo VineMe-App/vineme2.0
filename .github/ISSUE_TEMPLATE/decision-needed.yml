@@ -7,6 +7,16 @@ body:
     attributes:
       value: |
         Use this form whenever implementation would otherwise force an agent or contributor to guess a domain definition, privacy rule, or architecture choice.
+        Using an AI coding agent? Run the **`create-issue`** skill to draft and link this automatically.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: 1–2 plain-English sentences stating the decision needed and why it matters.
+      placeholder: Short, plain-English summary of the choice to make.
+    validations:
+      required: true
 
   - type: textarea
     id: context
@@ -37,7 +47,7 @@ body:
     id: blocked
     attributes:
       label: Blocked Issues / PRs
-      description: Reference any issues or docs blocked until this is settled (e.g., `#375`, `docs/glossary.md`).
-      placeholder: "#..."
+      description: Prefer linking blocked issues using GitHub's native Blocking / Blocked by feature; list any affected docs or non-issue refs here (e.g., `docs/glossary.md`).
+      placeholder: docs/glossary.md
     validations:
-      required: true
+      required: false
