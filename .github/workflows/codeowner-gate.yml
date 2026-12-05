@@ -1,7 +1,7 @@
 name: Code Owner Gate
 
 on:
-  pull_request_target:
+  pull_request:
     branches: [dev, main]
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   pull_request_review:
