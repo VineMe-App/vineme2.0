@@ -7,20 +7,6 @@ const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '..');
 const DEFAULT_CODEOWNERS_PATH = path.join(REPO_ROOT, '.github', 'CODEOWNERS');
 
-const TIER1_EXCLUDED_PATTERNS = [
-  /(^|\/)(AGENTS|CLAUDE|GEMINI)\.md$/i,
-  /^\.(agents|claude|cursor)\//,
-  /^docs\/\.vitepress\//,
-];
-
-const TIER1_ALLOWED_PATTERNS = [
-  /^docs\//,
-  /\.md$/i,
-  /\.(png|jpe?g|svg|gif|webp|ico|ttf|otf|woff2?)$/i,
-  /(^|\/)__tests__\//,
-  /\.(test|spec)\.[cm]?[jt]sx?$/i,
-];
-
 export function normalizePath(filePath) {
   return String(filePath)
     .trim()
@@ -85,15 +71,6 @@ export function matchesCodeownersPattern(filePath, rawPattern) {
   return codeownersPatternToRegex(rawPattern).test(normalized);
 }
 
-export function isLowRiskFile(filePath) {
-  const normalized = normalizePath(filePath);
-  if (!normalized) return false;
-  if (TIER1_EXCLUDED_PATTERNS.some((re) => re.test(normalized))) {
-    return false;
-  }
-  return TIER1_ALLOWED_PATTERNS.some((re) => re.test(normalized));
-}
-
 export function classifyFiles(files, codeownersPatterns) {
   const normalized = [
     ...new Set(files.map(normalizePath).filter(Boolean)),
@@ -101,11 +78,9 @@ export function classifyFiles(files, codeownersPatterns) {
 
   if (normalized.length === 0) {
     return {
-      tier: 'medium',
-      label: 'risk:medium',
-      eligibleForAutoMerge: false,
+      tier: 'standard',
+      label: 'risk:standard',
       matchedHighRisk: [],
-      matchedMediumRisk: [],
       totalFiles: 0,
     };
   }
@@ -120,32 +95,15 @@ export function classifyFiles(files, codeownersPatterns) {
     return {
       tier: 'high',
       label: 'risk:high',
-      eligibleForAutoMerge: false,
       matchedHighRisk,
-      matchedMediumRisk: [],
-      totalFiles: normalized.length,
-    };
-  }
-
-  const matchedMediumRisk = normalized.filter((file) => !isLowRiskFile(file));
-
-  if (matchedMediumRisk.length > 0) {
-    return {
-      tier: 'medium',
-      label: 'risk:medium',
-      eligibleForAutoMerge: false,
-      matchedHighRisk: [],
-      matchedMediumRisk,
       totalFiles: normalized.length,
     };
   }
 
   return {
-    tier: 'low',
-    label: 'risk:low',
-    eligibleForAutoMerge: true,
+    tier: 'standard',
+    label: 'risk:standard',
     matchedHighRisk: [],
-    matchedMediumRisk: [],
     totalFiles: normalized.length,
   };
 }

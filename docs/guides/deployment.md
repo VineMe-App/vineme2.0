@@ -40,7 +40,7 @@ Env var locations per environment: [environment-setup.md](./environment-setup.md
 
 ## 3. Deploying Web (`apps/web`)
 
-1. **Pull Requests & `dev`:** Every PR and merge to `dev` builds a **Vercel Preview URL**. Authors of Tier 2 (`risk:medium`) PRs verify UI changes on the Preview URL before merging to `dev`.
+1. **Pull Requests & `dev`:** Every PR and merge to `dev` builds a **Vercel Preview URL**. Authors of Standard (`risk:standard`) PRs verify UI changes on the Preview URL before merging manually to `dev`.
 2. **Release to Production (`dev` → `main`):**
    - Open a release PR from `dev` into `main` (always use **Create a merge commit** so `dev` and `main` never diverge).
    - Ensure `test (20.x)`, `supabase-gate`, `codeowner-gate` (enforcing Code Owner approval on `CODEOWNERS` paths when not authored by `@hugheshallettj` or `@tomoakley`), and **1 approving review** pass.

@@ -222,14 +222,14 @@ test('determineTargetStatus handles issues, branches, PR tiers, merge to dev, an
     'In Progress'
   );
 
-  // Tier 2: awaiting CI -> In Progress; CI green -> Code Complete
+  // Standard: awaiting CI -> In Progress; CI green -> Code Complete
   assert.equal(
     determineTargetStatus({
       event: 'pull_request',
       baseRef: 'dev',
       state: 'open',
       isDraft: false,
-      riskLabel: 'risk:medium',
+      riskLabel: 'risk:standard',
       requiredChecksPassed: false,
       currentStatus: 'Backlog',
     }).targetStatus,
@@ -241,7 +241,7 @@ test('determineTargetStatus handles issues, branches, PR tiers, merge to dev, an
       baseRef: 'dev',
       state: 'open',
       isDraft: false,
-      riskLabel: 'risk:medium',
+      riskLabel: 'risk:standard',
       requiredChecksPassed: true,
       approvedByCodeOwner: false,
       hasChangesRequested: false,
@@ -250,7 +250,7 @@ test('determineTargetStatus handles issues, branches, PR tiers, merge to dev, an
     'Code Complete'
   );
 
-  // Tier 3: CI green without Code Owner approval stays In Progress
+  // High: CI green without Code Owner approval stays In Progress
   assert.equal(
     determineTargetStatus({
       event: 'workflow_run',
@@ -266,7 +266,7 @@ test('determineTargetStatus handles issues, branches, PR tiers, merge to dev, an
     null
   );
 
-  // Tier 3: CI green + Code Owner approval -> Code Complete
+  // High: CI green + Code Owner approval -> Code Complete
   assert.equal(
     determineTargetStatus({
       event: 'pull_request_review',
@@ -283,7 +283,7 @@ test('determineTargetStatus handles issues, branches, PR tiers, merge to dev, an
     'Code Complete'
   );
 
-  // Tier 3 authored by Code Owner: CI green moves straight to Code Complete without extra reviewer
+  // High authored by Code Owner: CI green moves straight to Code Complete without extra reviewer
   assert.equal(
     determineTargetStatus({
       event: 'workflow_run',

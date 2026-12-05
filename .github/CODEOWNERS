@@ -1,6 +1,5 @@
 # High-risk paths require Code Owner approval (enforced by codeowner-gate for PRs not authored by @hugheshallettj or @tomoakley).
-# Standard UI, copy, and feature paths outside this list can merge to dev with 0 approvals
-# once CI checks pass.
+# Standard paths outside this list (`risk:standard`) require passing CI checks and a manual merge by the author (0 extra approvals; auto-merge disabled).
 
 # Database schema, migrations, RLS policies, seed, config, and Edge Functions
 /supabase/migrations/ @hugheshallettj @tomoakley
@@ -31,3 +30,15 @@
 /apps/mobile/src/services/auth.ts @hugheshallettj @tomoakley
 /apps/mobile/src/services/permissions.ts @hugheshallettj @tomoakley
 /apps/mobile/src/services/supabase.ts @hugheshallettj @tomoakley
+
+# Security, governance, ADRs, business rules, and AI agent instructions
+/docs/security/ @hugheshallettj @tomoakley
+/SECURITY.md @hugheshallettj @tomoakley
+/docs/decisions/ @hugheshallettj @tomoakley
+/docs/business-rules.md @hugheshallettj @tomoakley
+/CONTRIBUTING.md @hugheshallettj @tomoakley
+/.agents/ @hugheshallettj @tomoakley
+/.claude/ @hugheshallettj @tomoakley
+AGENTS.md @hugheshallettj @tomoakley
+CLAUDE.md @hugheshallettj @tomoakley
+GEMINI.md @hugheshallettj @tomoakley

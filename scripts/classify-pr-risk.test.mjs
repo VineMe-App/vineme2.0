@@ -3,11 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import {
-  classifyFiles,
-  isLowRiskFile,
-  parseCodeowners,
-} from './classify-pr-risk.mjs';
+import { classifyFiles, parseCodeowners } from './classify-pr-risk.mjs';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const CODEOWNERS_PATH = path.resolve(SCRIPT_DIR, '../.github/CODEOWNERS');
@@ -15,60 +11,45 @@ const codeownersPatterns = parseCodeowners(
   fs.readFileSync(CODEOWNERS_PATH, 'utf8')
 );
 
-test('Tier 1: docs, non-agent markdown, static assets, and tests auto-merge cleanly', () => {
-  const result = classifyFiles(
-    [
-      'docs/README.md',
-      'docs/glossary.md',
-      'docs/public/vineme-logo-email.png',
-      'CONTRIBUTING.md',
-      'apps/web/docs/dashboard/README.md',
-      'apps/mobile/src/__tests__/groups.test.ts',
-      'apps/mobile/src/services/groups.spec.tsx',
-    ],
-    codeownersPatterns
-  );
-
-  assert.equal(result.tier, 'low');
-  assert.equal(result.label, 'risk:low');
-  assert.equal(result.eligibleForAutoMerge, true);
-  assert.deepEqual(result.matchedHighRisk, []);
-  assert.deepEqual(result.matchedMediumRisk, []);
-});
-
-test('Tier 2: AGENTS.md, CLAUDE.md, .agents/**, docs/.vitepress/**, and app code are excluded from Tier 1', () => {
-  const tier2Inputs = [
-    'AGENTS.md',
-    'apps/web/AGENTS.md',
-    'CLAUDE.md',
-    'apps/mobile/CLAUDE.md',
-    '.agents/skills/create-issue/SKILL.md',
-    '.claude/skills',
+test('Standard tier: general docs, assets, tests, and standard app/package code classify as risk:standard', () => {
+  const standardInputs = [
+    'docs/README.md',
+    'docs/getting-started.md',
+    'docs/glossary.md',
+    'docs/features/referrals/README.md',
+    'docs/public/vineme-logo-email.png',
     'docs/.vitepress/config.mts',
+    'apps/web/docs/dashboard/README.md',
+    'apps/mobile/src/__tests__/groups.test.ts',
+    'apps/mobile/src/services/groups.spec.tsx',
     'apps/web/components/dashboard/OverviewCard.tsx',
     'apps/mobile/src/components/ui/Button.tsx',
     'packages/shared/src/database.ts',
   ];
 
-  for (const file of tier2Inputs) {
-    assert.equal(
-      isLowRiskFile(file),
-      false,
-      `Expected ${file} not to qualify as Tier 1 low-risk`
-    );
+  const batchResult = classifyFiles(standardInputs, codeownersPatterns);
+  assert.equal(batchResult.tier, 'standard');
+  assert.equal(batchResult.label, 'risk:standard');
+  assert.deepEqual(batchResult.matchedHighRisk, []);
+  assert.equal(batchResult.totalFiles, standardInputs.length);
+
+  for (const file of standardInputs) {
     const result = classifyFiles([file], codeownersPatterns);
-    assert.equal(result.tier, 'medium', `Expected ${file} to be Tier 2`);
-    assert.equal(result.eligibleForAutoMerge, false);
+    assert.equal(result.tier, 'standard', `Expected ${file} to be Standard`);
+    assert.equal(result.label, 'risk:standard');
+    assert.deepEqual(result.matchedHighRisk, []);
   }
 });
 
-test('Tier 2 safe fallback when no files are provided', () => {
+test('Standard tier safe fallback when no files are provided', () => {
   const result = classifyFiles([], codeownersPatterns);
-  assert.equal(result.tier, 'medium');
-  assert.equal(result.eligibleForAutoMerge, false);
+  assert.equal(result.tier, 'standard');
+  assert.equal(result.label, 'risk:standard');
+  assert.deepEqual(result.matchedHighRisk, []);
+  assert.equal(result.totalFiles, 0);
 });
 
-test('Tier 3: all CODEOWNERS high-risk paths escalate to risk:high', () => {
+test('High tier: all CODEOWNERS high-risk paths escalate to risk:high', () => {
   const highRiskFiles = [
     'supabase/migrations/20261124000000_add_test.sql',
     'supabase/functions/create-referred-user/index.ts',
@@ -88,6 +69,18 @@ test('Tier 3: all CODEOWNERS high-risk paths escalate to risk:high', () => {
     'apps/mobile/src/services/auth.ts',
     'apps/mobile/src/services/permissions.ts',
     'apps/mobile/src/services/supabase.ts',
+    'docs/security/access-and-secrets.md',
+    'SECURITY.md',
+    'docs/decisions/0001-record-architecture-decisions.md',
+    'docs/business-rules.md',
+    'CONTRIBUTING.md',
+    'AGENTS.md',
+    'apps/web/AGENTS.md',
+    'CLAUDE.md',
+    'apps/mobile/CLAUDE.md',
+    'GEMINI.md',
+    '.agents/skills/create-issue/SKILL.md',
+    '.claude/skills',
   ];
 
   for (const file of highRiskFiles) {
@@ -95,29 +88,38 @@ test('Tier 3: all CODEOWNERS high-risk paths escalate to risk:high', () => {
     assert.equal(
       result.tier,
       'high',
-      `Expected ${file} to match CODEOWNERS as Tier 3 high-risk`
+      `Expected ${file} to match CODEOWNERS as High-risk`
     );
     assert.equal(result.label, 'risk:high');
-    assert.equal(result.eligibleForAutoMerge, false);
     assert.deepEqual(result.matchedHighRisk, [file]);
   }
 });
 
-test('Mixed-tier PRs always escalate to the highest tier present', () => {
+test('Mixed-tier PRs always escalate to risk:high when any CODEOWNERS file is touched', () => {
   const docsPlusAgents = classifyFiles(
     ['docs/README.md', 'AGENTS.md'],
     codeownersPatterns
   );
-  assert.equal(docsPlusAgents.tier, 'medium');
-  assert.equal(docsPlusAgents.eligibleForAutoMerge, false);
-  assert.deepEqual(docsPlusAgents.matchedMediumRisk, ['AGENTS.md']);
+  assert.equal(docsPlusAgents.tier, 'high');
+  assert.equal(docsPlusAgents.label, 'risk:high');
+  assert.deepEqual(docsPlusAgents.matchedHighRisk, ['AGENTS.md']);
+
+  const docsPlusSecurity = classifyFiles(
+    ['docs/README.md', 'docs/security/safeguarding.md'],
+    codeownersPatterns
+  );
+  assert.equal(docsPlusSecurity.tier, 'high');
+  assert.equal(docsPlusSecurity.label, 'risk:high');
+  assert.deepEqual(docsPlusSecurity.matchedHighRisk, [
+    'docs/security/safeguarding.md',
+  ]);
 
   const docsPlusMigration = classifyFiles(
     ['docs/README.md', 'supabase/migrations/20261124_rls.sql'],
     codeownersPatterns
   );
   assert.equal(docsPlusMigration.tier, 'high');
-  assert.equal(docsPlusMigration.eligibleForAutoMerge, false);
+  assert.equal(docsPlusMigration.label, 'risk:high');
   assert.deepEqual(docsPlusMigration.matchedHighRisk, [
     'supabase/migrations/20261124_rls.sql',
   ]);

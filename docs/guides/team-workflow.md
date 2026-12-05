@@ -32,14 +32,14 @@ Match spec ceremony to change risk so lightweight maintenance stays fast while t
 | Sentry crashes, UI regressions, and non-sensitive bugs | **Bug Report** (`bug-report.yml`) | Summary, reproduction steps, expected vs actual output, and 1–3 acceptance checks (never paste real personal data or live exploit detail) |
 | Dependency bumps, docs tweaks, and routine lint/CI chores | **No spec needed** | Open a scoped branch and PR directly following [CONTRIBUTING.md](../../CONTRIBUTING.md) |
 
-- **Small-team AI division of labour:** Humans own intent, trust boundaries, and Tier 3 (`CODEOWNERS`) review; AI agents implement from the spec, write regression tests, and run `pre-pr-verify` + `security-audit`; deterministic CI (`test (20.x)`, `supabase-gate`, `codeowner-gate`, CodeQL) enforces the floor.
+- **Small-team AI division of labour:** Humans own intent, trust boundaries, and High-risk (`CODEOWNERS`) review; AI agents implement from the spec, write regression tests, and run `pre-pr-verify` + `security-audit`; deterministic CI (`test (20.x)`, `supabase-gate`, `codeowner-gate`, CodeQL) enforces the floor.
 
 ### Labels overview
 
 - **Issue type:** `enhancement`, `bug`, `decision`, `question`, `wontfix`
 - **Triage & sizing:** `needs-triage`, `good first issue`, `urgent`, `size:S` (<1h), `size:M` (2–3h), `size:L` (>1 session)
 - **Area & epic tags:** Monorepo/dashboard areas (`dashboard`, `needs-dev`, `data`, `overview`, `follow-ups`, `groups`, `members`, `insights`, `settings`, `shared`, `design`) and existing mobile epics (`Onboarding`, `Home Page`, `Group Explorer`, `Group Management`, `Friends`, `Newcomers`, `Notifications`, `Permissions`, `Analytics`, `Profile`, `UI/UX`)
-- **Automation (bot-managed):** `risk:low`, `risk:medium`, `risk:high`, `eas-build`, `codex`
+- **Automation (bot-managed):** `risk:standard`, `risk:high` (PR-only), `eas-build`, `codex`
 
 ---
 
