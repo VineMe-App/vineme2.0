@@ -155,7 +155,7 @@ test('evaluateRequiredChecks inspects latest check run per required check', () =
 });
 
 test('determineTargetStatus handles issues, branches, PR tiers, merge to dev, and terminal guards', () => {
-  // Unassigned new issue -> Backlog; pre-assigned new issue -> In Progress
+  // New issues (unassigned or pre-assigned to Area Lead) -> Disputed / Backlog
   assert.equal(
     determineTargetStatus({
       event: 'issues',
@@ -163,7 +163,7 @@ test('determineTargetStatus handles issues, branches, PR tiers, merge to dev, an
       currentStatus: null,
       issueAssigned: false,
     }).targetStatus,
-    'Backlog'
+    'Disputed / Backlog'
   );
   assert.equal(
     determineTargetStatus({
@@ -172,23 +172,31 @@ test('determineTargetStatus handles issues, branches, PR tiers, merge to dev, an
       currentStatus: null,
       issueAssigned: true,
     }).targetStatus,
-    'In Progress'
+    'Disputed / Backlog'
   );
 
-  // Assignment moves Backlog/Ready -> In Progress, never pulls back Code Complete or Ready for QA
+  // Assignment never changes board status
   assert.equal(
     determineTargetStatus({
       event: 'issues',
       action: 'assigned',
-      currentStatus: 'Ready',
+      currentStatus: 'Todo',
     }).targetStatus,
-    'In Progress'
+    null
   );
   assert.equal(
     determineTargetStatus({
       event: 'issues',
       action: 'assigned',
-      currentStatus: 'Code Complete',
+      currentStatus: 'Disputed / Backlog',
+    }).targetStatus,
+    null
+  );
+  assert.equal(
+    determineTargetStatus({
+      event: 'issues',
+      action: 'assigned',
+      currentStatus: 'Code complete',
     }).targetStatus,
     null
   );
@@ -201,28 +209,28 @@ test('determineTargetStatus handles issues, branches, PR tiers, merge to dev, an
     null
   );
 
-  // Branch creation moves Backlog -> In Progress
+  // Branch creation moves Disputed / Backlog -> In Progress
   assert.equal(
     determineTargetStatus({
       event: 'create',
-      currentStatus: 'Backlog',
+      currentStatus: 'Disputed / Backlog',
     }).targetStatus,
     'In Progress'
   );
 
-  // Draft PR -> In Progress (including reverting Code Complete -> In Progress)
+  // Draft PR -> In Progress (including reverting Code complete -> In Progress)
   assert.equal(
     determineTargetStatus({
       event: 'pull_request',
       baseRef: 'dev',
       state: 'open',
       isDraft: true,
-      currentStatus: 'Code Complete',
+      currentStatus: 'Code complete',
     }).targetStatus,
     'In Progress'
   );
 
-  // Standard: awaiting CI -> In Progress; CI green -> Code Complete
+  // Standard: awaiting CI -> In Progress; CI green -> Code complete
   assert.equal(
     determineTargetStatus({
       event: 'pull_request',
@@ -231,7 +239,7 @@ test('determineTargetStatus handles issues, branches, PR tiers, merge to dev, an
       isDraft: false,
       riskLabel: 'risk:standard',
       requiredChecksPassed: false,
-      currentStatus: 'Backlog',
+      currentStatus: 'Disputed / Backlog',
     }).targetStatus,
     'In Progress'
   );
@@ -247,7 +255,7 @@ test('determineTargetStatus handles issues, branches, PR tiers, merge to dev, an
       hasChangesRequested: false,
       currentStatus: 'In Progress',
     }).targetStatus,
-    'Code Complete'
+    'Code complete'
   );
 
   // High: CI green without Code Owner approval stays In Progress
@@ -266,7 +274,7 @@ test('determineTargetStatus handles issues, branches, PR tiers, merge to dev, an
     null
   );
 
-  // High: CI green + Code Owner approval -> Code Complete
+  // High: CI green + Code Owner approval -> Code complete
   assert.equal(
     determineTargetStatus({
       event: 'pull_request_review',
@@ -280,10 +288,10 @@ test('determineTargetStatus handles issues, branches, PR tiers, merge to dev, an
       hasChangesRequested: false,
       currentStatus: 'In Progress',
     }).targetStatus,
-    'Code Complete'
+    'Code complete'
   );
 
-  // High authored by Code Owner: CI green moves straight to Code Complete without extra reviewer
+  // High authored by Code Owner: CI green moves straight to Code complete without extra reviewer
   assert.equal(
     determineTargetStatus({
       event: 'workflow_run',
@@ -297,10 +305,10 @@ test('determineTargetStatus handles issues, branches, PR tiers, merge to dev, an
       hasChangesRequested: false,
       currentStatus: 'In Progress',
     }).targetStatus,
-    'Code Complete'
+    'Code complete'
   );
 
-  // Changes requested moves Code Complete back to In Progress
+  // Changes requested moves Code complete back to In Progress
   assert.equal(
     determineTargetStatus({
       event: 'pull_request_review',
@@ -311,7 +319,7 @@ test('determineTargetStatus handles issues, branches, PR tiers, merge to dev, an
       requiredChecksPassed: true,
       approvedByCodeOwner: false,
       hasChangesRequested: true,
-      currentStatus: 'Code Complete',
+      currentStatus: 'Code complete',
     }).targetStatus,
     'In Progress'
   );
@@ -323,12 +331,22 @@ test('determineTargetStatus handles issues, branches, PR tiers, merge to dev, an
       baseRef: 'dev',
       state: 'closed',
       merged: true,
-      currentStatus: 'Code Complete',
+      currentStatus: 'Code complete',
     }).targetStatus,
     'Ready for QA'
   );
 
-  // Already Done stays untouched even when another PR merges
+  // Already Done + Tested (or legacy Done) stays untouched even when another PR merges
+  assert.equal(
+    determineTargetStatus({
+      event: 'pull_request',
+      baseRef: 'dev',
+      state: 'closed',
+      merged: true,
+      currentStatus: 'Done + Tested',
+    }).targetStatus,
+    null
+  );
   assert.equal(
     determineTargetStatus({
       event: 'pull_request',

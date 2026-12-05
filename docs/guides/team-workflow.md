@@ -37,21 +37,23 @@ Match spec ceremony to change risk so lightweight maintenance stays fast while t
 ### Labels overview
 
 - **Issue type:** `enhancement`, `bug`, `decision`, `question`, `wontfix`
+- **Ownership areas (from [CONTRIBUTING.md](../../CONTRIBUTING.md#team-and-area-ownership)):** `area:security`, `area:repo`, `area:database`, `area:group-leader`, `area:clergy-dashboard`, `area:churchsuite`, `area:church-websites`, `area:re-referral`
+- **Code scopes & cross-cutting tags:** `mobile`, `web`, `db`, `integrations`, `design`, `notifications`
+- **Clergy Dashboard page & dev tags:** `overview`, `follow-ups`, `groups`, `members`, `insights`, `settings`, `shared`, `needs-dev`
 - **Triage & sizing:** `needs-triage`, `good first issue`, `urgent`, `size:S` (<1h), `size:M` (2–3h), `size:L` (>1 session)
-- **Area & epic tags:** Monorepo/dashboard areas (`dashboard`, `needs-dev`, `data`, `overview`, `follow-ups`, `groups`, `members`, `insights`, `settings`, `shared`, `design`) and existing mobile epics (`Onboarding`, `Home Page`, `Group Explorer`, `Group Management`, `Friends`, `Newcomers`, `Notifications`, `Permissions`, `Analytics`, `Profile`, `UI/UX`)
 - **Automation (bot-managed):** `risk:standard`, `risk:high` (PR-only), `eas-build`, `codex`
 
 ---
 
 ## 2. Planning with VineMe 3.0 and Milestones
 
-Rather than splitting separate project boards per feature or app, the team shares **one living Organization-level GitHub Project (`VineMe 3.0`)** under `VineMe-App`:
+Rather than splitting separate project boards per feature or app, the team shares **one living Organization-level GitHub Project (`VineMe 3.0`)** under `VineMe-App`. Every issue must live on `VineMe 3.0`:
 
-- **Status columns (`Status` field):** `Backlog` → `Ready` → `In Progress` → `Code Complete` → `Ready for QA` → `Done`
+- **Status columns (`Status` field):** `Disputed / Backlog` → `Todo` → `In Progress` → `Code complete` → `Ready for QA` → `Done + Tested` (plus `Blocked` for issues with unresolved `blocked_by` dependencies)
 - **Recommended Saved Views on `VineMe 3.0`:**
   - **Board:** Kanban grouped by `Status` for daily stand-ups and sprint flow
-  - **Dashboard:** Filtered to `dashboard` / web issues
-  - **Mobile:** Filtered to `apps/mobile` / mobile epic labels
+  - **Dashboard:** Filtered to `area:clergy-dashboard` / `web` issues
+  - **Mobile:** Filtered to `mobile` / `area:group-leader` issues
   - **QA Queue:** Filtered to `Status = Ready for QA` for testing against Preview builds before shipping to `main`
   - **Decisions Needed:** Filtered to `label = decision` to unblock stalled engineering work
   - **Roadmap:** Grouped by **Milestone**
@@ -65,29 +67,29 @@ The diagram below shows how GitHub events automatically move an issue across `Vi
 
 ```mermaid
 flowchart LR
-  O["Issue opened<br/>(unassigned)"] --> B["Backlog"]
-  R["Ready<br/>(human triaged)"] --> IP["In Progress"]
-  W["Assigned, branch created,<br/>or PR opened to dev"] --> IP
-  IP -->|"CI green (+ Code Owner<br/>if risk:high)"| CC["Code Complete"]
+  O["Issue opened<br/>(with or without Area Lead)"] --> B["Disputed / Backlog"]
+  T["Todo<br/>(human triaged)"] --> IP["In Progress"]
+  W["Branch created (`<type>/<n>-*`)<br/>or PR opened to dev"] --> IP
+  IP -->|"CI green (+ Code Owner<br/>if risk:high)"| CC["Code complete"]
   CC -->|"Changes requested or<br/>draft/CI re-run"| IP
   CC -->|"Merged into dev"| QA["Ready for QA"]
-  QA -->|"Human QA verified"| D["Done"]
+  QA -->|"Human QA verified"| D["Done + Tested"]
 ```
 
 | Transition | Trigger evaluated by `scripts/project-triage.mjs` | Guardrails |
 | :--- | :--- | :--- |
-| **→ `Backlog`** | Issue opened with no assignee | Skipped if issue already has a board status |
-| **→ `In Progress`** | Issue opened with an assignee or assigned later; matching branch created (`feat\|fix\|chore\|docs\|refactor/<issue>-*`); draft or open PR targeting `dev` awaiting checks/review; changes requested (`CHANGES_REQUESTED`) | Never pulls an issue back from `Ready for QA` or `Done`; assignment alone never pulls back `Code Complete` |
-| **→ `Code Complete`** | Non-draft PR targeting `dev` where required checks (`test (20.x)` and `supabase-gate`) both pass, no reviewer has `CHANGES_REQUESTED`, and (if `risk:high`) either the PR author is a listed Code Owner (`@hugheshallettj` or `@tomoakley`) or a non-author Code Owner in [`.github/CODEOWNERS`](../../.github/CODEOWNERS) has `APPROVED` | Pulls back to `In Progress` if switched to draft, changes are requested, or a new push resets checks |
-| **→ `Ready for QA`** | Linked PR (`Closes #<n>` or branch `<type>/<n>-...`) is merged into `dev` | Never moves an issue already in `Done`; release PRs targeting `main` are ignored |
-| **→ `Done`** | **Manual** move after verifying on Vercel Preview (`dev`) / Expo `preview` | — |
+| **→ `Disputed / Backlog`** | Issue opened (whether unassigned or pre-assigned to an Area Lead) | Skipped if issue already has a board status; assigning an issue never changes its status |
+| **→ `In Progress`** | Matching branch created (`feat\|fix\|chore\|docs\|refactor/<issue>-*`); draft or open PR targeting `dev` awaiting checks/review; changes requested (`CHANGES_REQUESTED`) | Never pulls an issue back from `Ready for QA` or `Done + Tested`; issue assignment does not trigger this transition |
+| **→ `Code complete`** | Non-draft PR targeting `dev` where required checks (`test (20.x)` and `supabase-gate`) both pass, no reviewer has `CHANGES_REQUESTED`, and (if `risk:high`) either the PR author is a listed Code Owner (`@hugheshallettj` or `@tomoakley`) or a non-author Code Owner in [`.github/CODEOWNERS`](../../.github/CODEOWNERS) has `APPROVED` | Pulls back to `In Progress` if switched to draft, changes are requested, or a new push resets checks |
+| **→ `Ready for QA`** | Linked PR (`Closes #<n>` or branch `<type>/<n>-...`) is merged into `dev` | Never moves an issue already in `Done + Tested`; release PRs targeting `main` are ignored |
+| **→ `Done + Tested`** | **Manual** move after verifying on Vercel Preview (`dev`) / Expo `preview` | — |
 
 ### One-time `VineMe 3.0` setup checklist
 
 For the workflow to update the Org-level project automatically:
 
 1. **Add repo secret `PROJECT_AUTOMATION_TOKEN`:** Create a token (or GitHub App secret) with **Organization Projects (Read & Write)** and **Repository (Read)** access, then save it under **Settings → Secrets and variables → Actions → Repository secrets**. (Until set, the workflow logs a skip message and exits `0`.)
-2. **Confirm exact Status option names on `VineMe 3.0`:** Ensure the `Status` single-select field includes `Backlog`, `Ready`, `In Progress`, `Code Complete`, `Ready for QA`, and `Done`.
+2. **Confirm exact Status option names on `VineMe 3.0`:** Ensure the `Status` single-select field includes `Disputed / Backlog`, `Todo`, `In Progress`, `Code complete`, `Ready for QA`, `Done + Tested`, and `Blocked`.
 3. **Disable GitHub's built-in `Item closed → Done` workflow on `VineMe 3.0`:** Because `dev` is the default branch, merging `Closes #<n>` closes the issue immediately; disabling that built-in rule prevents GitHub from jumping the card past `Ready for QA`.
 
 ---

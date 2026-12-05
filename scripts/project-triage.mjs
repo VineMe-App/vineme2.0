@@ -16,12 +16,26 @@ export const REQUIRED_CHECKS = ['test (20.x)', 'supabase-gate'];
 const ISSUE_BRANCH_RE = /^(?:feat|fix|chore|docs|refactor)\/(\d+)(?:-|$)/i;
 
 const CANONICAL_STATUSES = new Map([
-  ['backlog', 'Backlog'],
-  ['ready', 'Ready'],
+  ['disputed / backlog', 'Disputed / Backlog'],
+  ['backlog', 'Disputed / Backlog'],
+  ['todo', 'Todo'],
+  ['ready', 'Todo'],
   ['in progress', 'In Progress'],
-  ['code complete', 'Code Complete'],
+  ['code complete', 'Code complete'],
   ['ready for qa', 'Ready for QA'],
-  ['done', 'Done'],
+  ['done + tested', 'Done + Tested'],
+  ['done', 'Done + Tested'],
+  ['blocked', 'Blocked'],
+]);
+
+const STATUS_OPTION_ALIASES = new Map([
+  ['disputed / backlog', ['disputed / backlog', 'backlog']],
+  ['todo', ['todo', 'ready']],
+  ['in progress', ['in progress']],
+  ['code complete', ['code complete']],
+  ['ready for qa', ['ready for qa']],
+  ['done + tested', ['done + tested', 'done']],
+  ['blocked', ['blocked']],
 ]);
 
 /**
@@ -250,7 +264,11 @@ export function determineTargetStatus(ctx) {
   const cur = normalizeStatus(ctx.currentStatus);
   const curLower = cur?.toLowerCase() ?? null;
 
-  if (curLower === 'ready for qa' || curLower === 'done') {
+  if (
+    curLower === 'ready for qa' ||
+    curLower === 'done' ||
+    curLower === 'done + tested'
+  ) {
     return {
       targetStatus: null,
       reason: `Preserving terminal status "${cur}"`,
@@ -259,19 +277,10 @@ export function determineTargetStatus(ctx) {
 
   if (ctx.event === 'issues') {
     if (ctx.action === 'opened') {
-      if (ctx.issueAssigned) {
-        if (curLower === 'in progress' || curLower === 'code complete') {
-          return { targetStatus: null, reason: `Already in "${cur}"` };
-        }
-        return {
-          targetStatus: 'In Progress',
-          reason: 'Issue opened with an assignee',
-        };
-      }
       if (!curLower) {
         return {
-          targetStatus: 'Backlog',
-          reason: 'New unassigned issue placed in Backlog',
+          targetStatus: 'Disputed / Backlog',
+          reason: 'New issue added to VineMe 3.0',
         };
       }
       return {
@@ -281,13 +290,10 @@ export function determineTargetStatus(ctx) {
     }
 
     if (ctx.action === 'assigned') {
-      if (curLower === 'code complete' || curLower === 'in progress') {
-        return {
-          targetStatus: null,
-          reason: `Keeping existing status "${cur}" on assignment`,
-        };
-      }
-      return { targetStatus: 'In Progress', reason: 'Issue assigned' };
+      return {
+        targetStatus: null,
+        reason: 'Assignment does not change board status',
+      };
     }
 
     return {
@@ -352,10 +358,10 @@ export function determineTargetStatus(ctx) {
 
   if (readyForMerge) {
     if (curLower === 'code complete') {
-      return { targetStatus: null, reason: 'Already Code Complete' };
+      return { targetStatus: null, reason: 'Already Code complete' };
     }
     return {
-      targetStatus: 'Code Complete',
+      targetStatus: 'Code complete',
       reason: needsCodeOwnerReview
         ? ctx.authorIsCodeOwner
           ? 'Required checks passed for high-risk PR authored by Code Owner'
@@ -581,9 +587,11 @@ async function ensureItemAndSetStatus(
 ) {
   if (!targetStatus) return;
 
-  const option = project.optionsByLowerName.get(
-    targetStatus.trim().toLowerCase()
-  );
+  const targetLower = targetStatus.trim().toLowerCase();
+  const candidates = STATUS_OPTION_ALIASES.get(targetLower) ?? [targetLower];
+  const option = candidates
+    .map((key) => project.optionsByLowerName.get(key))
+    .find(Boolean);
   if (!option) {
     console.warn(
       `[project-triage] Project "${project.title}" is missing Status column "${targetStatus}". Add that column in Project settings to enable this transition.`

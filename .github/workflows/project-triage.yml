@@ -2,7 +2,7 @@ name: Project Auto-Triage
 
 on:
   issues:
-    types: [opened, assigned]
+    types: [opened]
   create: {}
   pull_request:
     branches: [dev]

@@ -54,18 +54,21 @@ Rules during grilling:
 
 ### 4. Preview and confirm before publishing
 
+Read `## Team and Area Ownership` in `CONTRIBUTING.md` to determine the matching ownership area and Area Lead.
+
 Present the complete draft to the user before touching GitHub:
 
 - **Title:** Following the template prefix (`feat(<scope>): ...`, `fix(<scope>): ...`, or `decision: ...`).
 - **Body:** Full Markdown body.
-- **Labels:** Type (`enhancement`, `bug`, `decision`), area/epic labels, and size (`size:S`, `size:M`, `size:L`) from the repo's label list.
+- **Labels:** Type (`enhancement`, `bug`, `decision`), ownership area (`area:security`, `area:repo`, `area:database`, `area:group-leader`, `area:clergy-dashboard`, `area:churchsuite`, `area:church-websites`, `area:re-referral`), code scopes (`mobile`, `web`, `db`), cross-cutting tags (`design`, `notifications`, `integrations`), dashboard page tags (`overview`, `follow-ups`, `groups`, `members`, `insights`, `settings`, `shared`, `needs-dev`), and size (`size:S`, `size:M`, `size:L`).
 - **Milestone:** Proposed milestone (if applicable).
 - **Native GitHub relationships:** Parent issue / sub-issues and `blocked_by` / `blocking` links to wire.
-- **Assignee:** Leave **unassigned by default** (so `.github/workflows/project-triage.yml` places new issues in `Backlog`) unless the user explicitly asks to assign someone.
+- **Assignee (Area Lead):** Auto-assign the matching **Area Lead** from `CONTRIBUTING.md` (assigning does **not** move the card to `In Progress`; creating a `<type>/<issue>-*` branch or opening a PR does). Until `@esthersrm32` is added as a repo collaborator, leave `area:group-leader` issues unassigned and add `Lead: @esthersrm32` in the issue body.
+- **Project:** Always add every created issue to `VineMe 3.0` (Project `#8`) so no issue exists outside `VineMe 3.0`.
 
 Wait for explicit user confirmation before creating the issue.
 
-### 5. Publish and wire native GitHub relationships
+### 5. Publish, add to VineMe 3.0, and wire native relationships
 
 Write the confirmed body to a temporary file (e.g. in `/tmp`) and create the issue:
 
@@ -74,7 +77,14 @@ gh issue create --repo VineMe-App/vineme2.0 \
   --title "<title>" \
   --body-file /tmp/issue-body.md \
   --label "<label1>,<label2>" \
+  [--assignee "<area-lead-login>"] \
   [--milestone "<milestone-title>"]
+```
+
+Add the created issue to `VineMe 3.0` (`Project #8`):
+
+```bash
+gh project item-add 8 --owner VineMe-App --url "<created-issue-url>"
 ```
 
 If wiring native **Sub-issues** or **Blocking / Blocked by** links via `gh api`, always resolve the internal **database `id`** first (never pass the `#number`):
@@ -92,4 +102,4 @@ gh api --method POST repos/VineMe-App/vineme2.0/issues/<blocked_number>/dependen
   -F issue_id=<blocker_db_id>
 ```
 
-Clean up any temporary body file, then report the created issue URL(s) and confirm every label, milestone, sub-issue, and blocking link applied.
+Clean up any temporary body file, then report the created issue URL(s) and confirm every label, assignee, project addition, milestone, sub-issue, and blocking link applied.

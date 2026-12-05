@@ -19,7 +19,8 @@ Audit open GitHub issues in `VineMe-App/vineme2.0` so every issue is clear, accu
 Support both a **full-repo open-issue audit** and **scoped runs** (specific issue numbers, a label such as `needs-triage`, or a milestone).
 
 - **Read live issue templates:** Inspect `.github/ISSUE_TEMPLATE/feature-spec.yml`, `bug-report.yml`, `decision-needed.yml`, and `quick-note.yml` as the single source of truth.
-- **Read repo context:** Check `docs/guides/team-workflow.md` (label taxonomy and right-sizing rules), `docs/glossary.md`, and `apps/web/docs/dashboard/glossary.md` when verifying terminology.
+- **Read repo context:** Check `CONTRIBUTING.md` (Team and Area Ownership), `docs/guides/team-workflow.md` (label taxonomy, `VineMe 3.0` board, and right-sizing rules), `docs/glossary.md`, and `apps/web/docs/dashboard/glossary.md` when verifying ownership, labels, and terminology.
+- **Check `VineMe 3.0` board coverage:** Verify every open issue lives in `VineMe 3.0` (`gh project item-list 8 --owner VineMe-App --limit 500 --format json`) and has matching `area:*` + scope (`mobile`/`web`/`db`/`integrations`) labels and Area Lead assignee from `CONTRIBUTING.md` (noting `Lead: @esthersrm32` in the body while she is outside the org collaborators).
 - **Fetch GitHub state:**
   ```bash
   gh label list --repo VineMe-App/vineme2.0 --limit 100 --json name,description
@@ -101,6 +102,6 @@ gh api --method POST repos/VineMe-App/vineme2.0/issues/<blocked_number>/dependen
   -F issue_id=<blocker_db_id>
 ```
 
-When creating new child sub-issues during a Tier 3 split, leave them **unassigned** by default (so `project-triage.yml` places them in `Backlog`), attach them to the parent via `/sub_issues`, and clean up any `/tmp/issue-*.md` files afterwards.
+When creating new child sub-issues during a Tier 3 split, assign the matching Area Lead (or leave unassigned with `Lead: @esthersrm32` for `area:group-leader` until added to collaborators), add them to `VineMe 3.0` (`gh project item-add 8 --owner VineMe-App --url <url>`), attach them to the parent via `/sub_issues`, and clean up any `/tmp/issue-*.md` files afterwards.
 
 At the end of each batch, summarize every updated/created issue and remind the user of any remaining Tier 4 decisions.
