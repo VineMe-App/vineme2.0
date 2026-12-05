@@ -1,6 +1,6 @@
 # ADR-0007: Keep VineMe's own database rather than relying on ChurchSuite's
 
-- **Status:** Proposed (agreed at the 21 Nov 2026 kickoff; reasoning needs filling in)
+- **Status:** Accepted (agreed at the 21 Nov 2026 kickoff; reasoning added by Olly, 3 Dec 2026)
 - **Date:** 2026-11-21
 - **Deciders:** Olly, Jacob, Aonghas, Dan (kickoff session)
 - **Scope:** db, integrations
@@ -18,7 +18,12 @@ Known factors:
 - Not every church uses ChurchSuite. Some are moving to Planning Center.
 - The follow-up journey (stages, notes, reminders, the Clergy Dashboard) has no equivalent in ChurchSuite.
 
-_TODO: confirm the original reasoning with Olly or Tom (for example: speed of building, offline needs, RLS control, cost)._
+The reasoning, from Olly:
+
+- **We're building a product, and we're responsible for our data.** Owning the database means we decide how it's stored, secured and used.
+- **We don't want to be tied to ChurchSuite's decisions.** If ChurchSuite were the backend, every change it made to its product or API would limit what VineMe can do.
+- **VineMe should be better than ChurchSuite** at helping people find and stay in groups. That isn't possible if we're restricted to its data model.
+- **Not every church uses ChurchSuite.** Some use Planning Center, some use nothing at all.
 
 ## Decision
 
