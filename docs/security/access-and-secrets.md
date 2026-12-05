@@ -2,12 +2,12 @@
 
 > **Summary.** Who can change the code and the production database, and how secrets are kept. Clients only ever hold the anon key; the service role key lives in Edge Function secrets and in one Vercel server route.
 
-Last verified against code: 2026-11-24
+Last verified against code: 2026-12-05
 
 ## Repository
 
 - `VineMe-App/vineme2.0` is **public**. _Decision needed: should it stay public?_
-- Branch rulesets for `dev`, `main`, and branch naming are kept as code in `.github/rulesets/` and active on GitHub: no deletion, no force-push, changes through a pull request, required status checks (`test (20.x)`, `supabase-gate`, and `codeowner-gate`), GitHub Auto-Merge for Tier 1 PRs, and Code Owner review on Tier 3 paths (enforced by `codeowner-gate` when not authored by `@hugheshallettj` or `@tomoakley`).
+- Branch rulesets for `dev`, `main`, and branch naming are kept as code in `.github/rulesets/` and active on GitHub: no deletion, no force-push, changes through a pull request, required status checks (`test (20.x)`, `supabase-gate`, and `codeowner-gate`), GitHub Auto-Merge disabled across the repository, and Code Owner review on High-risk (`CODEOWNERS`) paths (enforced by `codeowner-gate` when not authored by `@hugheshallettj` or `@tomoakley`).
 - Only the 2 organization owners hold `admin` rights (for break-glass emergencies); all other collaborators hold `write` and cannot bypass rulesets or `CODEOWNERS`.
 - Pull requests and branch creation are restricted to repository collaborators (`collaborators_only`).
 - Full branch, risk-tier PR, and merge workflow: [CONTRIBUTING.md](../../CONTRIBUTING.md).
@@ -39,6 +39,16 @@ Rule: AI tool and MCP configs (`.mcp.json`, `.cursor/mcp.json`, `.kiro/`) hold p
 | Preview / staging | _TODO: confirm whether a separate Supabase project exists_ |
 | Production | Real people's data. Hackathon contributors and new joiners should never need it |
 
+## GitHub Security and quality
+
+GitHub monitors `VineMe-App/vineme2.0` using three scanners in the **Security and quality** tab, alongside our public reporting policy in [`SECURITY.md`](../../SECURITY.md):
+
+- **Secret scanning and push protection:** Enabled via [`scripts/setup-branch-protection.sh`](../../scripts/setup-branch-protection.sh). Push protection blocks new credential leaks before they reach GitHub. Any historical secret alert must be handled privately: revoke or rotate active credentials at the provider first, then mark the alert **Revoked** in GitHub — never describe leaked keys in a public issue or PR.
+- **Dependabot (alerts and grouped updates):** Vulnerability alerts are enabled, and [`.github/dependabot.yml`](../../.github/dependabot.yml) schedules grouped weekly Monday PRs targeting `dev` (`dependabot/*` is allowed by [`.github/rulesets/branch-naming-ruleset.json`](../../.github/rulesets/branch-naming-ruleset.json)). Triage by blast radius: prioritise internet-facing `apps/web` runtime packages; keep `apps/mobile` aligned with Expo SDK versions (`npx expo install --check`) rather than piecemeal React Native or Metro bumps; `github-actions` PRs touch `.github/workflows/` (`CODEOWNERS`, `risk:high`) so `codeowner-gate` requires `@hugheshallettj` or `@tomoakley` approval.
+- **Code scanning (CodeQL):** Default setup runs weekly and on pushes/PRs to `dev` (`javascript-typescript` and `actions`). Keep open alerts at zero — fix genuine findings with neutral public PR titles, or dismiss confirmed false positives in GitHub with a documented reason — so new regressions on PRs stand out immediately.
+- **Automated fix PR policy (public repo):** Automated dependency PRs work well when grouped, whereas unattended AI/bot PRs for CodeQL or Sentry alerts are avoided while the repository is public because they can advertise unpatched vulnerabilities, expose UK GDPR personal data, or cause review fatigue. Prefer human-triggered fixes (such as GitHub Copilot Autofix or Sentry Seer reviewed by an engineer) or capped **Draft** PRs with zero personal data or exploit detail in public text.
+- **Public vs private repository trade-off:** GitHub Free includes CodeQL and Secret Scanning on **public** repositories at no cost; making the repository private turns those scanners off unless on a paid GitHub plan. While the repo stays public, maintain strict hygiene around secrets, Sentry links, and neutral security PR titles.
+
 ## Checks to do
 
 **Repo access** (Jacob, Olly)
@@ -63,3 +73,17 @@ Rule: AI tool and MCP configs (`.mcp.json`, `.cursor/mcp.json`, `.kiro/`) hold p
 - [ ] Separate dev and production projects with fake seed data, so hackathon contributors never see real people.
 - [ ] Named owners for running migrations against production. _TODO: name them._
 - [ ] Confirm `dev-impersonate-user` can't run in production: it refuses only when `ENVIRONMENT` (or `APP_ENV`) is `production`, so check that secret is set on every non-dev project, or that the function isn't deployed there at all.
+
+**GitHub Security and quality**
+
+- [ ] **Triage open Secret Scanning alerts privately:** audit any flagged historical credentials in the GitHub Security tab, revoke or rotate anything still active at the provider, mark resolved alerts as **Revoked**, and enable Secret scanning validity checks.
+- [ ] **Enable GitHub Private Vulnerability Reporting** (and decide whether to add a dedicated `security@vineme.app` alias), then update [`SECURITY.md`](../../SECURITY.md).
+- [ ] **One-time dependency baseline refresh (`chore(deps)`):** update key runtime dependencies across `apps/web`, root `package-lock.json`, and `mocks/` (verifying `npm run build:web`, `npm run test:unit`, and `npx expo install --check` for `apps/mobile`) to clear the historical Dependabot backlog before enabling automated security-update PRs.
+- [ ] **One-time CodeQL backlog burn-down:** triage open CodeQL alerts (including adding explicit `permissions:` blocks in `.github/workflows/`), fix genuine findings in small PRs with neutral titles, and dismiss confirmed false positives with documented reasons so open alerts reach zero.
+- [ ] **Tune ongoing Dependabot and CI automation (after baseline cleanup):** refine [`.github/dependabot.yml`](../../.github/dependabot.yml) into targeted Monday groups (`web`, `mobile` excluding Expo-managed major bumps, `github-actions`, and `mocks` if retained), enable Dependabot security updates (`automated-security-fixes`), and handle Dependabot's read-only `GITHUB_TOKEN` in [`.github/workflows/pr-risk-tier.yml`](../../.github/workflows/pr-risk-tier.yml) so bot PRs stay green.
+- [ ] **Optional PR gate and scheduled hygiene:** once CodeQL alerts reach zero, consider adding a Code Scanning rule on `dev` for new High/Critical findings, and optionally a weekly Monday triage digest for Dependabot, CodeQL, and Sentry (human-reviewed, with no unattended auto-merge or public personal data).
+- [ ] **Options for AI-drafted fix PRs (not set up yet, pick later):**
+  - **Copilot Autofix** for CodeQL alerts (free on public repos), using security campaigns to batch fixes into one PR.
+  - **Weekly hygiene workflow** (`anthropics/claude-code-action` or Codex on a Monday cron) that reads Dependabot, CodeQL and Sentry and opens one small PR per area after `pre-pr-verify` and `security-audit`. Open the PRs with a GitHub App token, not `GITHUB_TOKEN`, so required checks run. Send only stack traces and Sentry short IDs to the AI: mobile Sentry sets `sendDefaultPii: true`. The workflow sits in `.github/`, so it is High-risk (`risk:high`).
+  - **Sentry Seer** (a paid Sentry add-on), which does root-cause analysis and opens fix PRs from Sentry issues.
+  - Adopting any of these replaces the "no unattended PR bots" stance in [`docs/guides/team-workflow.md`](../guides/team-workflow.md#6-weekly-security-and-quality-hygiene). Update that guide in the same change.

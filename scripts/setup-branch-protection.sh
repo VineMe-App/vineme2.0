@@ -52,12 +52,12 @@ gh api -X PATCH "repos/${OWNER}/${REPO}" \
   -f allow_squash_merge=true \
   -f allow_merge_commit=true \
   -f allow_rebase_merge=false \
-  -f allow_auto_merge=true \
+  -f allow_auto_merge=false \
   -f delete_branch_on_merge=true \
   -f pull_request_creation_policy=collaborators_only \
   -f squash_merge_commit_title=PR_TITLE \
   -f squash_merge_commit_message=PR_BODY >/dev/null
-echo "Updated repository merge and PR settings (squash/merge enabled, rebase disabled, auto-merge enabled, auto-delete head branches, collaborators-only PRs)."
+echo "Updated repository merge and PR settings (squash/merge enabled, rebase disabled, auto-merge disabled, auto-delete head branches, collaborators-only PRs)."
 
 echo "=== Enabling secret scanning, push protection, and Dependabot alerts ==="
 gh api -X PATCH "repos/${OWNER}/${REPO}" --input - >/dev/null <<'JSON'

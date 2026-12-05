@@ -18,6 +18,42 @@ Welcome! This repository is a monorepo containing the VineMe mobile app, website
 
 ---
 
+## Team and Area Ownership
+
+Agreed at the team meeting on 21 November 2026 (last updated 24 November 2026):
+
+- **Lead:** pushes the area forward and is accountable for it.
+- **Contributor:** helps, reviews, and weighs in.
+
+### People and Load
+
+| Person | GitHub | Leads | Contributes to |
+| :--- | :--- | :--- | :--- |
+| Olly (founder) | `@oyoule91` | Sales, marketing and outreach; Team | Repo and ways of working; Group leader app journey; Clergy dashboard journey; Church websites |
+| Jacob | `@hugheshallettj` | Repo and ways of working | Security; Database structure review; ChurchSuite integration; Church websites |
+| Tom | `@tomoakley` | Security; ChurchSuite integration | Database structure review; Group leader app journey; Re-referral (review) |
+| Aonghas | `@aonghas` | Database structure review; Church websites (with Dan) | Security; Repo and ways of working |
+| Dan | `@danleecreates` | Clergy dashboard journey; Church websites (with Aonghas) | Security; Group leader app journey |
+| Esther | `@esthersrm32` | Group leader app journey | Re-referral (design); Sales, marketing and outreach |
+| Jack | `@shotgn16` | Re-referral | — |
+
+### Areas
+
+| Category | Area | Lead(s) | Contributor(s) |
+| :--- | :--- | :--- | :--- |
+| **Foundations** | Security | Tom (`@tomoakley`) | Aonghas (`@aonghas`), Dan (`@danleecreates`), Jacob (`@hugheshallettj`) |
+| **Foundations** | Repo and ways of working | Jacob (`@hugheshallettj`) | Aonghas (`@aonghas`), Olly (`@oyoule91`) |
+| **Foundations** | Database structure review | Aonghas (`@aonghas`) | Jacob (`@hugheshallettj`), Tom (`@tomoakley`) |
+| **Product** | Group leader app journey | Esther (`@esthersrm32`) | Dan (`@danleecreates`), Tom (`@tomoakley`), Olly (`@oyoule91`) |
+| **Product** | Clergy dashboard journey | Dan (`@danleecreates`) | Olly (`@oyoule91`) |
+| **Product** | ChurchSuite integration | Tom (`@tomoakley`) | Jacob (`@hugheshallettj`) |
+| **Product** | Church websites | Aonghas (`@aonghas`), Dan (`@danleecreates`) | Jacob (`@hugheshallettj`), Olly (`@oyoule91`) |
+| **Product** | Re-referral | Jack (`@shotgn16`) | Tom (`@tomoakley`) (review), Esther (`@esthersrm32`) (design) |
+| **Growth** | Sales, marketing and outreach | Olly (`@oyoule91`) | Esther (`@esthersrm32`) |
+| **Growth** | Team | Olly (`@oyoule91`) | — |
+
+---
+
 ## Branch Strategy
 
 We use a **two-branch** workflow:
@@ -114,21 +150,23 @@ Examples:
 ### Linking Issues
 - All issues, including Clergy Dashboard issues, live in `VineMe-App/vineme2.0`. Reference them as `#<number>` (e.g. `Closes #337`).
 - Dashboard issues were moved here from `VineMe-App/vineme-website`, so they have new numbers. Old links redirect, but old `vineme-website#<number>` references in past commits and PRs use the old numbers.
-- Blank issues are disabled; file new issues using the structured forms in `.github/ISSUE_TEMPLATE/` (*Feature / Spec*, *Bug Report*, or *Decision Needed*).
+- Blank issues are disabled; developers using an AI coding agent should use the `create-issue` skill, and manual GitHub filing uses the structured forms in `.github/ISSUE_TEMPLATE/` (*Feature / Spec*, *Bug Report*, *Decision Needed*, or *Quick Note / Triage*).
+- Right-size specs to change risk — see [docs/guides/team-workflow.md#right-sizing-specs](./docs/guides/team-workflow.md#right-sizing-specs) for when to write a full spec vs a lightweight bug report vs no spec.
 
 ### Risk-Tiered PRs & Review Policy
 
-PRs targeting `dev` are automatically classified by [`.github/workflows/pr-risk-tier.yml`](./.github/workflows/pr-risk-tier.yml) ([`scripts/classify-pr-risk.mjs`](./scripts/classify-pr-risk.mjs)) based on the files touched:
+Risk tiering applies to **Pull Requests only** (not GitHub issues; issues follow the spec right-sizing guide in [docs/guides/team-workflow.md#right-sizing-specs](./docs/guides/team-workflow.md#right-sizing-specs) and are turned into branches and PRs using the `implement-issue` skill).
+
+PRs targeting `dev` and `main` are automatically classified by [`.github/workflows/pr-risk-tier.yml`](./.github/workflows/pr-risk-tier.yml) ([`scripts/classify-pr-risk.mjs`](./scripts/classify-pr-risk.mjs)) based on the files touched:
 
 | Tier | Label | Paths | Merge & Review Rule (`dev`) |
 | :--- | :--- | :--- | :--- |
-| **Tier 1** | `risk:low` | **Only** `docs/**` (excluding `docs/.vitepress/**`), non-agent `**/*.md`, static assets, and test files (`__tests__`, `*.test.*`, `*.spec.*`) | **Auto-merges** (squash) once required CI checks pass (`test (20.x)`, `supabase-gate`, and `codeowner-gate`), on non-draft PRs to `dev` |
-| **Tier 2** | `risk:medium` | Standard app/package code (`apps/web/`, `apps/mobile/`, `packages/shared/`), `AGENTS.md`, `CLAUDE.md`, `.agents/**`, and `docs/.vitepress/**` | Auto-merge **disabled**; author verifies behaviour on the Vercel Preview URL or Expo, then merges (0 extra code reviews required) |
-| **Tier 3** | `risk:high` | Any path in [`.github/CODEOWNERS`](./.github/CODEOWNERS) (`supabase/`, auth, permissions, API routes, `.github/`, CI gate & classifier scripts) | Auto-merge **disabled**; **`codeowner-gate`** requires `@hugheshallettj` or `@tomoakley` to approve unless authored by one of them + required CI checks pass |
+| **Standard** | `risk:standard` | All files outside [`.github/CODEOWNERS`](./.github/CODEOWNERS) — standard app/package code (`apps/web/`, `apps/mobile/`, `packages/shared/`), general docs (`docs/**` and other `*.md` not in `CODEOWNERS`), static assets, and tests | **Manual merge only** (auto-merge disabled); author verifies behaviour on the Vercel Preview URL, Expo, or rendered docs, ensures required CI checks pass (`test (20.x)`, `supabase-gate`, and `codeowner-gate`), then clicks **Squash and merge** (0 extra approvals required) |
+| **High** | `risk:high` | Any path in [`.github/CODEOWNERS`](./.github/CODEOWNERS) — `supabase/`, auth, permissions, API routes, `.github/`, CI gate & classifier scripts, security/governance/ADR docs (`docs/security/`, `SECURITY.md`, `docs/decisions/`, `docs/business-rules.md`, `CONTRIBUTING.md`), and AI agent instructions (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/`, `.claude/`) | **Manual merge only** (auto-merge disabled); **`codeowner-gate`** requires `@hugheshallettj` or `@tomoakley` to approve unless authored by one of them + required CI checks pass |
 
-- **Escalation safety:** If a later push adds a Tier 2 or Tier 3 file, auto-merge is automatically disabled.
+- **Escalation & manual merge:** Any single file matching `.github/CODEOWNERS` escalates the entire PR to `risk:high`. GitHub Auto-Merge is disabled across the repository.
 - **Releases (`dev` → `main`):** Auto-merge is never enabled on `main`. Release PRs require **1 approving review**, passing `test (20.x)`, `supabase-gate`, and `codeowner-gate`, and must use **Create a merge commit**.
-- **Automated PR checks & project sync:** Every PR runs `test (20.x)` (lint, typecheck, mobile baseline gate, unit/integration/e2e tests, web build), `supabase-gate` (backward-compatibility linter + local DB security check), and `codeowner-gate` (enforcing Code Owner approval on Tier 3 PRs not authored by `@hugheshallettj` or `@tomoakley`), alongside Vercel Preview, Supabase Preview branching, automated Codex review, and automatic `VineMe 3.0` board triage ([`.github/workflows/project-triage.yml`](./.github/workflows/project-triage.yml)).
+- **Automated PR checks & project sync:** Every PR runs `test (20.x)` (lint, typecheck, mobile baseline gate, unit/integration/e2e tests, web build), `supabase-gate` (backward-compatibility linter + local DB security check), and `codeowner-gate` (enforcing Code Owner approval on High-risk PRs not authored by `@hugheshallettj` or `@tomoakley`), alongside Vercel Preview, Supabase Preview branching, automated Codex review, and automatic `VineMe 3.0` board triage ([`.github/workflows/project-triage.yml`](./.github/workflows/project-triage.yml)).
 - **More workflow & release guides:** Issue forms, `VineMe 3.0` board triage, Slack/Sentry channels, and AI agents live in [docs/guides/team-workflow.md](./docs/guides/team-workflow.md); environment and release steps live in [docs/guides/deployment.md](./docs/guides/deployment.md).
 
 ---
@@ -144,6 +182,13 @@ This repository is public, and git history is permanent: deleting a file doesn't
 - **If you commit a secret by mistake:** revoke or rotate it at the provider first, then tell the team privately. Removing the commit isn't enough.
 
 Where each secret lives: [docs/security/access-and-secrets.md](./docs/security/access-and-secrets.md).
+
+### Security Policy & Automated Scanning
+
+- Report security or safeguarding vulnerabilities privately via [`SECURITY.md`](./SECURITY.md) — never in a public issue or PR.
+- GitHub runs Secret Scanning (with push protection), CodeQL code scanning, and weekly grouped Dependabot PRs ([`.github/dependabot.yml`](./.github/dependabot.yml)) targeting `dev`.
+- Keep `apps/mobile` dependency upgrades aligned with Expo SDK checks (`npx expo install --check`); `github-actions` PRs touch `.github/workflows/` and require Code Owner approval (`codeowner-gate`).
+- Open security-tooling TODOs live in [`docs/security/access-and-secrets.md#checks-to-do`](./docs/security/access-and-secrets.md#checks-to-do), and the weekly Monday triage habit is documented in [`docs/guides/team-workflow.md`](./docs/guides/team-workflow.md).
 
 ---
 
@@ -201,7 +246,7 @@ Also confirm the docs your change affects are updated (see [Documentation](#docu
 - **Collaborators only**: Pushing branches and creating Pull Requests are restricted to repository collaborators (`Settings → General → Features → Pull requests → Collaborators only`).
 
 ### Branch Protection Rules
-- **`dev`**: Requires PR before merging, passing `test (20.x)`, `supabase-gate`, and `codeowner-gate` checks, conversation resolution, 0 baseline approvals (so Tier 1 auto-merge, Tier 2 self-merge, and Code-Owner-authored Tier 3 PRs work smoothly while requiring `@hugheshallettj` or `@tomoakley` approval on Tier 3 PRs by others), GitHub Auto-Merge enabled, and blocks force-pushes/deletion. Only the 2 organization owners hold break-glass `admin` bypass rights; all other collaborators hold `write`.
+- **`dev`**: Requires PR before merging, passing `test (20.x)`, `supabase-gate`, and `codeowner-gate` checks, conversation resolution, 0 baseline approvals (so Standard PRs and Code-Owner-authored High-risk PRs can merge manually once CI passes while requiring `@hugheshallettj` or `@tomoakley` approval on High-risk PRs by others), GitHub Auto-Merge disabled, and blocks force-pushes/deletion. Only the 2 organization owners hold break-glass `admin` bypass rights; all other collaborators hold `write`.
 - **`main`**: Same protections as `dev` plus **1 required approving review** (dismissing stale reviews on new pushes, auto-merge disabled).
 - **Branch naming (`Enforce branch naming convention`)**: Rejects remote branch creation outside `dev`, `main`, `feat/*`, `fix/*`, `chore/*`, `docs/*`, `refactor/*`, `release/*`, `revert-*`, and `dependabot/*`.
 

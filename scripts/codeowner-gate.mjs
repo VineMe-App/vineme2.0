@@ -30,7 +30,7 @@ const DEFAULT_CODEOWNERS_PATH = path.join(REPO_ROOT, '.github', 'CODEOWNERS');
  * @returns {{
  *   passed: boolean,
  *   conclusion: 'success' | 'failure',
- *   tier: 'low' | 'medium' | 'high',
+ *   tier: 'standard' | 'high',
  *   authorIsCodeOwner: boolean,
  *   matchedHighRisk: string[],
  *   title: string,

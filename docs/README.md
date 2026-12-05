@@ -59,7 +59,7 @@ VineMe helps people get connected to small groups at their church. Members use t
 
 ## Security, privacy and safeguarding
 
-- [Overview](./security/README.md) · [Data protection (UK GDPR)](./security/data-protection.md) · [Safeguarding](./security/safeguarding.md) · [Access and secrets](./security/access-and-secrets.md)
+- [Overview](./security/README.md) · [Data protection (UK GDPR)](./security/data-protection.md) · [Safeguarding](./security/safeguarding.md) · [Access and secrets](./security/access-and-secrets.md) · [Security policy](../SECURITY.md)
 
 ## Guides
 

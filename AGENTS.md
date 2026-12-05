@@ -60,7 +60,10 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for full details:
 
 Reusable workflows live in `.agents/skills/` (symlinked at `.claude/skills`):
 
-- `write-spec` — Turn a feature request or issue into a concise, testable spec
+- `create-issue` — Interview via `grilling`, inspect codebase/docs, and publish a spec-ready GitHub issue
+- `cleanup-issues` — Audit, align, split, and wire sub-issues/blockers across open GitHub issues
+- `grilling` — Relentless design-tree interview to resolve requirements and open choices
+- `humanizer` — Remove AI writing tells from human-facing prose without changing facts
 - `implement-issue` — End-to-end single-issue workflow from `dev` branch to PR
 - `supabase-migration` — Safe SQL migrations, `security_invoker`, RLS, and type regen
 - `pre-pr-verify` — Scoped verification checks and PR checklist before opening a PR

@@ -54,13 +54,4 @@ Connect group, request, journey status (reached out, spoken to, attended), plugg
 
 ## 8. Who's who
 
-| Person | Role / area |
-| --- | --- |
-| Olly | Refining the Clergy Dashboard; data model |
-| Jacob | Clergy Dashboard; repo access |
-| Dan | Clergy Dashboard; security audit |
-| Aonghas | Contributor; docs and data model proposals |
-| Tom | Development (mobile, notifications) |
-| Esther | Design |
-
-Jack may also join. _TODO: confirm one named person to ask per area, and how to reach them._
+See [Team and Area Ownership](../CONTRIBUTING.md#team-and-area-ownership) for current leads, contributors, and GitHub handles per area.

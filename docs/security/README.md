@@ -2,13 +2,14 @@
 
 > **Summary.** VineMe holds personal and safeguarding-sensitive data, and church or group membership reveals religious belief, which is **special category data** under UK GDPR. Security is a priority now, not later (agreed at the 21 Nov 2026 kickoff). This folder records what the system does today and the checks still to do. These are engineering checks, not legal advice.
 
-Last verified against code: 2026-11-22
+Last verified against code: 2026-11-27
 
 | Page | Covers |
 | --- | --- |
 | [data-protection.md](./data-protection.md) | UK GDPR: data map, lawful basis, consent, retention, deletion, suppliers |
 | [safeguarding.md](./safeguarding.md) | Who can see whom, vetting, vulnerable people, under-18s, access logs |
-| [access-and-secrets.md](./access-and-secrets.md) | GitHub access, branch protection, secrets, environments, who runs migrations |
+| [access-and-secrets.md](./access-and-secrets.md) | GitHub access, branch protection, secrets, environments, who runs migrations, GitHub Security & quality checks/TODOs |
+| [SECURITY.md](../../SECURITY.md) | Public vulnerability reporting policy and scope |
 
 Agents building anything that touches personal data should also use the `church-data-protection` skill (`.agents/skills/church-data-protection/SKILL.md`). It holds the general UK rules; this folder records VineMe's own state and decisions, which take precedence.
 

@@ -6,7 +6,18 @@ body:
   - type: markdown
     attributes:
       value: |
+        Filling out this full form manually is tedious — if you are working with an AI coding agent, use the repo's **`create-issue`** skill to interview you and draft it automatically.
+        For a quick rough capture (e.g., from your phone or a non-dev teammate), use **Quick Note / Triage** instead.
         Follow VineMe's contract-first rules before filing: check `docs/glossary.md` (and `apps/web/docs/dashboard/glossary.md` for dashboard work) and keep one logical change per issue.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: 2–3 plain-English sentences explaining what this is and why it matters so anyone can understand it at a glance.
+      placeholder: Short, plain-English overview without jargon.
+    validations:
+      required: true
 
   - type: textarea
     id: goal
@@ -64,9 +75,7 @@ body:
     id: verification
     attributes:
       label: Verification Plan
-      description: Exact automated checks and manual/Preview verification steps confirming the acceptance criteria.
-      value: |
-        - [ ] Scoped lint, typecheck, and tests pass
-        - [ ] Manual / Vercel Preview / Expo check: ...
+      description: Optional feature-specific automated or manual/Preview/Expo verification steps confirming the acceptance criteria (standard lint, typecheck, and unit tests are already enforced by CI).
+      placeholder: "Manual / Vercel Preview / Expo check: ..."
     validations:
-      required: true
+      required: false

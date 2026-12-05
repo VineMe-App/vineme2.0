@@ -11,7 +11,11 @@ Project-specific [Agent Skills](https://agentskills.io) for the VineMe monorepo 
 
 | Skill | Purpose | Link |
 | :--- | :--- | :--- |
-| `write-spec` | Turn a feature request or issue into a concise, testable spec | [`SKILL.md`](./write-spec/SKILL.md) |
+| `create-issue` | Interview via `grilling`, inspect codebase/docs, and publish a spec-ready GitHub issue | [`SKILL.md`](./create-issue/SKILL.md) |
+| `cleanup-issues` | Audit, align, split, and wire sub-issues/blockers across open GitHub issues | [`SKILL.md`](./cleanup-issues/SKILL.md) |
+| `grilling` | Relentless design-tree interview to resolve requirements and open choices | [`SKILL.md`](./grilling/SKILL.md) |
+| `grill-me` | Slash-command trigger for the `grilling` skill | [`SKILL.md`](./grill-me/SKILL.md) |
+| `humanizer` | Remove AI writing tells from human-facing prose without changing facts | [`SKILL.md`](./humanizer/SKILL.md) |
 | `implement-issue` | End-to-end single-issue workflow from `dev` branch to PR | [`SKILL.md`](./implement-issue/SKILL.md) |
 | `supabase-migration` | Safe SQL migrations, `security_invoker`, RLS, and shared type regen | [`SKILL.md`](./supabase-migration/SKILL.md) |
 | `pre-pr-verify` | Scoped lint, typecheck, test, build, and DB verification before PR | [`SKILL.md`](./pre-pr-verify/SKILL.md) |

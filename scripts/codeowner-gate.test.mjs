@@ -13,31 +13,50 @@ const CODEOWNERS_PATH = path.resolve(
 
 const REAL_CODEOWNERS = fs.readFileSync(CODEOWNERS_PATH, 'utf8');
 
-test('Tier 1 and Tier 2 PRs by non-Code-Owners pass without reviews', () => {
-  const tier1 = evaluateCodeownerGate({
+test('Standard PRs by non-Code-Owners pass without reviews', () => {
+  const standardDocs = evaluateCodeownerGate({
     changedFiles: ['docs/getting-started.md'],
     prAuthor: 'danleecreates',
     reviews: [],
     headSha: 'abc1234',
     codeownersContent: REAL_CODEOWNERS,
   });
-  assert.equal(tier1.passed, true);
-  assert.equal(tier1.conclusion, 'success');
-  assert.equal(tier1.tier, 'low');
+  assert.equal(standardDocs.passed, true);
+  assert.equal(standardDocs.conclusion, 'success');
+  assert.equal(standardDocs.tier, 'standard');
 
-  const tier2 = evaluateCodeownerGate({
+  const standardApp = evaluateCodeownerGate({
     changedFiles: ['apps/web/app/page.tsx'],
     prAuthor: 'ojtayo',
     reviews: [],
     headSha: 'abc1234',
     codeownersContent: REAL_CODEOWNERS,
   });
-  assert.equal(tier2.passed, true);
-  assert.equal(tier2.conclusion, 'success');
-  assert.equal(tier2.tier, 'medium');
+  assert.equal(standardApp.passed, true);
+  assert.equal(standardApp.conclusion, 'success');
+  assert.equal(standardApp.tier, 'standard');
 });
 
-test('Tier 3 high-risk PRs authored by hugheshallettj or tomoakley pass with 0 reviews', () => {
+test('Governance and agent docs require Code Owner approval for non-Code-Owners', () => {
+  for (const file of [
+    'CONTRIBUTING.md',
+    'docs/security/access-and-secrets.md',
+    'apps/web/AGENTS.md',
+  ]) {
+    const result = evaluateCodeownerGate({
+      changedFiles: [file],
+      prAuthor: 'danleecreates',
+      reviews: [],
+      headSha: 'abc1234',
+      codeownersContent: REAL_CODEOWNERS,
+    });
+    assert.equal(result.tier, 'high', `Expected ${file} to be high tier`);
+    assert.equal(result.passed, false);
+    assert.equal(result.conclusion, 'failure');
+  }
+});
+
+test('High-risk PRs authored by hugheshallettj or tomoakley pass with 0 reviews', () => {
   for (const author of ['hugheshallettj', 'TomOakley']) {
     const result = evaluateCodeownerGate({
       changedFiles: ['supabase/migrations/20261127000000_test.sql'],
@@ -53,7 +72,7 @@ test('Tier 3 high-risk PRs authored by hugheshallettj or tomoakley pass with 0 r
   }
 });
 
-test('Tier 3 PR by non-Code-Owner enforces fresh Code Owner approval on headSha', () => {
+test('High-risk PR by non-Code-Owner enforces fresh Code Owner approval on headSha', () => {
   const highRiskFiles = ['supabase/functions/push-notify/index.ts'];
 
   // 0 reviews -> fail

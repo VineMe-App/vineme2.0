@@ -40,10 +40,10 @@ Env var locations per environment: [environment-setup.md](./environment-setup.md
 
 ## 3. Deploying Web (`apps/web`)
 
-1. **Pull Requests & `dev`:** Every PR and merge to `dev` builds a **Vercel Preview URL**. Authors of Tier 2 (`risk:medium`) PRs verify UI changes on the Preview URL before merging to `dev`.
+1. **Pull Requests & `dev`:** Every PR and merge to `dev` builds a **Vercel Preview URL**. Authors of Standard (`risk:standard`) PRs verify UI changes on the Preview URL before merging manually to `dev`.
 2. **Release to Production (`dev` → `main`):**
    - Open a release PR from `dev` into `main` (always use **Create a merge commit** so `dev` and `main` never diverge).
-   - Ensure `test (20.x)`, `supabase-gate`, and **1 approving review** (from a Code Owner if any `CODEOWNERS` paths changed) pass.
+   - Ensure `test (20.x)`, `supabase-gate`, `codeowner-gate` (enforcing Code Owner approval on `CODEOWNERS` paths when not authored by `@hugheshallettj` or `@tomoakley`), and **1 approving review** pass.
    - Vercel automatically builds and promotes `apps/web` to production on merge, using its Ignored Build Step (`git diff HEAD^ HEAD --quiet -- . ../../packages/shared`) so mobile-only commits skip unnecessary web builds.
 3. **Post-release:** Confirm no new spikes appear in `#sentry-alerts` (`vineme-web`), then move verified `Ready for QA` issues on `VineMe 3.0` to `Done`.
 
