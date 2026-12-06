@@ -290,7 +290,7 @@ async function runCli() {
   );
 
   if (
-    eventName === 'pull_request_target' &&
+    (eventName === 'pull_request' || eventName === 'pull_request_target') &&
     payload.action === 'opened' &&
     result.tier === 'high' &&
     result.authorIsCodeOwner
