@@ -1,0 +1,39 @@
+name: PR Issue Link
+
+# Every PR to dev must link an issue so the VineMe 3.0 board can track it.
+# Escape hatch: the `no-issue` label. See docs/guides/team-workflow.md.
+
+on:
+  pull_request:
+    branches: [dev]
+    types: [opened, edited, reopened, synchronize, labeled, unlabeled]
+
+concurrency:
+  group: pr-issue-link-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  issue-link:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout dev
+        uses: actions/checkout@v4
+        with:
+          ref: dev
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+
+      - name: Check the PR links an issue
+        run: |
+          # Run the PR's own copy until this check is merged into dev.
+          if [ ! -f scripts/check-pr-issue-link.mjs ]; then
+            git fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+            git checkout --quiet "$GITHUB_SHA" -- scripts/check-pr-issue-link.mjs scripts/project-triage.mjs
+          fi
+          node scripts/check-pr-issue-link.mjs

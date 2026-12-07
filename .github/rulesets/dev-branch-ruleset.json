@@ -50,6 +50,10 @@
           {
             "context": "codeowner-gate",
             "integration_id": 15368
+          },
+          {
+            "context": "issue-link",
+            "integration_id": 15368
           }
         ]
       }

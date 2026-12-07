@@ -149,6 +149,7 @@ Examples:
 
 ### Linking Issues
 - All issues, including Clergy Dashboard issues, live in `VineMe-App/vineme2.0`. Reference them as `#<number>` (e.g. `Closes #337`).
+- **Every PR to `dev` must link an issue.** The `PR Issue Link` check fails unless the branch is `<type>/<issue>-<slug>` or the description has a closing keyword (`Closes #337`, `Fixes #337`, `Resolves #337`). A plain `#337` or `Refs #337` doesn't count, because the board only moves on closing links. For a small docs or tooling fix with no issue, add the `no-issue` label. Bot PRs (Dependabot) are skipped.
 - Dashboard issues were moved here from `VineMe-App/vineme-website`, so they have new numbers. Old links redirect, but old `vineme-website#<number>` references in past commits and PRs use the old numbers.
 - Blank issues are disabled; developers using an AI coding agent should use the `create-issue` skill, and manual GitHub filing uses the structured forms in `.github/ISSUE_TEMPLATE/` (*Feature / Spec*, *Bug Report*, *Decision Needed*, or *Quick Note / Triage*).
 - Right-size specs to change risk — see [docs/guides/team-workflow.md#right-sizing-specs](./docs/guides/team-workflow.md#right-sizing-specs) for when to write a full spec vs a lightweight bug report vs no spec.

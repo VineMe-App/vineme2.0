@@ -2,7 +2,7 @@
 <!-- What does this PR change and why? -->
 
 ## Linked Issue
-<!-- All issues, including Clergy Dashboard issues, live in this repo. Use: Closes #<number> -->
+<!-- All issues, including Clergy Dashboard issues, live in this repo. Use: Closes #<number>. Required: the PR Issue Link check fails without it (or a <type>/<number>-<slug> branch) unless the PR has the no-issue label. -->
 
 ## Scopes Touched
 - [ ] `apps/mobile` (`mobile`)
