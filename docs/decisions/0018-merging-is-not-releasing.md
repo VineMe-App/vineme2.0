@@ -13,7 +13,8 @@ The website deploys continuously, but mobile apps go through store review and st
 ## Decision
 
 - **Web** ships when a release PR from `dev` merges into `main`: Vercel deploys production automatically. Mobile-only commits skip the web build.
-- **Mobile** ships deliberately: `eas build --profile production` and `eas submit`, then a tag such as `mobile-v2.0.4`. `main` does not push over-the-air updates. An urgent store fix while `dev` has moved on is branched as `release/mobile-x.y.z` from the tag.
+- **Mobile** ships deliberately: someone runs `eas build --profile production` and `eas submit` by hand (there are no EAS Workflows or GitHub Actions for mobile builds in the repo), then tags the commit, for example `mobile-v2.0.4`. The app has no `expo-updates`, so there are no over-the-air updates: every fix needs a store build. An urgent store fix while `dev` has moved on is branched as `release/mobile-x.y.z` from the tag.
+- **Database** changes are applied to production as part of a release, before the app version that needs them goes out ([ADR-0017](./0017-keep-dev-shippable.md)).
 - Releases are announced in **#tech**.
 
 ## Options considered
@@ -28,3 +29,4 @@ The website deploys continuously, but mobile apps go through store review and st
 - **Good:** a merge to `dev` never surprises users.
 - **Trade-off:** someone has to run the mobile release steps.
 - **Open question:** who decides when `dev` is released to `main`, and how often?
+- **Possible follow-up:** EAS Workflows in the repo, with `expo-updates`, for per-PR preview builds and repeatable store releases. Not decided yet.

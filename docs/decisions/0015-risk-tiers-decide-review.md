@@ -32,7 +32,7 @@ If a riskier file is pushed later, the label changes and auto-merge switches off
 
 - **Good:** low-risk work flows; risky work is gated.
 - **Open questions for review:**
-  - **Decision records and product docs auto-merge.** Everything under `docs/` and any `.md` file is risk:low, so a change to an ADR, the dashboard glossary or `apps/web/docs/dashboard/decisions/` merges with no human review. Those files are what agents treat as agreed decisions. Consider making `docs/decisions/` and `apps/web/docs/dashboard/` risk:medium or adding a product owner as a required reviewer.
+  - **Product docs auto-merge.** `docs/decisions/`, `docs/security/` and `docs/business-rules.md` are CODEOWNERS paths, so they are already risk:high. Other docs and `.md` files are risk:low, so a change to the dashboard glossary or `apps/web/docs/dashboard/decisions/` merges with no human review, even though agents treat those files as agreed decisions. Consider adding `apps/web/docs/dashboard/` to CODEOWNERS, or making a product owner a required reviewer there.
   - **Product sign-off on risk:medium.** The author tests and merges their own work. Decide whether user-facing changes (for example the Clergy Dashboard) also need the product owner to look before merge.
   - **Who the Code Owners are.** The deck and CODEOWNERS list Jacob and Tom. Decide whether to add others, for example Olly for `supabase/migrations/`.
   - **Who approves release PRs** to `main`.

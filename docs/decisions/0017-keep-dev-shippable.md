@@ -8,7 +8,7 @@
 
 ## Context
 
-Web and mobile share one `dev` branch and one database (ADR-0012), so `dev` must be releasable for either app at any time. People also run older mobile builds for months, and those builds keep talking to the same database.
+Web and mobile share one `dev` branch (ADR-0012), so `dev` must be releasable for either app at any time. `dev`, previews and QA run against a separate dev Supabase project ([ADR-0011](./0011-separate-dev-supabase-project.md)), but every released web version and every installed mobile build shares the one production database. People run older mobile builds for months, so production has to keep serving them after each schema change.
 
 ## Decision
 
@@ -33,4 +33,4 @@ We will:
 
 - **Good:** we can release either app at any time.
 - **Trade-off:** someone has to remember the contract step; old shapes linger until then.
-- **Open question:** expand migrations merged to `dev` don't reach the production database until release, while `dev` code may already depend on them (see ADR-0012). Agree how and when expand migrations are applied to production.
+- **Open question:** expand migrations reach production only when someone applies them on release, and there is no automated path yet (see ADR-0012). Agree who applies them and when: before the web release that needs them, and before any mobile build that needs them is submitted.

@@ -36,7 +36,7 @@ Don't write one for bug fixes, refactors that keep behaviour, or copy and UI twe
 | [0008](./0008-churchsuite-contacts-only.md) | ChurchSuite sync is contacts only; group membership lives in VineMe | Accepted | 2026-11-21 |
 | [0009](./0009-church-website-embed-for-group-discovery.md) | Offer a VineMe embed for church websites | Accepted | 2026-11-21 |
 | [0010](./0010-separate-group-members-from-user-accounts.md) | Only create a user account when someone signs up themselves | **Proposed** (agreed in principle; design in #436) | 2026-11-21 |
-| [0011](./0011-separate-dev-supabase-project.md) | Use a separate free Supabase project with dummy data for development | **Proposed** | 2026-12-07 |
+| [0011](./0011-separate-dev-supabase-project.md) | Use a separate free Supabase project with dummy data for development | Accepted | 2026-12-07 |
 | [0012](./0012-one-dev-branch-and-release-to-main.md) | Work on one shared `dev` branch and release to `main` | **Proposed** | 2026-12-03 |
 | [0013](./0013-every-change-starts-with-an-issue.md) | Every change starts with an issue, tracked on one board | **Proposed** | 2026-12-03 |
 | [0014](./0014-agents-follow-agents-md-and-project-skills.md) | AI agents follow AGENTS.md and the project skills | **Proposed** | 2026-12-03 |

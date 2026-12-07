@@ -31,4 +31,5 @@ Nobody commits straight to `dev` or `main`. Short-lived branches are named `<typ
 
 - **Good:** everyone can see what's in flight, and the branch name links work to its issue.
 - **Trade-off:** `dev` must always be releasable for either app (see [ADR-0017](./0017-keep-dev-shippable.md)).
-- **Open question:** database migrations merged to `dev` only reach the production database when `dev` is released to `main`, but `dev` code currently runs against production. In November this left the dashboard on `dev` reading views that didn't exist yet. Decide whether `dev` gets its own database or how migrations are applied ahead of release.
+- **Database:** in November, `dev` code ran against production, which left the dashboard on `dev` reading views that didn't exist there yet. Since 7 Dec 2026, `dev`, previews and QA use a separate dev Supabase project with dummy data ([ADR-0011](./0011-separate-dev-supabase-project.md)), so migrations merged to `dev` can be checked there before release.
+- **Open question:** how migrations reach production on release. Production's migration history doesn't match the repo, so `supabase db push` can't be used as is (see [guides/deployment.md](../guides/deployment.md), section 5).
