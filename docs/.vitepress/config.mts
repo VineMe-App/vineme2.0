@@ -117,6 +117,7 @@ const sidebar = [
       { text: 'ChurchSuite', link: '/features/churchsuite/' },
       { text: 'Church website embed', link: '/features/church-website-embed/' },
       { text: 'Events (phase 2)', link: '/features/events/' },
+      { text: 'Focus Festival (separate app)', link: '/features/focus-festival/' },
       {
         text: 'Referrals',
         collapsed: true,

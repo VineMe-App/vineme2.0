@@ -11,7 +11,7 @@ A first draft from the schema. _TODO: add who can see each item (from RLS), the 
 | Data | Where | Notes |
 | --- | --- | --- |
 | Phone number, email | `auth.users` (Supabase Auth) | Phone is the sign-in method ([ADR-0003](../decisions/0003-phone-first-authentication.md)) |
-| Name, bio, avatar, gender | `public.users`, Storage (avatars) | `gender` added in `20260701190432_add_gender_to_users.sql` |
+| Name, bio, avatar, gender | `public.users`, Storage (avatars) | `gender` added in `20260701190432_add_gender_to_users.sql` for the Focus Festival app; VineMe doesn't use it |
 | Church and service | `users.church_id`, `users.service_id` | **Special category:** implies religious belief |
 | Group memberships and join requests | `group_memberships` | **Special category** |
 | Follow-up notes | `group_membership_notes` | Free text written by leaders and clergy, so it could contain anything |
@@ -22,7 +22,7 @@ A first draft from the schema. _TODO: add who can see each item (from RLS), the 
 | Push tokens, notifications | `user_push_tokens`, `notifications` | |
 | Marketing preference | `users.marketing_opt_in` | |
 | New church requests | `new_church_requests` (requester name, email and role; church contact name and email) | Sent from the website contact form and the app. `requester_role` and `source` recorded in `20261207120000_capture_production_only_schema.sql` |
-| Focus Festival | `focus_festival.*` (tents, cars, applications) | Includes gender requirements for tents |
+| Focus Festival (separate app) | `focus_festival.*` (tents, cars, applications) | Not used by VineMe ([features/focus-festival](../features/focus-festival/README.md)). Includes gender, and views join church and service. Keep or remove: #462 |
 | ChurchSuite copy | ChurchSuite contacts | Created or matched by VineMe ([features/churchsuite](../features/churchsuite/README.md)) |
 
 ## Suppliers that process personal data
