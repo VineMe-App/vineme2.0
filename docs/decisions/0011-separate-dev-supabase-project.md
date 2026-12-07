@@ -8,7 +8,7 @@
 
 ## Context
 
-Until December 2026 there was one hosted Supabase project, production, holding real people's data. Preview builds, Vercel previews and anything not run locally pointed at it. The Supabase GitHub branching integration was connected but had never worked: its only branch showed "migrations failed", because production's migration history no longer matches the files in the repo.
+Until December 2026 there was one hosted Supabase project, production, holding real people's data. Preview builds, Vercel previews and anything not run locally pointed at it. The Supabase GitHub branching integration was connected, and its persistent `main` branch showed "migrations failed", because production's migration history no longer matches the files in the repo. Opening a PR still creates a per-PR preview branch, billed to the production organisation.
 
 On the Pro plan, Supabase access is per organisation, so anyone given access to a branch also gets access to production.
 
