@@ -9,6 +9,7 @@
 | [Deployment and releases](./deployment.md) | Web (Vercel), mobile (EAS), Supabase branching, and safe preview QA |
 | [Environment setup](./environment-setup.md) | Every env var and secret, per environment, and local setup from scratch |
 | [Database migrations](./database-migrations.md) | Change schema, RLS, views, RPCs or cron |
+| [Dummy data](./dummy-data.md) | Test accounts and the generated seed data |
 | [Edge Functions](./edge-functions.md) | Add, run, test and deploy a function |
 | [Testing](./testing/README.md) | Run and write mobile tests |
 | [Cross-platform testing](./testing/cross-platform.md) | Test on iOS, Android and web |

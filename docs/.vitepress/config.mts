@@ -171,6 +171,7 @@ const sidebar = [
       { text: 'Deployment & releases', link: '/guides/deployment' },
       { text: 'Environment setup', link: '/guides/environment-setup' },
       { text: 'Database migrations', link: '/guides/database-migrations' },
+      { text: 'Dummy data', link: '/guides/dummy-data' },
       { text: 'Edge Functions', link: '/guides/edge-functions' },
       { text: 'Testing', link: '/guides/testing/' },
       { text: 'Cross-platform testing', link: '/guides/testing/cross-platform' },

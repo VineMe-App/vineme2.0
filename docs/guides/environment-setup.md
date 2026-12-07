@@ -28,7 +28,7 @@ Last verified against code: 2026-11-23
 5. **Web:** copy `apps/web/.env.example` to `apps/web/.env.local` and fill in the URL and anon key. The contact form also needs the service role key and the SendGrid and contact variables; skip them unless you're working on it.
 6. **Edge Functions** (only if you're working on them): copy `supabase/functions/.env.example` to `supabase/functions/.env`. See [Edge Functions](#edge-functions) for `CHURCHSUITE_WEBHOOK_SECRET`.
 7. **ChurchSuite mocks** (only for ChurchSuite work): `docker-compose.yml` reads a root `.env` file, so create one (it can be empty) before `docker compose up churchsuite mocks`.
-8. Sign in with a test phone number from `[auth.sms.test_otp]` in `supabase/config.toml`. Twilio isn't needed locally: its values in `config.toml` are placeholders.
+8. Sign in with a test phone number from `[auth.sms.test_otp]` in `supabase/config.toml`. The named seed accounts are listed in [Dummy data](./dummy-data.md). Twilio isn't needed locally: its values in `config.toml` are placeholders.
 
 Then run `npm run dev:mobile` or `npm run dev:web`.
 

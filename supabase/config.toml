@@ -19,6 +19,14 @@ auth_token = "fake_token"
 # Map fake phone numbers to fixed OTPs
 "447712345678" = "123456"
 "447712345679" = "123456"
+# Seed personas from scripts/generate-seed.mjs (Ofcom drama range, not real numbers)
+"447700900000" = "123456"
+"447700900001" = "123456"
+"447700900002" = "123456"
+"447700900003" = "123456"
+"447700900004" = "123456"
+"447700900005" = "123456"
+"447700900006" = "123456"
 
 [functions.create-referred-user]
 enabled = true
