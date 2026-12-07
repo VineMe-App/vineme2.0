@@ -18,8 +18,8 @@ flowchart LR
 | Layer | Local | Preview / Dev (`dev` & PRs) | Production (`main` / Store Releases) |
 | :--- | :--- | :--- | :--- |
 | **Web (`apps/web`)** | `npm run dev:web` (`apps/web/.env.local`) | Vercel Preview deployments (auto on PRs and `dev`) | Vercel Production deployment (auto when `dev` merges into `main`) |
-| **Mobile (`apps/mobile`)** | `npm run dev:mobile` / EAS `development` profile (`com.pilotlight.vineme.dev`) | EAS `preview` profile (internal APK / IPA) | EAS `production` profile (`autoIncrement`) submitted via `eas submit` (`submit-ios.yaml`) |
-| **Database & Edge Functions (`supabase/`)** | Local Supabase CLI (`supabase start`, `npm run db:reset`, `supabase/seed.sql`) | Dev Supabase project `iacvrqgbtfnqkfserxmo` (free org "VineMe Dev", dummy data only; [ADR-0011](../decisions/0011-separate-dev-supabase-project.md)) | Supabase Production project (applied when `dev` merges to `main`) |
+| **Mobile (`apps/mobile`)** | `npm run dev:mobile` / EAS `development` profile (`com.pilotlight.vineme.dev`) | EAS `preview` profile (internal APK / IPA) | EAS `production` profile (`autoIncrement`) submitted via `eas submit`, run by hand |
+| **Database & Edge Functions (`supabase/`)** | Local Supabase CLI (`supabase start`, `npm run db:reset`, `supabase/seed.sql`) | Dev Supabase project `iacvrqgbtfnqkfserxmo` (free org "VineMe Dev", dummy data only; [ADR-0011](../decisions/0011-separate-dev-supabase-project.md)) | Supabase Production project (Pro plan; migrations and functions applied by hand on release, see §5) |
 
 Env var locations per environment: [environment-setup.md](./environment-setup.md).
 
@@ -53,15 +53,15 @@ Env var locations per environment: [environment-setup.md](./environment-setup.md
 
 ## 4. Deploying Mobile (`apps/mobile`)
 
-Merging into `main` does **not** trigger App Store, Play Store, or OTA builds—mobile releases happen deliberately from verified commits:
+Merging into `main` does **not** trigger App Store, Play Store, or OTA builds. Nothing in the repo builds the app: someone runs `eas build --profile production` and `eas submit` by hand, then promotes the build from TestFlight / Play internal testing to the stores. The app doesn't use `expo-updates`, so there are no over-the-air updates. See [ADR-0018](../decisions/0018-merging-is-not-releasing.md).
 
 - **EAS profiles (`apps/mobile/eas.json`, project `@tonaeko/vineme-mobile-app`):**
   - `development` — Dev client APK / device build with `APP_VARIANT=development` (`com.pilotlight.vineme.dev`, coexists alongside the live store app on the same phone).
   - `preview` — Internal distribution APK / ad-hoc iOS build for team QA before release.
-  - `production` — Store distribution (`distribution: "store"`, `autoIncrement: true`), submitted via `eas submit` (with `submit-ios.yaml` workflow on EAS).
+  - `production` — Store distribution (`distribution: "store"`, `autoIncrement: true`), submitted via `eas submit`. `submit.production` in `eas.json` is empty, so submit credentials come from EAS or are entered interactively. Running `eas submit` creates an EAS workflow run named `submit-ios.yaml` (trigger `EAS_SUBMIT`) on the Expo dashboard. EAS generates it; it isn't a file in the repo, and there is no `.eas/workflows/` folder. The last two runs, both successful, were on 29 May 2026 (checked 2026-12-07).
 - **Feature gating:** Wrap incomplete mobile screens or API calls in **`supaflag`** (`useFeatureFlag` — `hooks/useFeatureFlag.ts`) so `dev` and `main` remain shippable at any time.
 - **Release tagging & hotfix rule:**
-  - Tag each shipped store build cleanly (for example `git tag mobile-v2.0.4 && git push origin mobile-v2.0.4`).
+  - Tag each shipped store build cleanly (for example `git tag mobile-v2.0.4 && git push origin mobile-v2.0.4`). No `mobile-v*` tags exist yet (checked 2026-12-07), so start with the next store release.
   - If an urgent store-review patch is needed while `dev` has moved ahead, branch short-lived `release/mobile-x.y.z` from that tag, submit the build, and cherry-pick/merge the fix into `dev`.
 
 ---

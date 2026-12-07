@@ -1,9 +1,10 @@
 # ADR-0006: Join requests share contact details by notice, not opt-in consent
 
-- **Status:** Proposed (needs confirming: this records a change already in the code)
+- **Status:** Accepted (confirmed by Olly, 3 Dec 2026)
 - **Date:** 2026-11-21
+- **Deciders:** Olly
 - **Scope:** mobile, db, privacy
-- **Related:** commit `cbd4eaa` (2025-10-15) "remove contact_consent from insertion/mutation"; [`archive/2025-kiro-specs/admin-features/requirements.md`](../archive/2025-kiro-specs/admin-features/requirements.md) Requirement 4
+- **Related:** commit `cbd4eaa` (2025-10-15) "remove contact_consent from insertion/mutation"; [`archive/2025-kiro-specs/admin-features/requirements.md`](../archive/2025-kiro-specs/admin-features/requirements.md) Requirement 4; issue #439 (privacy policy review); [ADR-0010](./0010-separate-group-members-from-user-accounts.md)
 
 ## Context
 
@@ -20,5 +21,6 @@ Sending a join request shares the requester's contact details with that group's 
 ## Consequences
 
 - **Good:** leaders can always follow up, which the whole follow-up flow (and the Clergy Dashboard) depends on.
-- **Trade-off:** no per-request record of consent. _TODO: confirm with whoever owns privacy/GDPR that the notice wording and the privacy policy (`apps/web/app/legal/privacy-policy`) cover this._
+- **Trade-off:** no per-request record of consent. Olly owns the privacy policy (`apps/web/app/legal/privacy-policy`); checking that it covers this notice is tracked in issue #439.
+- **Gap:** people who are **referred** never see this notice, because someone else makes the request for them. That's handled in [ADR-0010](./0010-separate-group-members-from-user-accounts.md).
 - **Rule:** don't reintroduce `contact_consent` or remove the notice without a new ADR.
