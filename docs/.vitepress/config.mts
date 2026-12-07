@@ -104,6 +104,7 @@ const sidebar = [
       { text: '0008 ChurchSuite contacts only', link: '/decisions/0008-churchsuite-contacts-only' },
       { text: '0009 Website embed', link: '/decisions/0009-church-website-embed-for-group-discovery' },
       { text: '0010 Group members vs users', link: '/decisions/0010-separate-group-members-from-user-accounts' },
+      { text: '0011 Separate dev Supabase project', link: '/decisions/0011-separate-dev-supabase-project' },
     ],
   },
   {
@@ -171,6 +172,7 @@ const sidebar = [
       { text: 'Deployment & releases', link: '/guides/deployment' },
       { text: 'Environment setup', link: '/guides/environment-setup' },
       { text: 'Database migrations', link: '/guides/database-migrations' },
+      { text: 'Dummy data', link: '/guides/dummy-data' },
       { text: 'Edge Functions', link: '/guides/edge-functions' },
       { text: 'Testing', link: '/guides/testing/' },
       { text: 'Cross-platform testing', link: '/guides/testing/cross-platform' },

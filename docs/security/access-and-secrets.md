@@ -36,7 +36,7 @@ Rule: AI tool and MCP configs (`.mcp.json`, `.cursor/mcp.json`, `.kiro/`) hold p
 | Environment | Data |
 | --- | --- |
 | Local | `supabase start`, seeded from `supabase/seed.sql` (fake data) |
-| Preview / staging | _TODO: confirm whether a separate Supabase project exists_ |
+| Preview / staging | Dev project `iacvrqgbtfnqkfserxmo` in the free "VineMe Dev" org: dummy data only ([ADR-0011](../decisions/0011-separate-dev-supabase-project.md)) |
 | Production | Real people's data. Hackathon contributors and new joiners should never need it |
 
 ## GitHub Security and quality
@@ -70,7 +70,7 @@ GitHub monitors `VineMe-App/vineme2.0` using three scanners in the **Security an
 - [ ] RLS on every table, with policies reviewed by someone other than their author.
 - [ ] Service role key used server-side only (see the table above).
 - [ ] Review the Metabase read-only user, which bypasses RLS, and who can reach Metabase, until Metabase is retired.
-- [ ] Separate dev and production projects with fake seed data, so hackathon contributors never see real people.
+- [x] Separate dev and production projects with fake seed data, so hackathon contributors never see real people ([ADR-0011](../decisions/0011-separate-dev-supabase-project.md)).
 - [ ] Named owners for running migrations against production. _TODO: name them._
 - [ ] Confirm `dev-impersonate-user` can't run in production: it refuses only when `ENVIRONMENT` (or `APP_ENV`) is `production`, so check that secret is set on every non-dev project, or that the function isn't deployed there at all.
 

@@ -29,6 +29,7 @@
     "typecheck:mobile": "tsc --noEmit -p apps/mobile/tsconfig.json",
     "db:migration:new": "supabase migration new",
     "db:reset": "supabase db reset",
+    "db:seed:generate": "node scripts/generate-seed.mjs",
     "db:types": "supabase gen types typescript --local > packages/shared/src/database.types.ts",
     "cron:status": "supabase db query --local \"select jobid, jobname, schedule, active from cron.job;\"",
     "cron:disable": "supabase db query --local \"select cron.unschedule('sync-churchsuite-vulnerable-tags-daily');\"",

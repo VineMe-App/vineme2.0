@@ -8,10 +8,10 @@ Last verified against code: 2026-11-23
 
 | | Local | Preview / staging | Production |
 | --- | --- | --- | --- |
-| **Mobile** | `apps/mobile/.env` | EAS build `preview` profile. _TODO: confirm where EAS variables are stored (expo.dev project environment variables?); `eas.json` sets none for `preview` or `production`_ | EAS build `production` profile (same TODO) |
+| **Mobile** | `apps/mobile/.env` | expo.dev environment variables, `preview` and `development` environments (dev project values) | expo.dev environment variables, `production` environment |
 | **Web** | `apps/web/.env.local` | Vercel preview environment variables | Vercel production environment variables |
-| **Edge Functions** | `supabase/functions/.env` (the Supabase CLI's default) | _TODO: confirm whether a staging Supabase project exists_ | Supabase dashboard → Edge Functions → Secrets, or `supabase secrets set` |
-| **Database (Vault, settings)** | Created by migrations, overridden by `supabase/seed.sql` | Same TODO as above | Created by migrations; some set by hand (see [Database](#database-vault-secrets-and-settings)) |
+| **Edge Functions** | `supabase/functions/.env` (the Supabase CLI's default) | Dev project `iacvrqgbtfnqkfserxmo` → Edge Functions → Secrets ([ADR-0011](../decisions/0011-separate-dev-supabase-project.md)) | Supabase dashboard → Edge Functions → Secrets, or `supabase secrets set` |
+| **Database (Vault, settings)** | Created by migrations, overridden by `supabase/seed.sql` | Dev project: created by migrations; `edge_functions_base_url` points at the dev project | Created by migrations; some set by hand (see [Database](#database-vault-secrets-and-settings)) |
 
 `.env`, `.env.local` and `supabase/functions/.env` are gitignored. Only the `.env.example` files are committed, with placeholders.
 
@@ -28,7 +28,7 @@ Last verified against code: 2026-11-23
 5. **Web:** copy `apps/web/.env.example` to `apps/web/.env.local` and fill in the URL and anon key. The contact form also needs the service role key and the SendGrid and contact variables; skip them unless you're working on it.
 6. **Edge Functions** (only if you're working on them): copy `supabase/functions/.env.example` to `supabase/functions/.env`. See [Edge Functions](#edge-functions) for `CHURCHSUITE_WEBHOOK_SECRET`.
 7. **ChurchSuite mocks** (only for ChurchSuite work): `docker-compose.yml` reads a root `.env` file, so create one (it can be empty) before `docker compose up churchsuite mocks`.
-8. Sign in with a test phone number from `[auth.sms.test_otp]` in `supabase/config.toml`. Twilio isn't needed locally: its values in `config.toml` are placeholders.
+8. Sign in with a test phone number from `[auth.sms.test_otp]` in `supabase/config.toml`. The named seed accounts are listed in [Dummy data](./dummy-data.md). Twilio isn't needed locally: its values in `config.toml` are placeholders.
 
 Then run `npm run dev:mobile` or `npm run dev:web`.
 
