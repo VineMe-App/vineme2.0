@@ -21,6 +21,7 @@ A first draft from the schema. _TODO: add who can see each item (from RLS), the 
 | Friends | `friendships` | |
 | Push tokens, notifications | `user_push_tokens`, `notifications` | |
 | Marketing preference | `users.marketing_opt_in` | |
+| New church requests | `new_church_requests` (requester name, email and role; church contact name and email) | Sent from the website contact form and the app. `requester_role` and `source` recorded in `20261207120000_capture_production_only_schema.sql` |
 | Focus Festival | `focus_festival.*` (tents, cars, applications) | Includes gender requirements for tents |
 | ChurchSuite copy | ChurchSuite contacts | Created or matched by VineMe ([features/churchsuite](../features/churchsuite/README.md)) |
 
@@ -30,7 +31,7 @@ Each one needs a data processing agreement. _TODO: record whether each is in pla
 
 | Supplier | What it receives |
 | --- | --- |
-| Supabase | Everything (database, auth, storage). _TODO: confirm the project's region (UK or EU preferred)._ |
+| Supabase | Everything (database, auth, storage). Production project region: `eu-west-2` (London), checked 2026-12-07. |
 | Vercel | Web app traffic; the contact form passes through it |
 | SendGrid | Email addresses and email content (exports, contact form, missing-service emails) |
 | Twilio | Phone numbers (SMS sign-in codes) |
