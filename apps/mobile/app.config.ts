@@ -72,6 +72,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
               'applinks:www.vineme.app',
             ],
             config: {
+              // Only standard/exempt encryption (HTTPS): skips the TestFlight
+              // export-compliance question on every build.
+              usesNonExemptEncryption: false,
               // Enables Google Maps on iOS when using react-native-maps
               googleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY,
             },
