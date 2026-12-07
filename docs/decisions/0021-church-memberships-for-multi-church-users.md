@@ -1,4 +1,4 @@
-# ADR-0020: Support users who belong to more than one church
+# ADR-0021: Support users who belong to more than one church
 
 - **Status:** Proposed (split out of ADR-0010 by Olly, 3 Dec 2026; for later, owned by Aonghas)
 - **Date:** 2026-12-03

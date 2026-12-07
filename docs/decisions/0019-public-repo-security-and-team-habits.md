@@ -1,4 +1,4 @@
-# ADR-0018: Treat the repo as public, and keep a weekly maintenance routine
+# ADR-0019: Treat the repo as public, and keep a weekly maintenance routine
 
 - **Status:** Proposed (drafted from Jacob's "How we build VineMe together" deck; to confirm with Olly and Jacob)
 - **Date:** 2026-12-03

@@ -1,14 +1,14 @@
-# ADR-0015: Required automated checks on every pull request
+# ADR-0016: Required automated checks on every pull request
 
 - **Status:** Proposed (drafted from Jacob's "How we build VineMe together" deck; to confirm with Olly and Jacob)
 - **Date:** 2026-12-03
 - **Deciders:** Jacob, Olly (to confirm)
 - **Scope:** cross-cutting
-- **Related:** PR #434, [ADR-0014](./0014-risk-tiers-decide-review.md), [ADR-0004](./0004-rls-and-security-invoker-views.md)
+- **Related:** PR #434, [ADR-0015](./0015-risk-tiers-decide-review.md), [ADR-0004](./0004-rls-and-security-invoker-views.md)
 
 ## Context
 
-Agents write most of the code and most PRs merge without a human review (see ADR-0014). Machines need to catch broken builds, unsafe migrations and missing approvals before anything reaches `dev` or `main`.
+Agents write most of the code and most PRs merge without a human review (see ADR-0015). Machines need to catch broken builds, unsafe migrations and missing approvals before anything reaches `dev` or `main`.
 
 ## Decision
 

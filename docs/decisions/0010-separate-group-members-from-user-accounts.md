@@ -17,7 +17,7 @@ Setting `church_id` fires the `trigger_sync_churchsuite_contact` trigger, so onc
 
 Referred people also never see the notice that tells someone joining a group that leaders will see their contact details ([ADR-0006](./0006-join-requests-share-contact-details-by-notice.md)), because someone else makes the request for them.
 
-The kickoff draft of this ADR also covered re-referral, multi-church users and group types. Those are separate decisions and now have their own records: [ADR-0019](./0019-re-referral-creates-a-new-request.md), [ADR-0020](./0020-church-memberships-for-multi-church-users.md) and [ADR-0021](./0021-group-types.md).
+The kickoff draft of this ADR also covered re-referral, multi-church users and group types. Those are separate decisions and now have their own records: [ADR-0020](./0020-re-referral-creates-a-new-request.md), [ADR-0021](./0021-church-memberships-for-multi-church-users.md) and [ADR-0022](./0022-group-types.md).
 
 ## Decision
 

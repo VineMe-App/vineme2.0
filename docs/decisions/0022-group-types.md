@@ -1,4 +1,4 @@
-# ADR-0021: Support different types of group
+# ADR-0022: Support different types of group
 
 - **Status:** Proposed (split out of ADR-0010 by Olly, 3 Dec 2026; not yet scoped)
 - **Date:** 2026-12-03

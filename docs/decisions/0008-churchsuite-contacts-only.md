@@ -31,5 +31,5 @@ ChurchSuite's API can't create groups (reported by the team; _TODO: link the API
 - **Good:** a clear boundary: ChurchSuite owns the person record, VineMe owns groups and the journey.
 - **Trade-off:** ChurchSuite's group pages won't show VineMe groups. This is one reason for the church website embed ([ADR-0009](./0009-church-website-embed-for-group-discovery.md)).
 - **Note:** the contact sync is still behind a temporary rollout gate (internal `@vineme.app` accounts only). It isn't live for churches yet.
-- **Follow-up:** `trigger_sync_churchsuite_contact` currently fires whenever `users.church_id` is set, which includes referred people. It must only fire for people who signed up themselves, before the rollout gate is lifted (see ADR-0010).
+- **Follow-up:** `trigger_sync_churchsuite_contact` currently fires whenever `users.church_id` is set, which includes referred people. It must only fire for people who signed up themselves, before the rollout gate is lifted (see ADR-0010). Tracked in #459.
 - **Open question:** whether the CSV export needs extending for church office records. See [features/churchsuite](../features/churchsuite/README.md#open-questions).

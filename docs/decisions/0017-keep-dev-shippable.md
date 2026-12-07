@@ -1,14 +1,14 @@
-# ADR-0016: Keep `dev` shippable with feature flags and expand-migrate-contract
+# ADR-0017: Keep `dev` shippable with feature flags and expand-migrate-contract
 
 - **Status:** Proposed (drafted from Jacob's "How we build VineMe together" deck; to confirm with Olly and Jacob)
 - **Date:** 2026-12-03
 - **Deciders:** Jacob, Olly (to confirm)
 - **Scope:** cross-cutting, db
-- **Related:** [ADR-0011](./0011-one-dev-branch-and-release-to-main.md), supaflag (`useFeatureFlag`), supabase-gate
+- **Related:** [ADR-0012](./0012-one-dev-branch-and-release-to-main.md), supaflag (`useFeatureFlag`), supabase-gate
 
 ## Context
 
-Web and mobile share one `dev` branch and one database (ADR-0011), so `dev` must be releasable for either app at any time. People also run older mobile builds for months, and those builds keep talking to the same database.
+Web and mobile share one `dev` branch and one database (ADR-0012), so `dev` must be releasable for either app at any time. People also run older mobile builds for months, and those builds keep talking to the same database.
 
 ## Decision
 
@@ -33,4 +33,4 @@ We will:
 
 - **Good:** we can release either app at any time.
 - **Trade-off:** someone has to remember the contract step; old shapes linger until then.
-- **Open question:** expand migrations merged to `dev` don't reach the production database until release, while `dev` code may already depend on them (see ADR-0011). Agree how and when expand migrations are applied to production.
+- **Open question:** expand migrations merged to `dev` don't reach the production database until release, while `dev` code may already depend on them (see ADR-0012). Agree how and when expand migrations are applied to production.

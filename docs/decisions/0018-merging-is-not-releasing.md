@@ -1,10 +1,10 @@
-# ADR-0017: Merging is not releasing: web ships with `main`, mobile ships on purpose
+# ADR-0018: Merging is not releasing: web ships with `main`, mobile ships on purpose
 
 - **Status:** Proposed (drafted from Jacob's "How we build VineMe together" deck; to confirm with Olly and Jacob)
 - **Date:** 2026-12-03
 - **Deciders:** Jacob, Olly (to confirm)
 - **Scope:** web, mobile, infra
-- **Related:** [guides/deployment.md](../guides/deployment.md), [ADR-0011](./0011-one-dev-branch-and-release-to-main.md)
+- **Related:** [guides/deployment.md](../guides/deployment.md), [ADR-0012](./0012-one-dev-branch-and-release-to-main.md)
 
 ## Context
 

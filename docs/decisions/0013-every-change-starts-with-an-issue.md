@@ -1,4 +1,4 @@
-# ADR-0012: Every change starts with an issue, tracked on one board
+# ADR-0013: Every change starts with an issue, tracked on one board
 
 - **Status:** Proposed (drafted from Jacob's "How we build VineMe together" deck; to confirm with Olly and Jacob)
 - **Date:** 2026-12-03

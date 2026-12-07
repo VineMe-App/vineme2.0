@@ -1,10 +1,10 @@
-# ADR-0014: Risk tiers decide who reviews a pull request
+# ADR-0015: Risk tiers decide who reviews a pull request
 
 - **Status:** Proposed (drafted from Jacob's "How we build VineMe together" deck; to confirm with Olly and Jacob)
 - **Date:** 2026-12-03
 - **Deciders:** Jacob, Olly (to confirm)
 - **Scope:** cross-cutting
-- **Related:** PR #434 (CODEOWNERS and gates), `scripts/classify-pr-risk.mjs`, `.github/workflows/pr-risk-tier.yml`, [ADR-0015](./0015-required-checks-on-every-pr.md)
+- **Related:** PR #434 (CODEOWNERS and gates), `scripts/classify-pr-risk.mjs`, `.github/workflows/pr-risk-tier.yml`, [ADR-0016](./0016-required-checks-on-every-pr.md)
 
 ## Context
 

@@ -1,4 +1,4 @@
-# ADR-0019: A re-referral archives the old request and creates a new one
+# ADR-0020: A re-referral archives the old request and creates a new one
 
 - **Status:** Proposed (split out of ADR-0010 by Olly, 3 Dec 2026)
 - **Date:** 2026-12-03

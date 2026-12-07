@@ -1,4 +1,4 @@
-# ADR-0011: Work on one shared `dev` branch and release to `main`
+# ADR-0012: Work on one shared `dev` branch and release to `main`
 
 - **Status:** Proposed (drafted from Jacob's "How we build VineMe together" deck; to confirm with Olly and Jacob)
 - **Date:** 2026-12-03
@@ -30,5 +30,5 @@ Nobody commits straight to `dev` or `main`. Short-lived branches are named `<typ
 ## Consequences
 
 - **Good:** everyone can see what's in flight, and the branch name links work to its issue.
-- **Trade-off:** `dev` must always be releasable for either app (see [ADR-0016](./0016-keep-dev-shippable.md)).
+- **Trade-off:** `dev` must always be releasable for either app (see [ADR-0017](./0017-keep-dev-shippable.md)).
 - **Open question:** database migrations merged to `dev` only reach the production database when `dev` is released to `main`, but `dev` code currently runs against production. In November this left the dashboard on `dev` reading views that didn't exist yet. Decide whether `dev` gets its own database or how migrations are applied ahead of release.

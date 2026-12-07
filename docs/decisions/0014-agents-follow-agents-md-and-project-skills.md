@@ -1,4 +1,4 @@
-# ADR-0013: AI agents follow AGENTS.md and the project skills; people own intent and high-risk review
+# ADR-0014: AI agents follow AGENTS.md and the project skills; people own intent and high-risk review
 
 - **Status:** Proposed (drafted from Jacob's "How we build VineMe together" deck; to confirm with Olly and Jacob)
 - **Date:** 2026-12-03
