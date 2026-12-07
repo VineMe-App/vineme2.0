@@ -49,12 +49,13 @@ function shuffle(arr) {
 }
 
 // Stable UUIDs derived from a name, so ids don't shift when data is added elsewhere.
+// Version nibble 8 marks a custom (RFC 9562) UUID built from a SHA-256 hash.
 function uuid(name) {
   const h = crypto
-    .createHash('sha1')
+    .createHash('sha256')
     .update(`vineme-seed:${name}`)
     .digest('hex');
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-${((parseInt(h[16], 16) & 3) | 8).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-${((parseInt(h[16], 16) & 3) | 8).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
 const iso = (ms) => new Date(ms).toISOString();
