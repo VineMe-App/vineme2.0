@@ -58,7 +58,7 @@ Merging into `main` does **not** trigger App Store, Play Store, or OTA builds. N
 - **EAS profiles (`apps/mobile/eas.json`, project `@tonaeko/vineme-mobile-app`):**
   - `development` — Dev client APK / device build with `APP_VARIANT=development` (`com.pilotlight.vineme.dev`, coexists alongside the live store app on the same phone).
   - `preview` — Internal distribution APK / ad-hoc iOS build for team QA before release.
-  - `production` — Store distribution (`distribution: "store"`, `autoIncrement: true`), submitted via `eas submit`. `submit.production` in `eas.json` is empty, so submit credentials come from EAS or are entered interactively. _TODO: confirm whether a `submit-ios.yaml` workflow exists on EAS; there is no `.eas/workflows/` folder in the repo._
+  - `production` — Store distribution (`distribution: "store"`, `autoIncrement: true`), submitted via `eas submit`. `submit.production` in `eas.json` is empty, so submit credentials come from EAS or are entered interactively. Running `eas submit` creates an EAS workflow run named `submit-ios.yaml` (trigger `EAS_SUBMIT`) on the Expo dashboard. EAS generates it; it isn't a file in the repo, and there is no `.eas/workflows/` folder. The last two runs, both successful, were on 29 May 2026 (checked 2026-12-07).
 - **Feature gating:** Wrap incomplete mobile screens or API calls in **`supaflag`** (`useFeatureFlag` — `hooks/useFeatureFlag.ts`) so `dev` and `main` remain shippable at any time.
 - **Release tagging & hotfix rule:**
   - Tag each shipped store build cleanly (for example `git tag mobile-v2.0.4 && git push origin mobile-v2.0.4`). No `mobile-v*` tags exist yet (checked 2026-12-07), so start with the next store release.
