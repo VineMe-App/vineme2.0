@@ -42,6 +42,7 @@ Match spec ceremony to change risk so lightweight maintenance stays fast while t
 - **Clergy Dashboard page & dev tags:** `overview`, `follow-ups`, `groups`, `members`, `insights`, `settings`, `shared`, `needs-dev`
 - **Triage & sizing:** `needs-triage`, `good first issue`, `urgent`, `size:S` (<1h), `size:M` (2–3h), `size:L` (>1 session)
 - **Automation (bot-managed):** `risk:standard`, `risk:high` (PR-only), `eas-build`, `codex`
+- **PR escape hatch:** `no-issue` lets a PR to `dev` pass the `PR Issue Link` check without a linked issue (small docs or tooling fixes only)
 
 ---
 
@@ -84,6 +85,10 @@ flowchart LR
 | **→ `Ready for QA`** | Linked PR (`Closes #<n>` or branch `<type>/<n>-...`) is merged into `dev` | Never moves an issue already in `Done + Tested`; release PRs targeting `main` are ignored |
 | **→ `Done + Tested`** | **Manual** move after verifying on Vercel Preview (`dev`) / Expo `preview` | — |
 
+The `→ In Progress` move only works if the work names its issue. [`.github/workflows/pr-issue-link.yml`](../../.github/workflows/pr-issue-link.yml) ([`scripts/check-pr-issue-link.mjs`](../../scripts/check-pr-issue-link.mjs)) fails any PR to `dev` that has neither a `<type>/<issue>-<slug>` branch nor a closing keyword in its description, unless it has the `no-issue` label. When you create a branch from an issue's **Development** sidebar, rename it to `<type>/<issue>-<slug>`: GitHub's default (`459-some-title`) is refused by the branch naming ruleset.
+
+New issues reach the board only from this repository. GitHub can't block issue creation in other repositories, so keep Issues turned off on any other `VineMe-App` repository (or add a built-in **Auto-add to project** workflow on `VineMe 3.0` for it).
+
 ### One-time `VineMe 3.0` setup checklist
 
 For the workflow to update the Org-level project automatically:
@@ -91,6 +96,7 @@ For the workflow to update the Org-level project automatically:
 1. **Add repo secret `PROJECT_AUTOMATION_TOKEN`:** Create a token (or GitHub App secret) with **Organization Projects (Read & Write)** and **Repository (Read)** access, then save it under **Settings → Secrets and variables → Actions → Repository secrets**. (Until set, the workflow logs a skip message and exits `0`.)
 2. **Confirm exact Status option names on `VineMe 3.0`:** Ensure the `Status` single-select field includes `Disputed / Backlog`, `Todo`, `In Progress`, `Code complete`, `Ready for QA`, `Done + Tested`, and `Blocked`.
 3. **Disable GitHub's built-in `Item closed → Done` workflow on `VineMe 3.0`:** Because `dev` is the default branch, merging `Closes #<n>` closes the issue immediately; disabling that built-in rule prevents GitHub from jumping the card past `Ready for QA`.
+4. **Make `issue-link` a required check:** add the `issue-link` status check to the `dev` branch ruleset (it's listed in `.github/rulesets/dev-branch-ruleset.json`; apply it with `scripts/setup-branch-protection.sh` or in **Settings → Rules → Rulesets**), so a PR without a linked issue can't merge.
 
 ---
 
