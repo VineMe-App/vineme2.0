@@ -14,6 +14,6 @@
 | Notifications & push | mobile | _TODO: write. Start from [integrations.md#push-notifications](../architecture/integrations.md#push-notifications)_ | Live |
 | Events and cross-church network | mobile | [events/](./events/README.md) | Phase 2. Code exists, hidden from users |
 | Friends | mobile | Covered in [events/](./events/README.md) for now | Built, does little yet |
-| Focus Festival | db (`focus_festival` schema) | _TODO: write_ | _TODO: confirm_ |
+| Focus Festival (separate app) | db only (`focus_festival` schema) | [focus-festival/](./focus-festival/README.md) | Not part of VineMe. Keep or remove: [#462](https://github.com/VineMe-App/vineme2.0/issues/462) |
 
 Status words: **Live** (users have it), **Not live** (built, switched off), **Not built**, **Phase 2** (deliberately deferred; see the [roadmap](../product/roadmap.md)). Use "_Needs check_" rather than guessing.
