@@ -83,7 +83,7 @@ To refresh this list: `grep -rhoE "\.rpc\(['\"][a-z_]+" apps --include='*.ts*' -
 
 - **Mobile:** phone-first sign up / sign in with SMS OTP (`signInWithOtp` in `apps/mobile/src/services/auth.ts`), with email verification as a second factor. SMS goes through Twilio. Locally, fixed test OTPs are mapped in `supabase/config.toml`. See [ADR-0003](../decisions/0003-phone-first-authentication.md).
 - **Web dashboard:** admin sign-in via `apps/web/components/auth/AdminLoginForm.tsx`, gated by `AdminGate`.
-- **Dev only:** `dev-impersonate-user` lets developers sign in as any user without an OTP. It refuses to run only when `ENVIRONMENT` (or `APP_ENV`) is `production`, so every non-dev Supabase project must set that secret. See [environment setup](../guides/environment-setup.md#edge-functions).
+- **Dev only:** `dev-impersonate-user` lets developers sign in as a seeded dummy user without an OTP. It fails closed: it needs `ALLOW_DEV_IMPERSONATION=true`, runs only on the local stack or a project listed in `DEV_IMPERSONATION_PROJECT_REFS`, refuses the production project in code, and only lists or signs in auth users with `app_metadata.seed = true` ([dummy data](../guides/dummy-data.md)). It must never be deployed to production. See [environment setup](../guides/environment-setup.md#edge-functions).
 
 ```mermaid
 sequenceDiagram
@@ -119,7 +119,7 @@ sequenceDiagram
 | `create-churchsuite-contact` | Postgres trigger on `users` (church set, not yet linked) | webhook secret | ChurchSuite | Creates or matches a ChurchSuite contact and stores `churchsuite_id` |
 | `mark-user-vulnerable` | church admin (_no caller in app code yet_) | church admin JWT | ChurchSuite | Sets `users.is_vulnerable` and applies the Vulnerable Person tag |
 | `sync-churchsuite-vulnerable-tags` | `pg_cron` daily job, or a church admin | webhook secret or JWT | ChurchSuite | Reconciles `is_vulnerable` from ChurchSuite (ChurchSuite wins) |
-| `dev-impersonate-user` | mobile devtools | none (env-gated) | — | Dev-only sign in as any user |
+| `dev-impersonate-user` | mobile devtools | none (fails closed: opt-in secret, dev allowlist, seed users only) | — | Dev-only sign in as a seeded dummy user. Never deployed to production |
 
 Per-function settings (`verify_jwt`, entrypoint, import map) live in `supabase/config.toml`. Each function's header comment is the detailed reference. Keep it up to date. How-to: [guides/edge-functions.md](../guides/edge-functions.md).
 

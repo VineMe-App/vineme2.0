@@ -1,7 +1,12 @@
 // Supabase Edge Function: dev-impersonate-user
-// Allows developers in development environments to log in as any user
-// without needing an SMS OTP or access to the user's phone.
+// Lets developers sign in as a seeded dummy user without an SMS OTP.
+//
+// Fails closed (see guard.ts): it runs only on the local stack or an allowlisted dev
+// project with ALLOW_DEV_IMPERSONATION=true, never on production, and it only lists
+// or signs in auth users with app_metadata.seed === true. Signing in sets a new
+// random password on the target account, which is why real accounts are excluded.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { checkEnvironment, isSeedUser } from './guard.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -24,14 +29,17 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const environment = Deno.env.get('ENVIRONMENT') || Deno.env.get('APP_ENV');
-    if (environment === 'production') {
+    const guard = checkEnvironment({
+      ALLOW_DEV_IMPERSONATION: Deno.env.get('ALLOW_DEV_IMPERSONATION'),
+      DEV_IMPERSONATION_PROJECT_REFS: Deno.env.get(
+        'DEV_IMPERSONATION_PROJECT_REFS'
+      ),
+      SUPABASE_URL: Deno.env.get('SUPABASE_URL'),
+    });
+    if (!guard.allowed) {
       return Response.json(
-        {
-          ok: false,
-          error: 'Dev user impersonation is disabled in production.',
-        },
-        { status: 200, headers: corsHeaders }
+        { ok: false, error: guard.reason },
+        { status: 403, headers: corsHeaders }
       );
     }
 
@@ -68,6 +76,31 @@ Deno.serve(async (req) => {
     // ACTION: list
     // -------------------------------------------------------------
     if (action === 'list') {
+      // Only seeded dummy users are ever listed.
+      const seedAuth = new Map<string, { email?: string; phone?: string }>();
+      for (let page = 1; page <= 5; page++) {
+        const { data: authData, error: authError } =
+          await supabaseAdmin.auth.admin.listUsers({ page, perPage: 1000 });
+        if (authError) {
+          return Response.json(
+            { ok: false, error: authError.message },
+            { status: 500, headers: corsHeaders }
+          );
+        }
+        for (const u of authData?.users ?? []) {
+          if (isSeedUser(u))
+            seedAuth.set(u.id, { email: u.email, phone: u.phone });
+        }
+        if ((authData?.users ?? []).length < 1000) break;
+      }
+
+      if (seedAuth.size === 0) {
+        return Response.json(
+          { ok: true, users: [] },
+          { status: 200, headers: corsHeaders }
+        );
+      }
+
       let query = supabaseAdmin
         .from('users')
         .select(
@@ -86,44 +119,29 @@ Deno.serve(async (req) => {
           service:services(id, name)
         `
         )
+        .in('id', [...seedAuth.keys()])
         .order('created_at', { ascending: false });
 
       if (payload.search && payload.search.trim()) {
-        const s = payload.search.trim();
+        const s = payload.search.trim().replace(/[,()%]/g, '');
         query = query.or(
           `first_name.ilike.%${s}%,last_name.ilike.%${s}%,name.ilike.%${s}%`
         );
       }
 
       const { data: users, error: usersError } = await query.limit(
-        payload.limit || 50
+        Math.min(payload.limit || 50, 200)
       );
 
       if (usersError) {
         return Response.json(
           { ok: false, error: usersError.message },
-          { status: 200, headers: corsHeaders }
+          { status: 500, headers: corsHeaders }
         );
       }
 
-      // Fetch auth users to correlate phone / email
-      const { data: authData } = await supabaseAdmin.auth.admin.listUsers({
-        page: 1,
-        perPage: 200,
-      });
-
-      const authMap = new Map<string, { email?: string; phone?: string }>();
-      if (authData?.users) {
-        for (const u of authData.users) {
-          authMap.set(u.id, {
-            email: u.email,
-            phone: u.phone,
-          });
-        }
-      }
-
       const hydratedUsers = (users || []).map((u: any) => {
-        const authInfo = authMap.get(u.id);
+        const authInfo = seedAuth.get(u.id);
         return {
           ...u,
           email: authInfo?.email ?? null,
@@ -165,6 +183,13 @@ Deno.serve(async (req) => {
     }
 
     const authUser = userData.user;
+
+    if (!isSeedUser(authUser)) {
+      return Response.json(
+        { ok: false, error: 'Only seeded dummy users can be impersonated.' },
+        { status: 403, headers: corsHeaders }
+      );
+    }
 
     // 2. Generate an ephemeral dev password
     const tempPassword = `Dev_${crypto.randomUUID()}!`;

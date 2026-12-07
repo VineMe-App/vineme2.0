@@ -72,7 +72,7 @@ GitHub monitors `VineMe-App/vineme2.0` using three scanners in the **Security an
 - [ ] Review the Metabase read-only user, which bypasses RLS, and who can reach Metabase, until Metabase is retired.
 - [x] Separate dev and production projects with fake seed data, so hackathon contributors never see real people ([ADR-0011](../decisions/0011-separate-dev-supabase-project.md)).
 - [ ] Named owners for running migrations against production. _TODO: name them._
-- [ ] Confirm `dev-impersonate-user` can't run in production: it refuses only when `ENVIRONMENT` (or `APP_ENV`) is `production`, so check that secret is set on every non-dev project, or that the function isn't deployed there at all.
+- [x] `dev-impersonate-user` can't run in production: it isn't deployed there (checked 2026-12-07), it refuses the production project ref in code, needs `ALLOW_DEV_IMPERSONATION=true`, and only touches seeded dummy users.
 
 **GitHub Security and quality**
 

@@ -76,7 +76,8 @@ Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE
 | `SENDGRID_API_KEY` | `export-groups-csv`, `notify-missing-service` | **Secret.** Sends email |
 | `EXPORT_FROM_EMAIL` | `export-groups-csv` | Sender for CSV export emails |
 | `MISSING_SERVICE_FROM_EMAIL`, `MISSING_SERVICE_TO_EMAIL` | `notify-missing-service` | Sender and recipient for missing-service alerts |
-| `ENVIRONMENT` (or `APP_ENV`) | `dev-impersonate-user` | **Production must set `ENVIRONMENT=production`.** The function refuses to run only when this is `production`; if it's unset, it runs. Locally, leave it unset or use `development` |
+| `ALLOW_DEV_IMPERSONATION` | `dev-impersonate-user` | Set to `true` locally and on the dev project only. Unset means the function refuses every request. **Never set in production** |
+| `DEV_IMPERSONATION_PROJECT_REFS` | `dev-impersonate-user` | Comma-separated hosted project refs where impersonation may run (the dev project). Not needed locally. The production ref is refused in code whatever this says |
 
 Per-church ChurchSuite credentials aren't env vars: a church admin enters them in the app, and they're stored in Vault through `create_churchsuite_connection` ([integrations.md](../architecture/integrations.md#connecting-a-church)).
 

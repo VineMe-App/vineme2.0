@@ -2,6 +2,16 @@ import { supabase } from './supabase';
 import { useAuthStore } from '../stores/auth';
 import { permissionService } from './permissions';
 import { queryClient } from '../providers/QueryProvider';
+import { isProductionSupabaseUrl } from '../utils/supabaseEnvironment';
+
+const PRODUCTION_BLOCKED =
+  'Dev user impersonation is disabled when the app points at the production database.';
+
+function assertNotProduction() {
+  if (isProductionSupabaseUrl(process.env.EXPO_PUBLIC_SUPABASE_URL)) {
+    throw new Error(PRODUCTION_BLOCKED);
+  }
+}
 
 export interface DevUserItem {
   id: string;
@@ -20,65 +30,34 @@ export interface DevUserItem {
   service?: { id: string; name: string } | null;
 }
 
+// Lists seeded dummy users only. The Edge Function filters to auth users with
+// app_metadata.seed = true; there is deliberately no fallback to querying
+// public.users, which would list real people.
 export async function fetchDevUsers(search?: string): Promise<DevUserItem[]> {
-  try {
-    // 1. Try calling the edge function first (it provides phone & email from auth.users)
-    const { data: fnData, error: fnError } = await supabase.functions.invoke<{
-      ok: boolean;
-      users?: DevUserItem[];
-      error?: string;
-    }>('dev-impersonate-user', {
-      body: { action: 'list', search },
-    });
+  assertNotProduction();
 
-    if (!fnError && fnData?.ok && Array.isArray(fnData.users)) {
-      return fnData.users;
+  const { data, error } = await supabase.functions.invoke<{
+    ok: boolean;
+    users?: DevUserItem[];
+    error?: string;
+  }>('dev-impersonate-user', {
+    body: { action: 'list', search },
+  });
+
+  if (!error && data?.ok && Array.isArray(data.users)) {
+    return data.users;
+  }
+
+  let message = data?.error;
+  if (!message && error && 'context' in (error as any)) {
+    try {
+      const parsed = await (error as any).context?.json?.();
+      message = parsed?.error || parsed?.message;
+    } catch {
+      // ignore parse errors
     }
-  } catch (err) {
-    console.warn(
-      '[devImpersonate] Edge function list failed, falling back to database query:',
-      err
-    );
   }
-
-  // 2. Fallback: query public.users directly
-  let query = supabase
-    .from('users')
-    .select(
-      `
-      id,
-      first_name,
-      last_name,
-      name,
-      roles,
-      church_id,
-      service_id,
-      avatar_url,
-      newcomer,
-      created_at,
-      church:churches(id, name),
-      service:services(id, name)
-    `
-    )
-    .order('created_at', { ascending: false });
-
-  if (search && search.trim()) {
-    const s = search.trim();
-    query = query.or(
-      `first_name.ilike.%${s}%,last_name.ilike.%${s}%,name.ilike.%${s}%`
-    );
-  }
-
-  const { data, error } = await query.limit(50);
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  return (data || []).map((u: any) => ({
-    ...u,
-    email: null,
-    phone: null,
-  })) as DevUserItem[];
+  throw new Error(message || error?.message || 'Failed to load dev users');
 }
 
 export async function impersonateUser(userId: string): Promise<{
@@ -88,6 +67,7 @@ export async function impersonateUser(userId: string): Promise<{
   profile?: any;
 }> {
   try {
+    assertNotProduction();
     const trimmedId = userId.trim();
     if (!trimmedId) {
       return { success: false, error: 'User ID cannot be empty' };
