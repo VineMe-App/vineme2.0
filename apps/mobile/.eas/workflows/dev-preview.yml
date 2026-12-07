@@ -11,6 +11,7 @@ on:
     paths:
       - apps/mobile/**
       - packages/shared/**
+      - package-lock.json
       - '!**/*.md'
 
 concurrency:

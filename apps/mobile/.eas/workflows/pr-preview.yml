@@ -1,7 +1,8 @@
 # Every PR that touches the mobile app publishes an over-the-air update and
 # comments on the PR with a QR code. Open it in the "VineMe (Dev)" development
 # build, which uses the dev database through the EAS "development" environment.
-# If the PR changes native code, a new development build is made first.
+# If the PR changes native code, a new development build is made first
+# (Android: APK link in the comment; iOS: uploaded to TestFlight).
 # See docs/guides/deployment.md (section 4).
 name: PR preview
 
@@ -11,6 +12,7 @@ on:
     paths:
       - apps/mobile/**
       - packages/shared/**
+      - package-lock.json
       - '!**/*.md'
 
 concurrency:
@@ -62,6 +64,17 @@ jobs:
     params:
       platform: ios
       profile: development
+
+  # The iOS dev app goes out through TestFlight, so testers install it from an
+  # email invite instead of registering their phones.
+  testflight_ios:
+    name: Upload iOS dev client to TestFlight
+    needs: [build_ios]
+    type: testflight
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      profile: development
+      changelog: ${{ github.event.pull_request.title || 'Dev client build' }}
 
   publish_update:
     name: Publish PR update

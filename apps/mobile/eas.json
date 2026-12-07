@@ -13,7 +13,8 @@
         "buildType": "apk"
       },
       "ios": {
-        "simulator": false
+        "distribution": "store",
+        "autoIncrement": true
       },
       "env": {
         "APP_VARIANT": "development"
@@ -38,6 +39,7 @@
     }
   },
   "submit": {
-    "production": {}
+    "production": {},
+    "development": {}
   }
 }
