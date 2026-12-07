@@ -17,7 +17,7 @@ Last verified against code: 2026-11-23
 
 ## Local setup from scratch
 
-1. Install dependencies at the repo root: `npm install`. You also need Docker and the Supabase CLI.
+1. Install dependencies at the repo root: `npm ci` (not `npm install`, which can rewrite `package-lock.json`; see the root README). You also need Docker and the Supabase CLI.
 2. Start the local stack and load the schema and seed data:
    ```bash
    supabase start
