@@ -81,5 +81,6 @@ After that, the PR workflow builds and uploads iOS by itself.
 | QR code opens nothing, or the live app / Expo Go can't open it | Only VineMe (Dev) can open PR updates | Install the dev app (above) |
 | QR code opens but the update doesn't load | The installed dev build has a different native fingerprint from the PR | Install the build from the same PR comment (Android) or the latest TestFlight build (iOS) |
 | PR comment hasn't appeared | The workflow is still queued; free-plan queues can take 30+ minutes | Check the run on expo.dev → project → Workflows |
+| PR workflow: **TestFlight jobs that submit an EAS build require a paid plan** | The `testflight` job type with `build_id` is paid-only | The workflow uses the `submit` job instead. To upload a build by hand: `npx eas submit -p ios --profile development --id <build id>` from `apps/mobile` |
 | Build stuck at **Ready to Submit**, not in TestFlight | It isn't in an internal group | Add it to the group (above) |
 | Email links from the dev app open `localhost` | The dev Supabase project's Site URL / Redirect URLs weren't copied from production | See [Dev Supabase auth settings](./runbooks/dev-supabase-auth-settings.md) |

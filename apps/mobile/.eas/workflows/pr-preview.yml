@@ -70,11 +70,12 @@ jobs:
   testflight_ios:
     name: Upload iOS dev client to TestFlight
     needs: [build_ios]
-    type: testflight
+    # `submit` rather than `testflight`: the testflight job with build_id needs a
+    # paid EAS plan. The TestFlight group's automatic distribution sends it on.
+    type: submit
     params:
       build_id: ${{ needs.build_ios.outputs.build_id }}
       profile: development
-      changelog: ${{ github.event.pull_request.title || 'Dev client build' }}
 
   publish_update:
     name: Publish PR update
