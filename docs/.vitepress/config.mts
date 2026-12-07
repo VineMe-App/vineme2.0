@@ -183,6 +183,7 @@ const sidebar = [
       { text: 'Index', link: '/guides/' },
       { text: 'Team workflow', link: '/guides/team-workflow' },
       { text: 'Deployment & releases', link: '/guides/deployment' },
+      { text: 'Mobile dev app & PR previews', link: '/guides/mobile-dev-app' },
       { text: 'Environment setup', link: '/guides/environment-setup' },
       { text: 'Database migrations', link: '/guides/database-migrations' },
       { text: 'Dummy data', link: '/guides/dummy-data' },
@@ -194,6 +195,7 @@ const sidebar = [
       { text: 'Email verification hosting', link: '/guides/email-verification-hosting' },
       { text: 'Font setup', link: '/guides/font-setup' },
       { text: 'Runbook: SendGrid click tracking', link: '/guides/runbooks/sendgrid-click-tracking' },
+      { text: 'Runbook: Dev Supabase auth settings', link: '/guides/runbooks/dev-supabase-auth-settings' },
     ],
   },
   {

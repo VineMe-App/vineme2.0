@@ -7,6 +7,7 @@
 | [Getting started](../getting-started.md) | The short route in for newcomers |
 | [Team workflow](./team-workflow.md) | Filing issues, `VineMe 3.0` board triage, Slack/Sentry, and AI agents |
 | [Deployment and releases](./deployment.md) | Web (Vercel), mobile (EAS), Supabase branching, and safe preview QA |
+| [Mobile dev app and PR previews](./mobile-dev-app.md) | Install VineMe (Dev), try a PR by QR code, TestFlight testers, fix build errors |
 | [Environment setup](./environment-setup.md) | Every env var and secret, per environment, and local setup from scratch |
 | [Database migrations](./database-migrations.md) | Change schema, RLS, views, RPCs or cron |
 | [Dummy data](./dummy-data.md) | Test accounts and the generated seed data |
@@ -19,5 +20,6 @@
 | [Font setup](./font-setup.md) | Figtree font setup |
 | **Runbooks** | |
 | [SendGrid click-tracking URLs](./runbooks/sendgrid-click-tracking.md) | Fix rewritten links in auth emails |
+| [Dev Supabase auth settings](./runbooks/dev-supabase-auth-settings.md) | Copy SMS, email and redirect settings from production to the dev project |
 
 Guides moved from the old flat `docs/` folder haven't all been re-verified. If you follow one and it's wrong, fix it.
