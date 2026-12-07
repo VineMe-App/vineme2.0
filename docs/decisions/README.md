@@ -36,6 +36,7 @@ Don't write one for bug fixes, refactors that keep behaviour, or copy and UI twe
 | [0008](./0008-churchsuite-contacts-only.md) | ChurchSuite sync is contacts only; group membership lives in VineMe | **Proposed** | 2026-11-21 |
 | [0009](./0009-church-website-embed-for-group-discovery.md) | Offer a VineMe embed for church websites | **Proposed** | 2026-11-21 |
 | [0010](./0010-separate-group-members-from-user-accounts.md) | Only create a user account when someone signs up themselves | **Proposed** (not agreed; for discussion) | 2026-11-21 |
+| [0011](./0011-separate-dev-supabase-project.md) | Use a separate free Supabase project with dummy data for development | **Proposed** | 2026-12-07 |
 
 0007–0009 record decisions agreed at the 21 Nov 2026 kickoff. They stay Proposed until the team confirms the wording and reasoning.
 

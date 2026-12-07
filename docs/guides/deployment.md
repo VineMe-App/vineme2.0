@@ -10,7 +10,7 @@ Even though both apps share one `dev` branch, **code integration is decoupled fr
 
 ```mermaid
 flowchart LR
-  L["Local dev<br/>(supabase start + seed.sql)"] -->|"PR & merge to dev<br/>(Squash)"| P["Preview / QA<br/>(Vercel Preview · EAS preview · Supabase dev branch)"]
+  L["Local dev<br/>(supabase start + seed.sql)"] -->|"PR & merge to dev<br/>(Squash)"| P["Preview / QA<br/>(Vercel Preview · EAS preview · Supabase dev project)"]
   P -->|"Release PR dev → main<br/>(Merge commit)"| PW["Web Production<br/>(Vercel prod auto-deploy)"]
   P -->|"Explicit release tag<br/>(mobile-vX.Y.Z)"| PM["Mobile Stores<br/>(EAS build + submit)"]
 ```
@@ -19,7 +19,7 @@ flowchart LR
 | :--- | :--- | :--- | :--- |
 | **Web (`apps/web`)** | `npm run dev:web` (`apps/web/.env.local`) | Vercel Preview deployments (auto on PRs and `dev`) | Vercel Production deployment (auto when `dev` merges into `main`) |
 | **Mobile (`apps/mobile`)** | `npm run dev:mobile` / EAS `development` profile (`com.pilotlight.vineme.dev`) | EAS `preview` profile (internal APK / IPA) | EAS `production` profile (`autoIncrement`) submitted via `eas submit` (`submit-ios.yaml`) |
-| **Database & Edge Functions (`supabase/`)** | Local Supabase CLI (`supabase start`, `npm run db:reset`, `supabase/seed.sql`) | Supabase GitHub Branching (persistent `dev` branch + PR preview branches) | Supabase Production project (applied when `dev` merges to `main`) |
+| **Database & Edge Functions (`supabase/`)** | Local Supabase CLI (`supabase start`, `npm run db:reset`, `supabase/seed.sql`) | Dev Supabase project `iacvrqgbtfnqkfserxmo` (free org "VineMe Dev", dummy data only; [ADR-0011](../decisions/0011-separate-dev-supabase-project.md)) | Supabase Production project (applied when `dev` merges to `main`) |
 
 Env var locations per environment: [environment-setup.md](./environment-setup.md).
 
@@ -30,11 +30,13 @@ Env var locations per environment: [environment-setup.md](./environment-setup.md
 > [!WARNING]
 > **Never leave Vercel Preview (`dev`) pointing at the Production Supabase database.** Testing an in-progress PR or QA'ing `Ready for QA` issues against Production exposes real church member personal data and prevents testing SQL migrations safely before release.
 
-**Current target setup (Supabase GitHub Branching):**
+**Current setup (separate dev project, [ADR-0011](../decisions/0011-separate-dev-supabase-project.md)):**
 
-- Supabase GitHub Branching is connected to `VineMe-App/vineme2.0` (automatically provisioning preview database branches on PRs and maintaining a persistent `dev` database branch with seeded data).
-- In **Vercel → Project Settings → Environment Variables**, configure **Preview** (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and Preview `SUPABASE_SERVICE_ROLE_KEY`) to point to the **Supabase `dev` branch**, leaving Production Supabase credentials strictly under Vercel **Production**.
-- **Future cost-optimisation option:** To reduce hosted branching costs later, swap Vercel Preview env vars and EAS `preview` builds to a dedicated **free-tier Staging Supabase project** and run `supabase db push` / `supabase functions deploy` from GitHub Actions on merges to `dev` (and on `main` for Production).
+- Previews use the **VineMe Dev Database** project (`iacvrqgbtfnqkfserxmo`), which holds only [dummy data](./dummy-data.md). It is in its own free Supabase organisation, so access to it gives no access to production.
+- **Expo:** the `preview` and `development` EAS environments set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` to the dev project. Production values are scoped to the `production` environment only. `eas.json` sets no `environment`, so EAS picks it from the profile ([Expo docs](https://docs.expo.dev/eas/environment-variables/usage/)).
+- **Vercel:** Preview environment variables point at the dev project. Production Supabase credentials stay under Production only.
+- The Supabase GitHub branching integration on production is connected but not working (its `main` branch shows "migrations failed", because production's migration history doesn't match the repo). Per-PR preview branches need that history repaired first.
+- _TODO: add a GitHub Action that pushes migrations and functions to the dev project on merge to `dev`. Until then it is updated by hand._
 
 ---
 
@@ -71,5 +73,5 @@ Merging into `main` does **not** trigger App Store, Play Store, or OTA builds—
    - Follow **Expand → Migrate → Contract** ([CONTRIBUTING.md](../../CONTRIBUTING.md#independent-web--mobile-releases-why-one-shared-dev-branch)) so older live mobile builds keep working across app-store rollout windows: add new tables, views (`WITH (security_invoker = true)`), or nullable/defaulted columns first; only drop or rename live objects once older mobile builds are retired.
    - Run `node scripts/check-migration-compat.mjs <migration-file>` locally; CI (`supabase-gate`) runs this automatically before `supabase start`. Intentional Contract-phase cleanups require `-- allow-breaking-migration: <reason>` (at least 10 characters).
 2. **Apply to `dev` & `main`:**
-   - Supabase GitHub Branching applies tracked migrations and Edge Functions on PR preview branches, merges to `dev`, and releases to `main`.
+   - Migrations and Edge Functions are not applied automatically yet: the dev project is updated by hand after merges to `dev`, and production on release. _TODO: confirm who applies production migrations and how (production's migration history doesn't match the repo, so `supabase db push` can't be used as is)._
    - Detailed SQL & Edge Function checklists: [database-migrations.md](./database-migrations.md) and [edge-functions.md](./edge-functions.md).

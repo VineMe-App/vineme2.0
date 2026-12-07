@@ -41,4 +41,6 @@ ChurchSuite isn't connected. The seed turns off the ChurchSuite contact triggers
 
 ## Hosted dev project
 
-The shared dev project gets the same data. Load it with `psql` after running `SET vineme.seed_target = 'hosted';`, which skips the local-only Vault overrides at the top of the file. _TODO: confirm the dev project and how it's loaded once it exists._
+The dev project (`iacvrqgbtfnqkfserxmo`, [ADR-0011](../decisions/0011-separate-dev-supabase-project.md)) has the same data, loaded on 2026-12-07. To reload it on an empty database, run the file with `SET vineme.seed_target = 'hosted';` first, which skips the local-only Vault overrides at the top.
+
+Phone sign-in with the test OTPs above only works locally. On the dev project, sign in through the app's dev tools (🐞 → Users), which uses `dev-impersonate-user` and works for seeded users only.
