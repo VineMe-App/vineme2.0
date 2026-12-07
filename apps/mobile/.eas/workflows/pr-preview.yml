@@ -1,0 +1,83 @@
+# Every PR that touches the mobile app publishes an over-the-air update and
+# comments on the PR with a QR code. Open it in the "VineMe (Dev)" development
+# build, which uses the dev database through the EAS "development" environment.
+# If the PR changes native code, a new development build is made first.
+# See docs/guides/deployment.md (section 4).
+name: PR preview
+
+on:
+  pull_request:
+    branches: ['dev', 'main']
+    paths:
+      - apps/mobile/**
+      - packages/shared/**
+      - '!**/*.md'
+
+concurrency:
+  group: pr-preview-${{ github.event.pull_request.number || github.ref }}
+  cancel_in_progress: true
+
+jobs:
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    environment: development
+    env:
+      APP_VARIANT: development
+
+  get_android_build:
+    name: Find Android dev build
+    needs: [fingerprint]
+    type: get-build
+    params:
+      platform: android
+      profile: development
+      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  get_ios_build:
+    name: Find iOS dev build
+    needs: [fingerprint]
+    type: get-build
+    params:
+      platform: ios
+      profile: development
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  build_android:
+    name: Build Android dev client (native code changed)
+    needs: [get_android_build]
+    if: ${{ !needs.get_android_build.outputs.build_id }}
+    type: build
+    params:
+      platform: android
+      profile: development
+
+  build_ios:
+    name: Build iOS dev client (native code changed)
+    needs: [get_ios_build]
+    if: ${{ !needs.get_ios_build.outputs.build_id }}
+    type: build
+    params:
+      platform: ios
+      profile: development
+
+  publish_update:
+    name: Publish PR update
+    needs: [fingerprint]
+    type: update
+    environment: development
+    env:
+      APP_VARIANT: development
+    params:
+      branch: pr-${{ github.event.pull_request.number || github.ref_name }}
+      message: ${{ github.event.pull_request.title || 'PR preview' }}
+
+  comment:
+    name: Comment on PR
+    needs: [publish_update]
+    after: [build_android, build_ios]
+    type: github-comment
+    params:
+      message: Scan the QR code with the VineMe (Dev) app to try this PR against the dev database.

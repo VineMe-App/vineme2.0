@@ -16,6 +16,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     owner: 'tonaeko',
     slug: 'vineme-mobile-app',
     version: '2.0.3',
+    // OTA updates (expo-updates). The fingerprint policy changes the runtime
+    // version whenever native code or config changes, so an update is only
+    // delivered to builds that can run it. See docs/guides/deployment.md (section 4).
+    runtimeVersion: { policy: 'fingerprint' },
+    updates: {
+      url: 'https://u.expo.dev/d4bf96e9-a94f-464d-ad98-a1265703c652',
+    },
     orientation: 'portrait',
     icon: './assets/icon.png',
     userInterfaceStyle: 'light',
@@ -27,6 +34,33 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     assetBundlePatterns: ['**/*', 'assets/fonts/*.ttf'],
     ios: {
       supportsTablet: true,
+      // Carried over from the hand-maintained ios/ folder when iOS moved to
+      // prebuild (CNG). Keep in step with the SDKs the app ships.
+      privacyManifests: {
+        NSPrivacyAccessedAPITypes: [
+          {
+            NSPrivacyAccessedAPIType:
+              'NSPrivacyAccessedAPICategoryFileTimestamp',
+            NSPrivacyAccessedAPITypeReasons: ['C617.1', '0A2A.1', '3B52.1'],
+          },
+          {
+            NSPrivacyAccessedAPIType:
+              'NSPrivacyAccessedAPICategoryUserDefaults',
+            NSPrivacyAccessedAPITypeReasons: ['CA92.1'],
+          },
+          {
+            NSPrivacyAccessedAPIType:
+              'NSPrivacyAccessedAPICategorySystemBootTime',
+            NSPrivacyAccessedAPITypeReasons: ['35F9.1'],
+          },
+          {
+            NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryDiskSpace',
+            NSPrivacyAccessedAPITypeReasons: ['E174.1', '85F4.1'],
+          },
+        ],
+        NSPrivacyCollectedDataTypes: [],
+        NSPrivacyTracking: false,
+      },
       bundleIdentifier: isDev
         ? 'com.pilotlight.vineme.dev'
         : 'com.pilotlight.vineme',

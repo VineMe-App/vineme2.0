@@ -48,6 +48,12 @@ Don't write one for bug fixes, refactors that keep behaviour, or copy and UI twe
 | [0020](./0020-re-referral-creates-a-new-request.md) | A re-referral archives the old request and creates a new one | **Proposed** | 2026-12-03 |
 | [0021](./0021-church-memberships-for-multi-church-users.md) | Support users who belong to more than one church | **Proposed** (for later) | 2026-12-03 |
 | [0022](./0022-group-types.md) | Support different types of group | **Proposed** (not scoped) | 2026-12-03 |
+| [0023](./0023-ota-updates-and-eas-workflows.md) | Ship mobile JavaScript over the air and automate releases with EAS Workflows | **Proposed** | 2026-12-07 |
+| [0006](./0006-join-requests-share-contact-details-by-notice.md) | Join requests share contact details by notice, not opt-in consent | **Proposed** (confirm) | 2026-11-21 |
+| [0007](./0007-keep-own-database.md) | Keep VineMe's own database rather than relying on ChurchSuite's | **Proposed** (add reasoning) | 2026-11-21 |
+| [0008](./0008-churchsuite-contacts-only.md) | ChurchSuite sync is contacts only; group membership lives in VineMe | **Proposed** | 2026-11-21 |
+| [0009](./0009-church-website-embed-for-group-discovery.md) | Offer a VineMe embed for church websites | **Proposed** | 2026-11-21 |
+| [0010](./0010-separate-group-members-from-user-accounts.md) | Only create a user account when someone signs up themselves | **Proposed** (not agreed; for discussion) | 2026-11-21 |
 
 0006–0009 were confirmed by Olly on 3 Dec 2026. 0012–0019 record our ways of working, drafted from the "How we build VineMe together" deck, for the team to review. 0020–0022 were split out of 0010.
 

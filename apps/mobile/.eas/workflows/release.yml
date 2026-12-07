@@ -1,0 +1,109 @@
+# Production release on every merge to main.
+# - JavaScript-only change: the update goes to the "production" channel at once
+#   and users get it the next time they open the app.
+# - Native change (the fingerprint has no matching store build): EAS makes a new
+#   store build, then waits for someone to approve it on expo.dev before it is
+#   submitted to App Store Connect / Google Play.
+# See docs/guides/deployment.md (section 4).
+name: Release
+
+on:
+  push:
+    branches: ['main']
+    paths:
+      - apps/mobile/**
+      - packages/shared/**
+      - '!**/*.md'
+
+concurrency:
+  group: release
+
+jobs:
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    environment: production
+
+  get_android_build:
+    name: Find Android store build
+    needs: [fingerprint]
+    type: get-build
+    params:
+      platform: android
+      profile: production
+      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+
+  get_ios_build:
+    name: Find iOS store build
+    needs: [fingerprint]
+    type: get-build
+    params:
+      platform: ios
+      profile: production
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+
+  # JavaScript-only: ship over the air.
+  update_android:
+    name: Publish Android OTA update
+    needs: [get_android_build]
+    if: ${{ needs.get_android_build.outputs.build_id }}
+    type: update
+    environment: production
+    params:
+      channel: production
+      platform: android
+
+  update_ios:
+    name: Publish iOS OTA update
+    needs: [get_ios_build]
+    if: ${{ needs.get_ios_build.outputs.build_id }}
+    type: update
+    environment: production
+    params:
+      channel: production
+      platform: ios
+
+  # Native change: build, then wait for approval before submitting.
+  build_android:
+    name: Build Android for Play Store
+    needs: [get_android_build]
+    if: ${{ !needs.get_android_build.outputs.build_id }}
+    type: build
+    params:
+      platform: android
+      profile: production
+
+  build_ios:
+    name: Build iOS for App Store
+    needs: [get_ios_build]
+    if: ${{ !needs.get_ios_build.outputs.build_id }}
+    type: build
+    params:
+      platform: ios
+      profile: production
+
+  approve_android:
+    name: Submit Android build to Google Play?
+    needs: [build_android]
+    type: require-approval
+
+  approve_ios:
+    name: Submit iOS build to App Store Connect?
+    needs: [build_ios]
+    type: require-approval
+
+  submit_android:
+    name: Submit to Google Play
+    needs: [build_android, approve_android]
+    type: submit
+    params:
+      build_id: ${{ needs.build_android.outputs.build_id }}
+      profile: production
+
+  submit_ios:
+    name: Submit to App Store Connect
+    needs: [build_ios, approve_ios]
+    type: submit
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      profile: production

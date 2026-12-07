@@ -116,6 +116,7 @@ const sidebar = [
       { text: '0020 Re-referral', link: '/decisions/0020-re-referral-creates-a-new-request' },
       { text: '0021 Multi-church users', link: '/decisions/0021-church-memberships-for-multi-church-users' },
       { text: '0022 Group types', link: '/decisions/0022-group-types' },
+      { text: '0023 OTA updates and EAS Workflows', link: '/decisions/0023-ota-updates-and-eas-workflows' },
     ],
   },
   {
