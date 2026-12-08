@@ -53,6 +53,10 @@
         "ascAppId": "6844235431"
       }
     },
-    "preview": {}
+    "preview": {
+      "ios": {
+        "ascAppId": "6844577553"
+      }
+    }
   }
 }
