@@ -91,6 +91,7 @@ After that, the PR workflow builds and uploads iOS by itself.
 | QR code opens nothing, or the live app / Expo Go can't open it | Only VineMe (Dev) can open PR updates | Install the dev app (above) |
 | QR code opens but the update doesn't load | The installed dev build has a different native fingerprint from the PR | Install the build from the same PR comment (Android) or the latest TestFlight build (iOS) |
 | Workflow submit fails at **Prepare credentials**: `eas-cli failed to resolve submission config` | The submit profile has no `ascAppId` | Add the app's Apple ID to `eas.json` (one-off step 3) |
+| iOS build fails in Xcode: `sentry-cli` **Auth token is required** | The EAS environment for that profile has no `SENTRY_AUTH_TOKEN` (source map upload) | On expo.dev → Environment variables, give `SENTRY_AUTH_TOKEN` (a Sentry auth token, secret visibility) to that environment too |
 | PR comment hasn't appeared | The workflow is still queued; free-plan queues can take 30+ minutes | Check the run on expo.dev → project → Workflows |
 | PR workflow: **TestFlight jobs that submit an EAS build require a paid plan** | The `testflight` job type with `build_id` is paid-only | The workflow uses the `submit` job instead. To upload a build by hand: `npx eas submit -p ios --profile development --id <build id>` from `apps/mobile` |
 | Build stuck at **Ready to Submit**, not in TestFlight | It isn't in an internal group | Add it to the group (above) |
