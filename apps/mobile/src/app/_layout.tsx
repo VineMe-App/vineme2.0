@@ -14,6 +14,7 @@ import { useAuthStore } from '@/stores/auth';
 import { STORAGE_KEYS } from '@/utils/constants';
 import { ErrorBoundary, OfflineBanner } from '@/components';
 import { DevToolsOverlay } from '@/components/devtools/DevToolsOverlay';
+import { devToolsEnabled } from '@/devtools/devToolsEnabled';
 
 import { handleDeepLink } from '@/utils/deepLinking';
 import { useNotifications } from '@/hooks/useNotifications';
@@ -205,7 +206,7 @@ function RootLayoutNav() {
           options={{ headerShown: false }}
         />
       </Stack>
-      {__DEV__ && <DevToolsOverlay />}
+      {devToolsEnabled() && <DevToolsOverlay />}
     </>
   );
 }
