@@ -73,7 +73,7 @@ Recorded so it can be repeated for a new app or a new Apple account.
    ```
 
    Use `npx eas` (the project's eas-cli), not a global `eas`. Answer yes to logging in to Apple and to generating a certificate and profile.
-3. **App Store Connect app ID in `eas.json`:** workflow submissions run without an Apple login, so each submit profile needs the app's Apple ID (App Store Connect → the app → App Information → Apple ID, a number; not a secret). Add it as `submit.<profile>.ios.ascAppId` in `apps/mobile/eas.json`. VineMe (Dev) is `6844235431`. _TODO: add the IDs for VineMe (Preview) once created, and for the live VineMe app (`production`)._
+3. **App Store Connect app ID in `eas.json`:** workflow submissions run without an Apple login, so each submit profile needs the app's Apple ID (App Store Connect → the app → App Information → Apple ID, a number; not a secret). Add it as `submit.<profile>.ios.ascAppId` in `apps/mobile/eas.json`. VineMe (Dev) is `6844235431` and the live VineMe app (`production`) is `6476884970`. _TODO: add the ID for VineMe (Preview) once its App Store Connect app exists._ Without the right ID, an interactive `eas submit` may offer the wrong app: Apple then rejects the build with ITMS-90054 ("bundle identifier cannot be changed"), which is harmless but wastes a build.
 4. **TestFlight group** as above.
 5. **Preview app:** repeat steps 2 to 4 with `--profile preview` for `com.pilotlight.vineme.preview` ("VineMe (Preview)").
 
