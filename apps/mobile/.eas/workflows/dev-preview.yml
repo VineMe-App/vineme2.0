@@ -1,7 +1,8 @@
-# On every merge to dev, testers on the internal "preview" build get the new
-# JavaScript over the air. When native code has changed, a new preview build
-# is made instead (install it from the build page). Uses the EAS "preview"
-# environment, which points at the dev database.
+# On every merge to dev, the "VineMe (Preview)" app (com.pilotlight.vineme.preview)
+# gets the new JavaScript over the air. When native code has changed, a new
+# preview build is made instead: Android APK from the build page, iOS uploaded
+# to TestFlight. Uses the EAS "preview" environment, which points at the dev
+# database.
 # See docs/guides/deployment.md (section 4).
 name: Dev preview
 
@@ -22,6 +23,8 @@ jobs:
     name: Fingerprint
     type: fingerprint
     environment: preview
+    env:
+      APP_VARIANT: preview
 
   get_android_build:
     name: Find Android preview build
@@ -59,12 +62,24 @@ jobs:
       platform: ios
       profile: preview
 
+  # `submit`, not `testflight`: the testflight job with build_id needs a paid
+  # EAS plan. The TestFlight group's automatic distribution sends it on.
+  submit_ios:
+    name: Upload iOS preview to TestFlight
+    needs: [build_ios]
+    type: submit
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      profile: preview
+
   update_android:
     name: Publish Android update to preview
     needs: [get_android_build]
     if: ${{ needs.get_android_build.outputs.build_id }}
     type: update
     environment: preview
+    env:
+      APP_VARIANT: preview
     params:
       channel: preview
       platform: android
@@ -75,6 +90,8 @@ jobs:
     if: ${{ needs.get_ios_build.outputs.build_id }}
     type: update
     environment: preview
+    env:
+      APP_VARIANT: preview
     params:
       channel: preview
       platform: ios

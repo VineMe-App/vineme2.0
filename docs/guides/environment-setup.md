@@ -44,7 +44,7 @@ Variables starting `EXPO_PUBLIC_` are bundled into the app, so **anyone with the
 | `EXPO_PUBLIC_MAPBOX_TOKEN` | Optional | Address and place search (`services/location.ts`). Without it, search falls back to the device's geocoder (`expo-location`) | Mapbox account. Use a public `pk.` token, never a secret `sk.` one |
 | `EXPO_PUBLIC_SENTRY_DSN` | Optional | Error reporting. Falls back to the DSN in `utils/globalErrorHandler.ts` | Sentry project settings |
 | `EXPO_PUBLIC_ENABLE_PUSH` | Optional | `true` lets Android fetch a push token even without `google-services.json` | — |
-| `APP_VARIANT` | Build | `development` builds the dev variant (`com.pilotlight.vineme.dev`, "VineMe (Dev)"). Set by the EAS `development` profile | — |
+| `APP_VARIANT` | Build | `development` builds "VineMe (Dev)" (`com.pilotlight.vineme.dev`); `preview` builds "VineMe (Preview)" (`com.pilotlight.vineme.preview`); unset builds the live app. Set by the EAS profiles | — |
 | `USE_EXPO_GO` | Optional | `true` drops native config that Expo Go can't use | — |
 | `GOOGLE_SERVICES_JSON_2` | Android push | Path to `google-services.json`, provided as an EAS file variable | Firebase console. _TODO: confirm it's set in EAS_ |
 | `DEBUG_GOOGLE_MAPS_PLUGIN` | Optional | `true` logs what the Maps config plugin does | — |

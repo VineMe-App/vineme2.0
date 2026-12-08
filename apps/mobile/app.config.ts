@@ -4,15 +4,29 @@ import { ConfigContext, ExpoConfig } from 'expo/config';
 // Set USE_EXPO_GO=false or leave unset to use development build (full native support)
 const isExpoGo = process.env.USE_EXPO_GO === 'true';
 
-// Set APP_VARIANT=development to build the dev variant with a separate
-// bundle ID / package name, so dev and prod can coexist on the same device.
-// This is set automatically by the "development" profile in eas.json.
-const isDev = process.env.APP_VARIANT === 'development';
+// APP_VARIANT picks the app identity, so the dev, preview and live apps can
+// sit side by side on one phone. Set by the build profiles in eas.json:
+// - development: "VineMe (Dev)", com.pilotlight.vineme.dev (dev client)
+// - preview:     "VineMe (Preview)", com.pilotlight.vineme.preview
+// - unset:       "VineMe", com.pilotlight.vineme (production)
+const variant = process.env.APP_VARIANT;
+const isDev = variant === 'development';
+const isPreview = variant === 'preview';
+const appName = isDev
+  ? 'VineMe (Dev)'
+  : isPreview
+    ? 'VineMe (Preview)'
+    : 'VineMe';
+const appId = isDev
+  ? 'com.pilotlight.vineme.dev'
+  : isPreview
+    ? 'com.pilotlight.vineme.preview'
+    : 'com.pilotlight.vineme';
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   const baseConfig: ExpoConfig = {
     ...config,
-    name: isDev ? 'VineMe (Dev)' : 'VineMe',
+    name: appName,
     owner: 'tonaeko',
     slug: 'vineme-mobile-app',
     version: '2.0.3',
@@ -61,9 +75,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         NSPrivacyCollectedDataTypes: [],
         NSPrivacyTracking: false,
       },
-      bundleIdentifier: isDev
-        ? 'com.pilotlight.vineme.dev'
-        : 'com.pilotlight.vineme',
+      bundleIdentifier: appId,
       ...(isExpoGo
         ? {}
         : {
@@ -102,7 +114,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         foregroundImage: './assets/adaptive-icon.png',
         backgroundColor: '#ffffff',
       },
-      package: isDev ? 'com.pilotlight.vineme.dev' : 'com.pilotlight.vineme',
+      package: appId,
       ...(isExpoGo
         ? {}
         : {

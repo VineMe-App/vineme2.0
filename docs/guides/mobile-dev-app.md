@@ -11,6 +11,14 @@
 
 It talks to the dev Supabase project (dummy data only), not production.
 
+There is also **"VineMe (Preview)"** (`com.pilotlight.vineme.preview`). It looks and behaves like the live app, with no developer launcher and no QR codes, and always runs whatever is on `dev` (updated over the air on each merge). Use it for demos, church staff and other testers who aren't developers. It also uses the dev database. Install it the same way: Android APK from the build page of the latest "Dev preview" workflow run on expo.dev, iOS from TestFlight (App Store Connect → VineMe (Preview)).
+
+| App | Runs | Use it for |
+| --- | --- | --- |
+| VineMe (Dev) | Any PR, by QR code, or your laptop's code | Developers trying work in progress |
+| VineMe (Preview) | Latest `dev` | Demos and testers, away from a laptop |
+| VineMe | Latest `main` (production) | Real users |
+
 The live app from the App Store or Play Store can't open these QR codes, and neither can Expo Go. Only the dev app can.
 
 ## Install it
@@ -66,6 +74,7 @@ Recorded so it can be repeated for a new app or a new Apple account.
 
    Use `npx eas` (the project's eas-cli), not a global `eas`. Answer yes to logging in to Apple and to generating a certificate and profile.
 3. **TestFlight group** as above.
+4. **Preview app:** repeat steps 2 and 3 with `--profile preview` for `com.pilotlight.vineme.preview` ("VineMe (Preview)").
 
 After that, the PR workflow builds and uploads iOS by itself.
 
