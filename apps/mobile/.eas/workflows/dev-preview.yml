@@ -68,6 +68,8 @@ jobs:
     name: Upload iOS preview to TestFlight
     needs: [build_ios]
     type: submit
+    env:
+      APP_VARIANT: preview
     params:
       build_id: ${{ needs.build_ios.outputs.build_id }}
       profile: preview

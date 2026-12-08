@@ -73,6 +73,8 @@ jobs:
     # `submit` rather than `testflight`: the testflight job with build_id needs a
     # paid EAS plan. The TestFlight group's automatic distribution sends it on.
     type: submit
+    env:
+      APP_VARIANT: development
     params:
       build_id: ${{ needs.build_ios.outputs.build_id }}
       profile: development

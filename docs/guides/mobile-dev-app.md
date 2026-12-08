@@ -73,8 +73,9 @@ Recorded so it can be repeated for a new app or a new Apple account.
    ```
 
    Use `npx eas` (the project's eas-cli), not a global `eas`. Answer yes to logging in to Apple and to generating a certificate and profile.
-3. **TestFlight group** as above.
-4. **Preview app:** repeat steps 2 and 3 with `--profile preview` for `com.pilotlight.vineme.preview` ("VineMe (Preview)").
+3. **App Store Connect app ID in `eas.json`:** workflow submissions run without an Apple login, so each submit profile needs the app's Apple ID (App Store Connect → the app → App Information → Apple ID, a number; not a secret). Add it as `submit.<profile>.ios.ascAppId` in `apps/mobile/eas.json`. VineMe (Dev) is `6844235431`. _TODO: add the IDs for VineMe (Preview) once created, and for the live VineMe app (`production`)._
+4. **TestFlight group** as above.
+5. **Preview app:** repeat steps 2 to 4 with `--profile preview` for `com.pilotlight.vineme.preview` ("VineMe (Preview)").
 
 After that, the PR workflow builds and uploads iOS by itself.
 
@@ -89,6 +90,7 @@ After that, the PR workflow builds and uploads iOS by itself.
 | `package-lock.json` shows as changed after installing | `npm install` rewrites the lockfile with your machine's npm | Use `npm ci`. Don't commit lockfile changes unless you changed a dependency on purpose |
 | QR code opens nothing, or the live app / Expo Go can't open it | Only VineMe (Dev) can open PR updates | Install the dev app (above) |
 | QR code opens but the update doesn't load | The installed dev build has a different native fingerprint from the PR | Install the build from the same PR comment (Android) or the latest TestFlight build (iOS) |
+| Workflow submit fails at **Prepare credentials**: `eas-cli failed to resolve submission config` | The submit profile has no `ascAppId` | Add the app's Apple ID to `eas.json` (one-off step 3) |
 | PR comment hasn't appeared | The workflow is still queued; free-plan queues can take 30+ minutes | Check the run on expo.dev → project → Workflows |
 | PR workflow: **TestFlight jobs that submit an EAS build require a paid plan** | The `testflight` job type with `build_id` is paid-only | The workflow uses the `submit` job instead. To upload a build by hand: `npx eas submit -p ios --profile development --id <build id>` from `apps/mobile` |
 | Build stuck at **Ready to Submit**, not in TestFlight | It isn't in an internal group | Add it to the group (above) |
