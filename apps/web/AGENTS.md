@@ -11,7 +11,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **Database changes:** Database views, tables, and RLS changes belong in `supabase/migrations/` as tracked SQL migrations (see `supabase/AGENTS.md`), with `WITH (security_invoker = true)` on views.
 - **No fabricated data:** Never invent data, fields, or placeholders. If a field isn't in the database, say so rather than fabricating it.
 - **Single source of truth for numbers:** Once the request and person views exist, take numbers from them—never from new calculations in components.
-- **Design:** Follow the root [`DESIGN.md`](../../DESIGN.md). Inside `app/dashboard/**`, the scoped [`app/dashboard/DESIGN.md`](./app/dashboard/DESIGN.md) wins where they differ.
+- **Design:** Follow the root [`DESIGN.md`](../../DESIGN.md). Inside `app/dashboard/**`, the scoped [`app/dashboard/DESIGN.md`](./app/dashboard/DESIGN.md) covers layout and components; colours, type and voice come from the root file.
 - **Reuse shared UI:** Reuse shared components under `apps/web/components/` (contact block, avatar, drawers, `components/shared/`, `components/ui/`) rather than duplicating them.
 - **Status colour rule:** Red and green only ever mean **needs attention** and **on track**.
 - **Verification:** Before opening or updating a PR touching `apps/web` or `packages/shared`, run:

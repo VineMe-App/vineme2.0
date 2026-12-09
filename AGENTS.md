@@ -17,7 +17,7 @@ Follow the scoped `AGENTS.md` for every area you touch:
 
 ## Design
 
-- For any UI work (mobile, website or dashboard), read [DESIGN.md](./DESIGN.md) first and follow its "Rules for agents". If a task depends on one of its open decisions, stop and ask.
+- For any UI work (mobile, website or dashboard), read [DESIGN.md](./DESIGN.md) first and follow its "Rules for agents". If a task needs a design choice it doesn't make, stop and ask.
 - Never hard-code colours, font sizes, spacing or radii in screens; use theme tokens.
 
 ## Documentation

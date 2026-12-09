@@ -16,7 +16,8 @@ Jacob set up the VineMe design (colours, type, spacing, radius, motion, voice an
 
 - We keep one `DESIGN.md` at the repo root. Its design sections are exported from the Stitch project "VineMe" and are changed in Stitch, not by hand.
 - Component reference HTML from Stitch lives in `design/components/`.
-- VineMe's own rules for agents, where the design applies, and open design decisions live at the end of the same file and are edited in the repo.
+- VineMe's own rules for agents, where the design applies, and agreed design decisions live at the end of the same file and are edited in the repo.
+- Design decisions agreed on 9 Dec 2026: Nunito on every surface; Stitch's accessible `primary` (`#BA005C`) for filled controls; `#FF0083` and `#2C2235` as the only brand magenta and plum; light and dark mode supported.
 - Every scoped `AGENTS.md` points agents to `DESIGN.md` for UI work. Code tokens (mobile theme, web CSS variables) are brought into line with it in later work.
 
 ## Options considered
@@ -30,5 +31,5 @@ Jacob set up the VineMe design (colours, type, spacing, radius, motion, voice an
 ## Consequences
 
 - **Good:** agents get one short source for how VineMe looks and sounds, across mobile and web.
-- **Bad / trade-offs:** the mobile theme and web CSS don't match it yet, so for a while code and DESIGN.md disagree. The open decisions in `DESIGN.md` must be settled before the theme is migrated.
-- **Follow-ups:** settle the open decisions; migrate the mobile theme tokens to match; add a lint rule against raw colours and font sizes; retire the old theme docs in `apps/mobile/src/theme/`.
+- **Bad / trade-offs:** the mobile theme and web CSS don't match it yet, so for a while code and DESIGN.md disagree. Moving the app from Figtree and the dashboard from Cal Sans to Nunito changes how every screen looks.
+- **Follow-ups:** migrate the mobile theme tokens to match; add a lint rule against raw colours and font sizes; retire the old theme docs in `apps/mobile/src/theme/`.

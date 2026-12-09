@@ -1,6 +1,6 @@
 ---
 name: "VineMe Design System"
-description: "Warm, welcoming, and community-centered design system for VineMe, pairing Pure White and Warm Cream surfaces with Deep Plum typography, Vine Magenta accents, and rounded Nunito type."
+description: "Warm, welcoming, and community-centered design system for VineMe, pairing Pure White and Warm Cream surfaces with Deep Faith typography, Joyful Flame accents, and rounded Nunito type."
 ---
 
 > **Source of truth.** Everything from "Overview" to "Components" is exported
@@ -12,24 +12,22 @@ description: "Warm, welcoming, and community-centered design system for VineMe, 
 
 ## Overview
 
-VineMe exists to make a big church feel small—helping Christians discover local connect groups, invite friends, and grow in faith side by side. The visual language bridges digital simplicity with genuine human warmth: airy **Pure White** canvases keep interfaces open and uncluttered, **Warm Cream** surfaces invite hospitality, **Deep Plum** grounds every headline and body line with crisp legibility, and **Vine Magenta** acts as an unmistakable beacon for community action.
+VineMe exists to make a big church feel small—helping Christians discover local connect groups, invite friends, and grow in faith side by side. The visual language bridges digital simplicity with genuine human warmth: airy **Pure White** canvases keep interfaces open and uncluttered, **Warm Cream** surfaces invite hospitality, **Deep Faith** grounds every headline and body line with crisp legibility, and **Joyful Flame** acts as an unmistakable beacon for community action.
 
 ## Colors
 
-VineMe balances vibrant energy with grounded warmth. Exact brand colors (`vine-magenta`, `berry-rose`, `deep-plum`, `warm-cream`, `pure-white`) are preserved verbatim. Accessible interactive fills (`primary` at `#BA005C` with `#FFFFFF` text) and soft tonal containers (`#FFECEF`) are derived from the Vine Magenta tonal spread so every interactive control clears WCAG AA contrast.
+VineMe balances vibrant energy with grounded warmth. Exact brand colors (`joyful-flame`, `berry-rose`, `deep-faith`, `warm-cream`, `sacred-linen`, `pure-white`) are preserved verbatim. Accessible interactive fills (`primary` at `#BA005C` with `#FFFFFF` text) and soft tonal containers (`#FFECEF`) are derived from the Joyful Flame tonal spread so every interactive control clears WCAG AA contrast.
 
-- **Vine Magenta (`#FF0080`) / Joyful Flame (`#FF0083`):** Brand signature accent for focal graphics, active navigation indicators, icons, and community highlights.
+- **Joyful Flame (`#FF0083`):** Brand signature accent for focal graphics, active navigation indicators, icons, and community highlights.
 - **Berry Rose (`#E82B7B`):** Secondary warm accent for softer tonal contrast and promotional highlights.
-- **Deep Plum (`#281E2E`) / Deep Faith (`#2C2235`):** Primary ink color for headlines, body copy, dark splash/brand surfaces, and high-contrast structural elements.
-- **Warm Cream (`#FFFDF5`) / Sacred Linen (`#FFFBEE`):** Warm editorial callout backgrounds, featured group cards, reversed marks on dark surfaces, and gentle surface separation.
-- **Pure White (`#FFFFFF`):** Primary canvas background to keep interfaces airy, open, and uncluttered.
+- **Deep Faith (`#2C2235`):** Primary ink color for light mode headlines and body copy, and the foundational hue for Dark Mode surfaces (`#19101F` canvas, `#221827`–`#372C3D` elevated cards and rails).
+- **Warm Cream (`#FFFDF5`) / Sacred Linen (`#FFFBEE`):** Warm editorial callout backgrounds in light mode, primary high-contrast ink in Dark Mode, and reversed marks on dark surfaces.
+- **Pure White (`#FFFFFF`):** Primary light-mode canvas background to keep interfaces airy, open, and uncluttered.
 
 ```yaml
 colors:
-  vine-magenta: "#FF0080"
   joyful-flame: "#FF0083"
   berry-rose: "#E82B7B"
-  deep-plum: "#281E2E"
   deep-faith: "#2C2235"
   warm-cream: "#FFFDF5"
   sacred-linen: "#FFFBEE"
@@ -48,7 +46,7 @@ colors:
     surface-container-low: "#FFFDF5"
     surface-container: "#FBECFF"
     surface-container-high: "#EEDDF3"
-    on-surface: "#281E2E"
+    on-surface: "#2C2235"
     on-surface-variant: "#675A6D"
     outline: "#807286"
     outline-variant: "#EEDDF3"
@@ -59,15 +57,29 @@ colors:
     error: "#BA1A1A"
     on-error: "#FFFFFF"
   dark:
-    primary: "#FF84A9"
-    on-primary: "#3F001B"
+    primary: "#FFB1C5"
+    on-primary: "#65002F"
     primary-container: "#8F0045"
     on-primary-container: "#FFD9E1"
-    surface: "#221827"
-    surface-container: "#372C3D"
+    secondary: "#FF84A9"
+    on-secondary: "#3F001B"
+    secondary-container: "#5C223B"
+    on-secondary-container: "#FFD9E1"
+    surface: "#19101F"
+    surface-dim: "#140A19"
+    surface-container-low: "#221827"
+    surface-container: "#261C2C"
+    surface-container-high: "#372C3D"
     on-surface: "#FFFDF5"
     on-surface-variant: "#D1C1D7"
     outline: "#9A8CA0"
+    outline-variant: "#473B4E"
+    success: "#7DDC78"
+    on-success: "#003908"
+    success-container: "#005310"
+    on-success-container: "#99F991"
+    error: "#FFB4AB"
+    on-error: "#690005"
 ```
 
 ## Typography
@@ -155,7 +167,7 @@ spacing:
 
 ## Elevation & Depth
 
-VineMe favors flat, breathable tonal layering over heavy drop shadows. Primary content sits on **Pure White** (`#FFFFFF`), editorial callouts and featured group cards step onto **Warm Cream** (`#FFFDF5`), and subtle `1px` `outline-variant` (`#EEDDF3`) borders define card boundaries cleanly without visual clutter.
+VineMe favors flat, breathable tonal layering over heavy drop shadows. In Light Mode, primary content sits on **Pure White** (`#FFFFFF`), editorial callouts and featured group cards step onto **Warm Cream** (`#FFFDF5`), and subtle `1px` `outline-variant` (`#EEDDF3`) borders define card boundaries cleanly. In Dark Mode, the base canvas uses deep plum (`#19101F`), sidebars and callouts step to `#221827`, cards sit on `#261C2C`, and `1px` `#473B4E` borders keep surfaces crisp without harsh glare.
 
 ## Shapes
 
@@ -218,9 +230,9 @@ Component implementations live as individual HTML sticker sheet files in
 
 | Surface | Code | Status |
 |---|---|---|
-| Mobile app | Tokens in `apps/mobile/src/theme/`, primitives in `apps/mobile/src/components/ui/` | Theme does not match this file yet (it uses Figtree and `#FF0083` buttons). Migration is a separate piece of work. |
+| Mobile app | Tokens in `apps/mobile/src/theme/`, primitives in `apps/mobile/src/components/ui/` | Theme does not match this file yet (Figtree instead of Nunito, `#FF0083` button fills, light/dark palettes differ). Migration is separate work. |
 | Website (marketing pages) | `apps/web/app/globals.css`, `apps/web/tailwind.config.ts` | Uses Nunito already. Colours not yet checked against this file. |
-| Clergy dashboard | `apps/web/app/dashboard/DESIGN.md` (coss ui, Cal Sans, `.admin-theme`) | Has its own scoped guide. Inside `app/dashboard/**` that guide wins until decision 1 below is settled. |
+| Clergy dashboard | `apps/web/app/dashboard/DESIGN.md` (coss ui, `.admin-theme`) | Its scoped guide covers layout and components. It still loads Cal Sans for headings; that moves to Nunito (decision 1). It keeps its sticky top bar for now (decision 5). |
 
 The HTML files in `design/components/` show how each component should look.
 They are Tailwind/HTML references, not code to paste into React Native. Build the
@@ -237,10 +249,10 @@ same look with the theme tokens and the existing primitives.
    primitive with a variant rather than styling a one-off copy.
 3. **Magenta is an accent, not body text.** `#FF0083` on white is 3.8:1, which
    fails WCAG AA for normal-size text. Use it for icons, active indicators, dots
-   and large graphics. Body text stays Deep Plum, and the colour for filled
-   buttons is still open (decision 2).
-4. **Text is Deep Plum.** Headlines and body use `on-surface` (`#281E2E` /
-   `#2C2235`), secondary text uses `on-surface-variant`. Never pure black.
+   and large graphics. Filled buttons and other filled controls use the
+   `primary` token (`#BA005C` in light mode) with `on-primary` text.
+4. **Text is Deep Faith.** Headlines and body use `on-surface` (`#2C2235` in
+   light mode), secondary text uses `on-surface-variant`. Never pure black.
 5. **Status colours mean status.** Success is green (`success` tokens), errors
    are red (`error`). Pink never means success. On the dashboard, red and green
    only ever mean "needs attention" and "on track" (see `apps/web/AGENTS.md`).
@@ -249,32 +261,31 @@ same look with the theme tokens and the existing primitives.
 7. **Touch targets are at least 44px** high and wide.
 8. **Labels say what happens.** Buttons use verb phrases ("Request to join",
    "Refer a friend"), never "Submit" or "OK". Follow "Voice & Content Strategy".
-9. **Respect reduced motion.** Use the `motion` durations above and turn off
+9. **Support light and dark.** Use the semantic `light`/`dark` tokens
+   (`surface`, `on-surface`, `primary`…), never a raw brand colour for a
+   surface or text, so both modes work.
+10. **Respect reduced motion.** Use the `motion` durations above and turn off
    non-essential animation when the OS asks for reduced motion.
-10. **Open decisions stop the work.** If a task depends on one of the open
-    decisions below, ask rather than pick.
+11. **Unsettled design questions stop the work.** If a task needs a design
+    choice this file doesn't make, ask rather than pick.
 
-## Open decisions
+## Design decisions
 
-These need a product decision before the mobile theme is migrated. Until then,
-leave existing screens as they are and follow the current theme for the
-affected value.
+Agreed by Jacob on 9 December 2026.
 
-1. **Decision needed: one font everywhere?** This file says Nunito for mobile
-   and web. The mobile app uses Figtree and the dashboard uses Cal Sans for
-   headings.
-2. **Decision needed: button fill colour.** This file uses `#BA005C` for filled
-   buttons (6.5:1 with white text, passes AA). The app uses `#FF0083` today
-   (3.8:1, fails AA for button labels).
-3. **Decision needed: duplicate brand colours.** Stitch lists two magentas
-   (`vine-magenta #FF0080`, `joyful-flame #FF0083`) and two plums
-   (`deep-plum #281E2E`, `deep-faith #2C2235`), and two creams. The code uses
-   `#FF0083` and `#2C2235`. Keep one of each.
-4. **Decision needed: dark mode.** Stitch has only part of a dark palette. The
-   mobile app has a full dark theme. Support dark mode properly, or ship light
-   only for now.
-5. **Decision needed: dashboard navigation.** "Layout & Spacing" describes a
-   left navigation rail for web. The dashboard uses a sticky top bar today.
+1. **Nunito everywhere:** mobile app, website and dashboard. The mobile app
+   (Figtree) and dashboard headings (Cal Sans) move to Nunito when their themes
+   are migrated.
+2. **Follow Stitch for interactive colours:** filled buttons use `primary`
+   (`#BA005C` light, `#FFB1C5` dark). `#FF0083` with white text fails WCAG AA,
+   so it is not used as a button fill.
+3. **One magenta, one plum:** Joyful Flame `#FF0083` and Deep Faith `#2C2235`
+   are the brand colours. Vine Magenta (`#FF0080`) and Deep Plum (`#281E2E`)
+   are retired.
+4. **Dark mode is supported.** Use the `dark` palette above.
+5. **Dashboard navigation stays a sticky top bar for now.** A side navigation
+   rail (as "Layout & Spacing" describes) is likely later; don't change it
+   unless a task asks for it.
 
 ## Keeping this file in sync
 
