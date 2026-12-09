@@ -15,6 +15,11 @@ Follow the scoped `AGENTS.md` for every area you touch:
 - [apps/web/AGENTS.md](./apps/web/AGENTS.md) for website & Clergy Dashboard changes
 - [supabase/AGENTS.md](./supabase/AGENTS.md) for migrations, RLS, views, and Edge Functions
 
+## Design
+
+- For any UI work (mobile, website or dashboard), read [DESIGN.md](./DESIGN.md) first and follow its "Rules for agents". If a task needs a design choice it doesn't make, stop and ask.
+- Never hard-code colours, font sizes, spacing or radii in screens; use theme tokens.
+
 ## Documentation
 
 - Start with `docs/README.md`. For system context, read `docs/architecture/README.md`, then the relevant `docs/architecture/*.md`.

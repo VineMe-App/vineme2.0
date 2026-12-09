@@ -6,7 +6,7 @@ Expo 54 / React Native 0.81 / Expo Router mobile app.
 
 - **Path alias:** `@/*` maps to `apps/mobile/src/*`.
 - **Source layout:** `src/app/` (Expo Router routes), `src/components/`, `src/hooks/`, `src/services/`, `src/stores/`, `src/providers/`, `src/theme/`, `src/utils/`, `src/__tests__/`.
-- **Styling:** Use the token-based theme system in `src/theme/` and themed primitives in `src/components/ui/` instead of hardcoded colours or spacing.
+- **Styling:** Follow the root [`DESIGN.md`](../../DESIGN.md) for how the app should look. Use the token-based theme system in `src/theme/` and themed primitives in `src/components/ui/` instead of hardcoded colours, font sizes or spacing. The theme does not match `DESIGN.md` everywhere yet: if they disagree, keep the theme value and flag it rather than hard-coding the `DESIGN.md` value.
 - **Data & state:**
   - Put Supabase queries and mutations in `src/services/`.
   - Wrap server state in TanStack Query hooks under `src/hooks/`.
