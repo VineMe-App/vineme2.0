@@ -95,6 +95,8 @@ jobs:
 
       - name: List pending migrations (dry run)
         if: steps.secrets.outputs.configured == 'true'
+        # bash adds -o pipefail, so a failed dry run fails the job instead of being hidden by tee.
+        shell: bash
         run: |
           supabase link --project-ref "$PROJECT_REF"
           supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --include-all --dry-run 2>&1 | tee plan.txt
