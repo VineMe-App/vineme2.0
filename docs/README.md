@@ -35,7 +35,8 @@ VineMe helps people get connected to small groups at their church. Members use t
 4. [Business rules](./business-rules.md): the rules you mustn't break by accident.
 5. [Decisions index](./decisions/README.md): why things are the way they are.
 6. [Security, privacy and safeguarding](./security/README.md): read before touching personal data.
-7. [Contributing](../CONTRIBUTING.md): branches, PRs, migrations.
+7. [How we work](./guides/how-we-work.md): from issue to release, with your agent.
+8. [Contributing](../CONTRIBUTING.md): branches, PRs, migrations.
 
 ## Architecture
 
@@ -64,6 +65,7 @@ VineMe helps people get connected to small groups at their church. Members use t
 ## Guides
 
 - [Guides index](./guides/README.md)
+- [How we work](./guides/how-we-work.md): the life of a change, from setup to release
 - [Team workflow](./guides/team-workflow.md): issues, `VineMe 3.0` auto-triage, Slack, Sentry, and AI agents
 - [Deployment and releases](./guides/deployment.md): Vercel, Expo EAS, Supabase branching, and preview QA
 - [Testing](./guides/testing/README.md) · [Cross-platform testing](./guides/testing/cross-platform.md) · [Admin features testing](./guides/testing/admin-features.md)

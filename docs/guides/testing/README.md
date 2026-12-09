@@ -1,5 +1,7 @@
 # Testing Guide
 
+> **Out of date.** This guide predates the monorepo and describes more tests than exist. On 9 Dec 2026 `apps/` held one test file, and CI runs Jest with `--passWithNoTests`. _TODO: confirm and rewrite once the mobile test baseline lands._
+
 This document outlines the comprehensive testing strategy for the VineMe mobile application.
 
 ## Overview

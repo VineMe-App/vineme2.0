@@ -24,7 +24,7 @@ A mobile app (Expo) and a website with the Clergy Dashboard (Next.js) both talk 
 
 The commands are in the [root README](../README.md#getting-started). In short:
 
-1. Clone the repo and run `npm install` at the root.
+1. Clone the repo and run `npm ci` at the root (not `npm install`, which rewrites the lockfile).
 2. Copy `apps/mobile/.env.example` to `apps/mobile/.env` and `apps/web/.env.example` to `apps/web/.env.local`. What each variable is and where to get it: [environment setup](./guides/environment-setup.md).
 3. Start the local database with fake seed data: `supabase start`, then `npm run db:reset`. Local sign-in uses the test OTPs in `supabase/config.toml`.
 4. `npm run dev:mobile` or `npm run dev:web`.
@@ -32,6 +32,8 @@ The commands are in the [root README](../README.md#getting-started). In short:
 _TODO: time this on a fresh machine and note anything that takes longer than 15 minutes._
 
 ## 5. Your first change
+
+The whole journey, from issue to release, is in [How we work](./guides/how-we-work.md). The short version:
 
 1. Pick an issue labelled "good first issue" (or file one using our issue forms). All issues, including the Clergy Dashboard's, are in this repo; how issues flow on `VineMe 3.0`, Slack, and Sentry is in [guides/team-workflow.md](./guides/team-workflow.md).
 2. Branch off `dev` as `<type>/<issue>-<short-slug>` (see [CONTRIBUTING.md](../CONTRIBUTING.md)).

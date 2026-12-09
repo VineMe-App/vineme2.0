@@ -71,7 +71,7 @@ We deliberately keep **one shared `dev` branch** across both apps rather than se
 Instead, we decouple **merging code** from **releasing to users**:
 
 - **Web (`apps/web`) deploys automatically** via Vercel when `dev` → `main` merges (mobile-only commits skip web rebuilds via Vercel's Ignored Build Step).
-- **Mobile (`apps/mobile`) releases run on EAS Workflows** ([ADR-0023](./docs/decisions/0023-ota-updates-and-eas-workflows.md)). Every PR gets an over-the-air preview update with a QR code. When `dev` → `main` merges, JavaScript-only changes go to users as an OTA update straight away, and native changes are built and submitted to the stores after someone approves them on expo.dev. Apply production migrations before merging a release PR. Tag store releases (e.g. `mobile-v2.0.4`). See [deployment.md](./docs/guides/deployment.md#_4-deploying-mobile-apps-mobile).
+- **Mobile (`apps/mobile`) releases run on EAS Workflows** ([ADR-0023](./docs/decisions/0023-ota-updates-and-eas-workflows.md)). Every PR gets an over-the-air preview update with a QR code. When `dev` → `main` merges, JavaScript-only changes go to users as an OTA update straight away, and native changes are built and submitted to the stores after someone approves them on expo.dev. Production migrations are applied by the `Supabase Deploy` workflow once someone approves its run (see [deployment.md §5](./docs/guides/deployment.md#_5-deploying-database-migrations-edge-functions-supabase)). Tag store releases (e.g. `mobile-v2.0.4`). See [deployment.md](./docs/guides/deployment.md#_4-deploying-mobile-apps-mobile).
 - **Gate unfinished features with feature flags, not branches** (via `supaflag` / `useFeatureFlag` on mobile) so `dev` and `main` stay shippable for either app at any time.
 - **Keep shared `supabase/` changes backward-compatible** with the currently live mobile app version (**Expand → Migrate → Contract**): add new views, tables, or nullable columns first; only drop/rename columns or tighten breaking RLS policies once older mobile builds are phased out.
 
@@ -162,12 +162,12 @@ PRs targeting `dev` and `main` are automatically classified by [`.github/workflo
 
 | Tier | Label | Paths | Merge & Review Rule (`dev`) |
 | :--- | :--- | :--- | :--- |
-| **Standard** | `risk:standard` | All files outside [`.github/CODEOWNERS`](./.github/CODEOWNERS) — standard app/package code (`apps/web/`, `apps/mobile/`, `packages/shared/`), general docs (`docs/**` and other `*.md` not in `CODEOWNERS`), static assets, and tests | **Manual merge only** (auto-merge disabled); author verifies behaviour on the Vercel Preview URL, Expo, or rendered docs, ensures required CI checks pass (`test (20.x)`, `supabase-gate`, and `codeowner-gate`), then clicks **Squash and merge** (0 extra approvals required) |
+| **Standard** | `risk:standard` | All files outside [`.github/CODEOWNERS`](./.github/CODEOWNERS) — standard app/package code (`apps/web/`, `apps/mobile/`, `packages/shared/`), general docs (`docs/**` and other `*.md` not in `CODEOWNERS`), static assets, and tests | **Manual merge only** (auto-merge disabled); author verifies behaviour on the Vercel Preview URL, Expo, or rendered docs, ensures required CI checks pass (`test (20.x)`, `supabase-gate`, `codeowner-gate` and `issue-link`), then clicks **Squash and merge** (0 extra approvals required) |
 | **High** | `risk:high` | Any path in [`.github/CODEOWNERS`](./.github/CODEOWNERS) — `supabase/`, auth, permissions, API routes, `.github/`, CI gate & classifier scripts, security/governance/ADR docs (`docs/security/`, `SECURITY.md`, `docs/decisions/`, `docs/business-rules.md`, `CONTRIBUTING.md`), and AI agent instructions (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/`, `.claude/`) | **Manual merge only** (auto-merge disabled); **`codeowner-gate`** requires `@hugheshallettj` or `@tomoakley` to approve unless authored by one of them + required CI checks pass |
 
 - **Escalation & manual merge:** Any single file matching `.github/CODEOWNERS` escalates the entire PR to `risk:high`. GitHub Auto-Merge is disabled across the repository.
-- **Releases (`dev` → `main`):** Auto-merge is never enabled on `main`. Release PRs require **1 approving review**, passing `test (20.x)`, `supabase-gate`, and `codeowner-gate`, and must use **Create a merge commit**.
-- **Automated PR checks & project sync:** Every PR runs `test (20.x)` (lint, typecheck, mobile baseline gate, unit/integration/e2e tests, web build), `supabase-gate` (backward-compatibility linter + local DB security check), and `codeowner-gate` (enforcing Code Owner approval on High-risk PRs not authored by `@hugheshallettj` or `@tomoakley`), alongside Vercel Preview, Supabase Preview branching, automated Codex review, and automatic `VineMe 3.0` board triage ([`.github/workflows/project-triage.yml`](./.github/workflows/project-triage.yml)).
+- **Releases (`dev` → `main`):** Auto-merge is never enabled on `main`. Release PRs require **1 approving review**, passing `test (20.x)`, `supabase-gate`, and `codeowner-gate` (`issue-link` only runs on PRs to `dev`), and must use **Create a merge commit**.
+- **Automated PR checks & project sync:** Every PR runs `test (20.x)` (lint, typecheck, mobile baseline gate, unit/integration/e2e tests, web build), `supabase-gate` (backward-compatibility linter + local DB security check), `codeowner-gate` (enforcing Code Owner approval on High-risk PRs not authored by `@hugheshallettj` or `@tomoakley`) and, on PRs to `dev`, `issue-link`, alongside Vercel Preview, the Expo PR preview (QR code comment), Supabase Preview branching, automated Codex review, and automatic `VineMe 3.0` board triage ([`.github/workflows/project-triage.yml`](./.github/workflows/project-triage.yml)).
 - **More workflow & release guides:** Issue forms, `VineMe 3.0` board triage, Slack/Sentry channels, and AI agents live in [docs/guides/team-workflow.md](./docs/guides/team-workflow.md); environment and release steps live in [docs/guides/deployment.md](./docs/guides/deployment.md).
 
 ---
@@ -231,13 +231,15 @@ Docs live in [`docs/`](./docs/README.md). Start at its README.
 Run the checks relevant to the scopes you touched before opening or updating a PR:
 
 ```bash
-npm run lint         # ESLint across mobile and web
-npm run typecheck    # TypeScript check on packages/shared and apps/web
-npm run test:unit    # Mobile unit tests
-npm run build:web    # Production Next.js build
+npm run lint              # ESLint across mobile and web
+npm run typecheck         # TypeScript check on packages/shared and apps/web
+npm run typecheck:mobile  # TypeScript check on apps/mobile (when mobile or shared changed)
+npm run test:unit         # Mobile unit tests
+npm run build:web         # Production Next.js build (when web or shared changed)
+npm run db:reset          # Migrations + seed from scratch (when supabase/ changed)
 ```
 
-Also confirm the docs your change affects are updated (see [Documentation](#documentation)).
+The `pre-pr-verify` skill runs the right set for you, plus a security review when the change touches the database, auth, keys, dependencies or CI. Also confirm the docs your change affects are updated (see [Documentation](#documentation)).
 
 ---
 
@@ -247,7 +249,7 @@ Also confirm the docs your change affects are updated (see [Documentation](#docu
 - **Collaborators only**: Pushing branches and creating Pull Requests are restricted to repository collaborators (`Settings → General → Features → Pull requests → Collaborators only`).
 
 ### Branch Protection Rules
-- **`dev`**: Requires PR before merging, passing `test (20.x)`, `supabase-gate`, and `codeowner-gate` checks, conversation resolution, 0 baseline approvals (so Standard PRs and Code-Owner-authored High-risk PRs can merge manually once CI passes while requiring `@hugheshallettj` or `@tomoakley` approval on High-risk PRs by others), GitHub Auto-Merge disabled, and blocks force-pushes/deletion. Only the 2 organization owners hold break-glass `admin` bypass rights; all other collaborators hold `write`.
+- **`dev`**: Requires PR before merging, passing `test (20.x)`, `supabase-gate`, `codeowner-gate` and `issue-link` checks (_TODO: confirm `issue-link` is required on the live ruleset; on 9 Dec 2026 it was only in the JSON_), conversation resolution, 0 baseline approvals (so Standard PRs and Code-Owner-authored High-risk PRs can merge manually once CI passes while requiring `@hugheshallettj` or `@tomoakley` approval on High-risk PRs by others), GitHub Auto-Merge disabled, and blocks force-pushes/deletion. Only the 2 organization owners hold break-glass `admin` bypass rights; all other collaborators hold `write`.
 - **`main`**: Same protections as `dev` plus **1 required approving review** (dismissing stale reviews on new pushes, auto-merge disabled).
 - **Branch naming (`Enforce branch naming convention`)**: Rejects remote branch creation outside `dev`, `main`, `feat/*`, `fix/*`, `chore/*`, `docs/*`, `refactor/*`, `release/*`, `revert-*`, and `dependabot/*`.
 
