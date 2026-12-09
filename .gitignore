@@ -34,6 +34,7 @@ local.properties
 # React Native / Expo
 android/
 apps/mobile/android/
+apps/mobile/ios/
 
 # node.js
 node_modules/

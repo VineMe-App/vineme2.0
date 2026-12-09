@@ -116,6 +116,7 @@ const sidebar = [
       { text: '0020 Re-referral', link: '/decisions/0020-re-referral-creates-a-new-request' },
       { text: '0021 Multi-church users', link: '/decisions/0021-church-memberships-for-multi-church-users' },
       { text: '0022 Group types', link: '/decisions/0022-group-types' },
+      { text: '0023 OTA updates and EAS Workflows', link: '/decisions/0023-ota-updates-and-eas-workflows' },
     ],
   },
   {
@@ -182,6 +183,7 @@ const sidebar = [
       { text: 'Index', link: '/guides/' },
       { text: 'Team workflow', link: '/guides/team-workflow' },
       { text: 'Deployment & releases', link: '/guides/deployment' },
+      { text: 'Mobile dev app & PR previews', link: '/guides/mobile-dev-app' },
       { text: 'Environment setup', link: '/guides/environment-setup' },
       { text: 'Database migrations', link: '/guides/database-migrations' },
       { text: 'Dummy data', link: '/guides/dummy-data' },
@@ -193,6 +195,7 @@ const sidebar = [
       { text: 'Email verification hosting', link: '/guides/email-verification-hosting' },
       { text: 'Font setup', link: '/guides/font-setup' },
       { text: 'Runbook: SendGrid click tracking', link: '/guides/runbooks/sendgrid-click-tracking' },
+      { text: 'Runbook: Dev Supabase auth settings', link: '/guides/runbooks/dev-supabase-auth-settings' },
     ],
   },
   {

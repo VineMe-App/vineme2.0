@@ -1,6 +1,6 @@
 # ADR-0018: Merging is not releasing: web ships with `main`, mobile ships on purpose
 
-- **Status:** Proposed (drafted from Jacob's "How we build VineMe together" deck; to confirm with Olly and Jacob)
+- **Status:** Proposed; the mobile part is superseded by [ADR-0023](./0023-ota-updates-and-eas-workflows.md) if that is accepted (drafted from Jacob's "How we build VineMe together" deck; to confirm with Olly and Jacob)
 - **Date:** 2026-12-03
 - **Deciders:** Jacob, Olly (to confirm)
 - **Scope:** web, mobile, infra

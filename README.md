@@ -21,8 +21,9 @@ vineme2.0/
 
 1. **Install dependencies** from the repository root:
    ```bash
-   npm install
+   npm ci
    ```
+   `npm ci` installs exactly what `package-lock.json` lists and never changes it. Use it whenever you clone, switch branches or pull. Use `npm install <package>` only when you mean to add or upgrade a dependency, and commit the lockfile change with it. If `package-lock.json` shows up as changed when you didn't touch dependencies, discard it (`git checkout -- package-lock.json`).
 
 2. **Environment variables**:
    - Mobile: copy `apps/mobile/.env.example` to `apps/mobile/.env`.

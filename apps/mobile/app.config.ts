@@ -4,18 +4,39 @@ import { ConfigContext, ExpoConfig } from 'expo/config';
 // Set USE_EXPO_GO=false or leave unset to use development build (full native support)
 const isExpoGo = process.env.USE_EXPO_GO === 'true';
 
-// Set APP_VARIANT=development to build the dev variant with a separate
-// bundle ID / package name, so dev and prod can coexist on the same device.
-// This is set automatically by the "development" profile in eas.json.
-const isDev = process.env.APP_VARIANT === 'development';
+// APP_VARIANT picks the app identity, so the dev, preview and live apps can
+// sit side by side on one phone. Set by the build profiles in eas.json:
+// - development: "VineMe (Dev)", com.pilotlight.vineme.dev (dev client)
+// - preview:     "VineMe (Preview)", com.pilotlight.vineme.preview
+// - unset:       "VineMe", com.pilotlight.vineme (production)
+const variant = process.env.APP_VARIANT;
+const isDev = variant === 'development';
+const isPreview = variant === 'preview';
+const appName = isDev
+  ? 'VineMe (Dev)'
+  : isPreview
+    ? 'VineMe (Preview)'
+    : 'VineMe';
+const appId = isDev
+  ? 'com.pilotlight.vineme.dev'
+  : isPreview
+    ? 'com.pilotlight.vineme.preview'
+    : 'com.pilotlight.vineme';
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   const baseConfig: ExpoConfig = {
     ...config,
-    name: isDev ? 'VineMe (Dev)' : 'VineMe',
+    name: appName,
     owner: 'tonaeko',
     slug: 'vineme-mobile-app',
     version: '2.0.3',
+    // OTA updates (expo-updates). The fingerprint policy changes the runtime
+    // version whenever native code or config changes, so an update is only
+    // delivered to builds that can run it. See docs/guides/deployment.md (section 4).
+    runtimeVersion: { policy: 'fingerprint' },
+    updates: {
+      url: 'https://u.expo.dev/d4bf96e9-a94f-464d-ad98-a1265703c652',
+    },
     orientation: 'portrait',
     icon: './assets/icon.png',
     userInterfaceStyle: 'light',
@@ -27,9 +48,34 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     assetBundlePatterns: ['**/*', 'assets/fonts/*.ttf'],
     ios: {
       supportsTablet: true,
-      bundleIdentifier: isDev
-        ? 'com.pilotlight.vineme.dev'
-        : 'com.pilotlight.vineme',
+      // Carried over from the hand-maintained ios/ folder when iOS moved to
+      // prebuild (CNG). Keep in step with the SDKs the app ships.
+      privacyManifests: {
+        NSPrivacyAccessedAPITypes: [
+          {
+            NSPrivacyAccessedAPIType:
+              'NSPrivacyAccessedAPICategoryFileTimestamp',
+            NSPrivacyAccessedAPITypeReasons: ['C617.1', '0A2A.1', '3B52.1'],
+          },
+          {
+            NSPrivacyAccessedAPIType:
+              'NSPrivacyAccessedAPICategoryUserDefaults',
+            NSPrivacyAccessedAPITypeReasons: ['CA92.1'],
+          },
+          {
+            NSPrivacyAccessedAPIType:
+              'NSPrivacyAccessedAPICategorySystemBootTime',
+            NSPrivacyAccessedAPITypeReasons: ['35F9.1'],
+          },
+          {
+            NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryDiskSpace',
+            NSPrivacyAccessedAPITypeReasons: ['E174.1', '85F4.1'],
+          },
+        ],
+        NSPrivacyCollectedDataTypes: [],
+        NSPrivacyTracking: false,
+      },
+      bundleIdentifier: appId,
       ...(isExpoGo
         ? {}
         : {
@@ -38,6 +84,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
               'applinks:www.vineme.app',
             ],
             config: {
+              // Only standard/exempt encryption (HTTPS): skips the TestFlight
+              // export-compliance question on every build.
+              usesNonExemptEncryption: false,
               // Enables Google Maps on iOS when using react-native-maps
               googleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY,
             },
@@ -65,7 +114,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         foregroundImage: './assets/adaptive-icon.png',
         backgroundColor: '#ffffff',
       },
-      package: isDev ? 'com.pilotlight.vineme.dev' : 'com.pilotlight.vineme',
+      package: appId,
       ...(isExpoGo
         ? {}
         : {

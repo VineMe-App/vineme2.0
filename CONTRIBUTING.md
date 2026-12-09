@@ -71,7 +71,7 @@ We deliberately keep **one shared `dev` branch** across both apps rather than se
 Instead, we decouple **merging code** from **releasing to users**:
 
 - **Web (`apps/web`) deploys automatically** via Vercel when `dev` → `main` merges (mobile-only commits skip web rebuilds via Vercel's Ignored Build Step).
-- **Mobile (`apps/mobile`) ships only on explicit store releases** (`eas build --profile production` / `eas submit` — `main` does not auto-publish OTA updates). Tag store releases (e.g. `mobile-v2.0.4`), and use a short-lived `release/mobile-x.y.z` branch off that tag only if an urgent store-review fix is needed while `dev` moves ahead.
+- **Mobile (`apps/mobile`) releases run on EAS Workflows** ([ADR-0023](./docs/decisions/0023-ota-updates-and-eas-workflows.md)). Every PR gets an over-the-air preview update with a QR code. When `dev` → `main` merges, JavaScript-only changes go to users as an OTA update straight away, and native changes are built and submitted to the stores after someone approves them on expo.dev. Apply production migrations before merging a release PR. Tag store releases (e.g. `mobile-v2.0.4`). See [deployment.md](./docs/guides/deployment.md#_4-deploying-mobile-apps-mobile).
 - **Gate unfinished features with feature flags, not branches** (via `supaflag` / `useFeatureFlag` on mobile) so `dev` and `main` stay shippable for either app at any time.
 - **Keep shared `supabase/` changes backward-compatible** with the currently live mobile app version (**Expand → Migrate → Contract**): add new views, tables, or nullable columns first; only drop/rename columns or tighten breaking RLS policies once older mobile builds are phased out.
 
