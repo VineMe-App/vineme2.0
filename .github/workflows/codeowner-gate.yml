@@ -1,5 +1,10 @@
 name: Code Owner Gate
 
+# The `codeowner-gate` job below IS the required status check in the dev and
+# main rulesets, so its job id must stay `codeowner-gate`. It fails until a
+# High-risk PR not authored by a Code Owner has a Code Owner approval on the
+# latest commit, and re-runs when a review is submitted or dismissed.
+
 on:
   pull_request:
     branches: [dev, main]
@@ -7,26 +12,26 @@ on:
   pull_request_review:
     types: [submitted, dismissed]
 
+# Don't cancel in-flight runs: a cancelled run is reported as a cancelled
+# `codeowner-gate` check, which can leave the PR blocked.
 concurrency:
   group: codeowner-gate-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
   pull-requests: write
-  checks: write
 
 jobs:
-  gate:
-    if: >-
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.base.ref == 'dev' || github.event.pull_request.base.ref == 'main')
+  codeowner-gate:
+    if: github.event.pull_request.base.ref == 'dev' || github.event.pull_request.base.ref == 'main'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout base branch
+      # Run the gate script and CODEOWNERS from dev, not from the PR.
+      - name: Checkout dev
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.base.ref }}
+          ref: dev
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -37,8 +42,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ ! -f scripts/codeowner-gate.mjs ]; then
-            echo "scripts/codeowner-gate.mjs is not on the base branch yet; skipping until merged."
-            exit 0
+          # Until this change is merged into dev, dev's copy still posts its
+          # own check run (which needs checks: write), so use the PR's copy.
+          if grep -q '/check-runs' scripts/codeowner-gate.mjs; then
+            git fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+            git checkout --quiet "$GITHUB_SHA" -- scripts/codeowner-gate.mjs
           fi
           node scripts/codeowner-gate.mjs
