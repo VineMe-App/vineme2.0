@@ -1,6 +1,8 @@
 # Database migrations
 
-> **Summary.** Every schema, RLS, view, RPC, trigger and cron change is a tracked SQL file in `supabase/migrations/`. You write it and test it locally. Merging applies it to the dev database, and a release applies it to production after```mermaid
+> **Summary.** Every schema, RLS, view, RPC, trigger and cron change is a tracked SQL file in `supabase/migrations/`. You write it and test it locally. Merging applies it to the dev database, and a release applies it to production after a person approves it.
+
+```mermaid
 flowchart LR
   W["✍️ Write migration"] --> L["💻 db:reset locally"]
   L --> PR["🔀 PR<br/>(supabase-gate)"]

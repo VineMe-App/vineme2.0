@@ -170,7 +170,7 @@ flowchart LR
   P -->|"approve on GitHub"| DB["Production DB"]
 ```
 
-1. Before approving the database run, read its summary: the `plan-production` job lists exactly which migrations will be applied.
+1. Before approving the database run, check the new files under `supabase/migrations/` in the release PR's diff. Approving applies them straight away. The run's "Show pending migrations" step only runs after approval.
 2. If the release changes an Edge Function, deploy it to production by hand before merging ([how](./edge-functions.md#deploying)).
 3. Store builds still need releasing from the store consoles by someone on those accounts (Olly for Apple).
 
