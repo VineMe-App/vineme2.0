@@ -225,11 +225,6 @@ async function runCli() {
     return;
   }
 
-  if (prSummary.head?.repo?.full_name !== repoFullName) {
-    console.log('[codeowner-gate] Skipping forked PR.');
-    return;
-  }
-
   const pr = await githubRequest(
     `https://api.github.com/repos/${owner}/${repo}/pulls/${prSummary.number}`,
     token
@@ -266,24 +261,21 @@ async function runCli() {
     codeownersContent,
   });
 
-  await githubRequest(
-    `https://api.github.com/repos/${owner}/${repo}/check-runs`,
-    token,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: 'codeowner-gate',
-        head_sha: pr.head.sha,
-        status: 'completed',
-        conclusion: result.conclusion,
-        output: {
-          title: result.title,
-          summary: result.summary,
-        },
-      }),
-    }
-  );
+  // The job itself is the `codeowner-gate` required check: its exit code is
+  // the result. We used to POST a separate check run with GITHUB_TOKEN, but
+  // GitHub attaches those to an arbitrary Actions check suite on the commit.
+  // When that suite came from a non-PR event (e.g. a branch `create`), the
+  // check never showed on the PR and the ruleset waited for it forever.
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    fs.appendFileSync(
+      process.env.GITHUB_STEP_SUMMARY,
+      `### ${result.title}\n\n${result.summary}\n`
+    );
+  }
+  if (!result.passed) {
+    console.error(`[codeowner-gate] ${result.summary}`);
+    process.exitCode = 1;
+  }
 
   console.log(
     `[codeowner-gate] PR #${pr.number} (${pr.head.sha.slice(0, 7)}): ${result.conclusion} — ${result.title}`
