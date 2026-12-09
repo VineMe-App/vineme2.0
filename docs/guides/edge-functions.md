@@ -23,6 +23,7 @@ docker compose up churchsuite mocks                                  # ChurchSui
 
 ## Deploying
 
-_TODO: confirm. Document whether functions are deployed by CI or by hand with `supabase functions deploy <name>`, and which project refs (staging/prod) they go to._
+- **Dev project (`iacvrqgbtfnqkfserxmo`):** deployed by CI. The `Supabase Deploy` workflow runs `supabase functions deploy` (every function) on each merge to `dev` that touches `supabase/`.
+- **Production (`knwlfuysipixbwuzvyen`):** deployed by hand, one function at a time: `supabase functions deploy <name> --project-ref knwlfuysipixbwuzvyen`. Never deploy `dev-impersonate-user` to production. _TODO: confirm production's deployed functions match the repo, then add them to the production job in `.github/workflows/supabase-deploy.yml`._
 
 Note: `push-notify` is deployed under the name `push-notify-2` (see `config.toml`).

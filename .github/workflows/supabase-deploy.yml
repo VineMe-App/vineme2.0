@@ -1,0 +1,88 @@
+# Applies merged Supabase migrations to the right project, so nobody has to run them by hand.
+#
+#   merge to dev  -> VineMe Dev Database (iacvrqgbtfnqkfserxmo): migrations + Edge Functions
+#   merge to main -> VineMe production   (knwlfuysipixbwuzvyen): migrations only, after approval
+#
+# Each job uses a GitHub Environment that holds its secrets:
+#   SUPABASE_ACCESS_TOKEN  personal access token of someone in that Supabase org
+#   SUPABASE_DB_PASSWORD   that project's database password
+# The supabase-production environment should require a reviewer, so production
+# migrations wait for a person to approve the run.
+# Setup and runbook: docs/guides/deployment.md §5.
+
+name: Supabase Deploy
+
+on:
+  push:
+    branches: [dev, main]
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/functions/**'
+      - 'supabase/config.toml'
+      - '.github/workflows/supabase-deploy.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: supabase-deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-dev:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    environment: supabase-dev
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PROJECT_REF: iacvrqgbtfnqkfserxmo
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Link dev project
+        run: supabase link --project-ref "$PROJECT_REF"
+
+      # --include-all: a migration merged after a newer one has shipped is still applied.
+      - name: Show pending migrations
+        run: supabase db push --include-all --dry-run
+
+      - name: Apply migrations
+        run: supabase db push --include-all
+
+      - name: Deploy Edge Functions
+        run: supabase functions deploy --project-ref "$PROJECT_REF"
+
+  deploy-production:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: supabase-production
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PROJECT_REF: knwlfuysipixbwuzvyen
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Link production project
+        run: supabase link --project-ref "$PROJECT_REF"
+
+      - name: Show pending migrations
+        run: supabase db push --include-all --dry-run
+
+      - name: Apply migrations
+        run: supabase db push --include-all
+
+      # Edge Functions are not deployed to production from here yet. Production's
+      # deployed functions haven't been compared with the repo, and config.toml
+      # declares dev-impersonate-user, which must never run on production.
+      # Deploy production functions by hand: docs/guides/edge-functions.md.
