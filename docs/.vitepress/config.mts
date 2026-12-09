@@ -18,6 +18,7 @@ const EXTRA_PAGES = [
   /^supabase\/README\.md$/,
   /^apps\/web\/README\.md$/,
   /^apps\/web\/docs\/.+\.md$/,
+  /^DESIGN\.md$/,
   /^apps\/web\/app\/dashboard\/DESIGN\.md$/,
   /^apps\/mobile\/src\/theme\/[^/]+\.md$/,
   /^apps\/mobile\/src\/components\/(ui|referrals)\/README\.md$/,
@@ -117,6 +118,7 @@ const sidebar = [
       { text: '0021 Multi-church users', link: '/decisions/0021-church-memberships-for-multi-church-users' },
       { text: '0022 Group types', link: '/decisions/0022-group-types' },
       { text: '0023 OTA updates and EAS Workflows', link: '/decisions/0023-ota-updates-and-eas-workflows' },
+      { text: '0024 DESIGN.md from Stitch', link: '/decisions/0024-design-md-from-stitch' },
     ],
   },
   {
@@ -202,6 +204,7 @@ const sidebar = [
     text: 'Code-level READMEs',
     collapsed: true,
     items: [
+      { text: 'Design system (DESIGN.md)', link: '/repo/DESIGN' },
       { text: 'Supabase', link: '/repo/supabase/' },
       { text: 'Web app', link: '/repo/apps/web/' },
       { text: 'Mobile theme', link: '/repo/apps/mobile/src/theme/' },

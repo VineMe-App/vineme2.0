@@ -28,6 +28,7 @@ These rules apply to everyone who changes the repo: developers and AI agents (Cl
 | What's in phase 1 vs phase 2, the order of work | `docs/product/roadmap.md` |
 | Personal data, suppliers, safeguarding, access, secrets | `docs/security/*.md` |
 | Feature status (built / not live / not built / phase 2) | Status column of `docs/features/README.md`, plus the feature's own page |
+| How the product looks and sounds (tokens, components, voice) | `DESIGN.md` (root, exported from Stitch); dashboard specifics in `apps/web/app/dashboard/DESIGN.md` |
 | A component library or module's API | `README.md` next to the code |
 | What one Edge Function or migration does in detail | Its header comment |
 
@@ -52,6 +53,7 @@ Agents: check this table before finishing every task.
 | Library, framework, pattern or data-ownership change | New ADR + update the affected architecture doc |
 | New **dev command or setup step** | Root `README.md` and the relevant guide |
 | Branch, PR, CI or release process change | `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md` |
+| Design change in Stitch (colours, type, components) | Re-export into `DESIGN.md` and `design/components/` (see "Keeping this file in sync" there); then update theme tokens in code |
 | Something already documented is now wrong | Fix it in this PR. If it's out of scope, open an issue labelled `docs` |
 
 ## Conventions
