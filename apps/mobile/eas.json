@@ -4,14 +4,17 @@
     "appVersionSource": "remote"
   },
   "build": {
-        "development": {
+    "development": {
       "developmentClient": true,
       "distribution": "internal",
+      "environment": "development",
+      "channel": "development",
       "android": {
         "buildType": "apk"
       },
       "ios": {
-        "simulator": false
+        "distribution": "store",
+        "autoIncrement": true
       },
       "env": {
         "APP_VARIANT": "development"
@@ -19,19 +22,41 @@
     },
     "preview": {
       "distribution": "internal",
+      "environment": "preview",
+      "channel": "preview",
       "android": {
         "buildType": "apk"
       },
       "ios": {
-        "simulator": false
+        "distribution": "store",
+        "autoIncrement": true
+      },
+      "env": {
+        "APP_VARIANT": "preview"
       }
     },
     "production": {
       "distribution": "store",
+      "environment": "production",
+      "channel": "production",
       "autoIncrement": true
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "ascAppId": "6476884970"
+      }
+    },
+    "development": {
+      "ios": {
+        "ascAppId": "6844235431"
+      }
+    },
+    "preview": {
+      "ios": {
+        "ascAppId": "6844577553"
+      }
+    }
   }
 }

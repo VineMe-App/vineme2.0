@@ -23,6 +23,10 @@ Follow the scoped `AGENTS.md` for every area you touch:
 - Never create `*_SUMMARY.md`, `final-*.md` or implementation-diary docs. Never edit `docs/archive/`.
 - If you can't confirm a fact from code or config, write `_TODO: confirm …_` rather than guessing.
 
+## Dependencies
+
+- Install with `npm ci` at the repo root. Use `npm install <package>` only when the task is to add or change a dependency. Never commit a `package-lock.json` change that isn't part of the task.
+
 ## Secrets
 
 This repository is **public**. Anything committed stays readable in git history, even after the file is deleted.

@@ -1,0 +1,99 @@
+# On every merge to dev, the "VineMe (Preview)" app (com.pilotlight.vineme.preview)
+# gets the new JavaScript over the air. When native code has changed, a new
+# preview build is made instead: Android APK from the build page, iOS uploaded
+# to TestFlight. Uses the EAS "preview" environment, which points at the dev
+# database.
+# See docs/guides/deployment.md (section 4).
+name: Dev preview
+
+on:
+  push:
+    branches: ['dev']
+    paths:
+      - apps/mobile/**
+      - packages/shared/**
+      - package-lock.json
+      - '!**/*.md'
+
+concurrency:
+  group: dev-preview
+
+jobs:
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    environment: preview
+    env:
+      APP_VARIANT: preview
+
+  get_android_build:
+    name: Find Android preview build
+    needs: [fingerprint]
+    type: get-build
+    params:
+      platform: android
+      profile: preview
+      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+
+  get_ios_build:
+    name: Find iOS preview build
+    needs: [fingerprint]
+    type: get-build
+    params:
+      platform: ios
+      profile: preview
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+
+  build_android:
+    name: Build Android preview
+    needs: [get_android_build]
+    if: ${{ !needs.get_android_build.outputs.build_id }}
+    type: build
+    params:
+      platform: android
+      profile: preview
+
+  build_ios:
+    name: Build iOS preview
+    needs: [get_ios_build]
+    if: ${{ !needs.get_ios_build.outputs.build_id }}
+    type: build
+    params:
+      platform: ios
+      profile: preview
+
+  # `submit`, not `testflight`: the testflight job with build_id needs a paid
+  # EAS plan. The TestFlight group's automatic distribution sends it on.
+  submit_ios:
+    name: Upload iOS preview to TestFlight
+    needs: [build_ios]
+    type: submit
+    env:
+      APP_VARIANT: preview
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      profile: preview
+
+  update_android:
+    name: Publish Android update to preview
+    needs: [get_android_build]
+    if: ${{ needs.get_android_build.outputs.build_id }}
+    type: update
+    environment: preview
+    env:
+      APP_VARIANT: preview
+    params:
+      channel: preview
+      platform: android
+
+  update_ios:
+    name: Publish iOS update to preview
+    needs: [get_ios_build]
+    if: ${{ needs.get_ios_build.outputs.build_id }}
+    type: update
+    environment: preview
+    env:
+      APP_VARIANT: preview
+    params:
+      channel: preview
+      platform: ios

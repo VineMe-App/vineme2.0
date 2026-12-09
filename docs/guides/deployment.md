@@ -12,13 +12,13 @@ Even though both apps share one `dev` branch, **code integration is decoupled fr
 flowchart LR
   L["Local dev<br/>(supabase start + seed.sql)"] -->|"PR & merge to dev<br/>(Squash)"| P["Preview / QA<br/>(Vercel Preview · EAS preview · Supabase dev project)"]
   P -->|"Release PR dev → main<br/>(Merge commit)"| PW["Web Production<br/>(Vercel prod auto-deploy)"]
-  P -->|"Explicit release tag<br/>(mobile-vX.Y.Z)"| PM["Mobile Stores<br/>(EAS build + submit)"]
+  P -->|"Release PR dev → main<br/>(EAS release workflow)"| PM["Mobile production<br/>(OTA update, or build + approved submit)"]
 ```
 
 | Layer | Local | Preview / Dev (`dev` & PRs) | Production (`main` / Store Releases) |
 | :--- | :--- | :--- | :--- |
 | **Web (`apps/web`)** | `npm run dev:web` (`apps/web/.env.local`) | Vercel Preview deployments (auto on PRs and `dev`) | Vercel Production deployment (auto when `dev` merges into `main`) |
-| **Mobile (`apps/mobile`)** | `npm run dev:mobile` / EAS `development` profile (`com.pilotlight.vineme.dev`) | EAS `preview` profile (internal APK / IPA) | EAS `production` profile (`autoIncrement`) submitted via `eas submit`, run by hand |
+| **Mobile (`apps/mobile`)** | `npm run dev:mobile` / EAS `development` profile (`com.pilotlight.vineme.dev`) | PR updates opened in the dev build; `preview` channel and internal builds on merge to `dev` | `production` channel OTA update, or a store build submitted after approval (`release.yml`) |
 | **Database & Edge Functions (`supabase/`)** | Local Supabase CLI (`supabase start`, `npm run db:reset`, `supabase/seed.sql`) | Dev Supabase project `iacvrqgbtfnqkfserxmo` (free org "VineMe Dev", dummy data only; [ADR-0011](../decisions/0011-separate-dev-supabase-project.md)) | Supabase Production project (Pro plan; migrations and functions applied by hand on release, see §5) |
 
 Env var locations per environment: [environment-setup.md](./environment-setup.md).
@@ -33,7 +33,7 @@ Env var locations per environment: [environment-setup.md](./environment-setup.md
 **Current setup (separate dev project, [ADR-0011](../decisions/0011-separate-dev-supabase-project.md)):**
 
 - Previews use the **VineMe Dev Database** project (`iacvrqgbtfnqkfserxmo`), which holds only [dummy data](./dummy-data.md). It is in its own free Supabase organisation, so access to it gives no access to production.
-- **Expo:** the `preview` and `development` EAS environments set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` to the dev project. Production values are scoped to the `production` environment only. `eas.json` sets no `environment`, so EAS picks it from the profile ([Expo docs](https://docs.expo.dev/eas/environment-variables/usage/)).
+- **Expo:** the `preview` and `development` EAS environments set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` to the dev project. Production values are scoped to the `production` environment only. Each profile in `eas.json` names its `environment` explicitly. The `development` environment was checked on 7 Dec 2026 from a build log. _TODO: confirm `preview`._
 - **Vercel:** Preview environment variables point at the dev project. Production Supabase credentials stay under Production only.
 - The Supabase GitHub branching integration on production is connected. Opening a PR creates a preview branch on the production organisation (billed per branch hour), built from the repo's migrations and `seed.sql`. Production's migration history was repaired on 8 Dec 2026 to match the repo (see §5), so its persistent `main` branch may still show the old "migrations failed" status until it is next rebuilt. On 7 Dec 2026 the preview branches for PRs #456-#458 ran all migrations, `seed.sql` and the Edge Functions successfully, with a "service health check failed" warning.
 - The `Supabase Deploy` workflow (`.github/workflows/supabase-deploy.yml`) applies migrations and deploys Edge Functions to the dev project on every merge to `dev` that touches `supabase/` (see §5).
@@ -53,16 +53,43 @@ Env var locations per environment: [environment-setup.md](./environment-setup.md
 
 ## 4. Deploying Mobile (`apps/mobile`)
 
-Merging into `main` does **not** trigger App Store, Play Store, or OTA builds. Nothing in the repo builds the app: someone runs `eas build --profile production` and `eas submit` by hand, then promotes the build from TestFlight / Play internal testing to the stores. The app doesn't use `expo-updates`, so there are no over-the-air updates. See [ADR-0018](../decisions/0018-merging-is-not-releasing.md).
+Mobile releases run on **EAS Workflows** in `apps/mobile/.eas/workflows/` ([ADR-0023](../decisions/0023-ota-updates-and-eas-workflows.md)). The app uses `expo-updates`, so JavaScript and image changes reach installed apps over the air (OTA): the app downloads the update in the background and uses it on the next launch. Changes to native code (a new native library, a permission, an SDK upgrade, most `app.config.ts` changes) still need a new store build. EAS tells the two apart with a **fingerprint** of the native project (`runtimeVersion: { policy: 'fingerprint' }`). An update only reaches builds with the same fingerprint, so it can never load on a build that can't run it.
 
-- **EAS profiles (`apps/mobile/eas.json`, project `@tonaeko/vineme-mobile-app`):**
-  - `development` — Dev client APK / device build with `APP_VARIANT=development` (`com.pilotlight.vineme.dev`, coexists alongside the live store app on the same phone).
-  - `preview` — Internal distribution APK / ad-hoc iOS build for team QA before release.
-  - `production` — Store distribution (`distribution: "store"`, `autoIncrement: true`), submitted via `eas submit`. `submit.production` in `eas.json` is empty, so submit credentials come from EAS or are entered interactively. Running `eas submit` creates an EAS workflow run named `submit-ios.yaml` (trigger `EAS_SUBMIT`) on the Expo dashboard. EAS generates it; it isn't a file in the repo, and there is no `.eas/workflows/` folder. The last two runs, both successful, were on 29 May 2026 (checked 2026-12-07).
-- **Feature gating:** Wrap incomplete mobile screens or API calls in **`supaflag`** (`useFeatureFlag` — `hooks/useFeatureFlag.ts`) so `dev` and `main` remain shippable at any time.
-- **Release tagging & hotfix rule:**
-  - Tag each shipped store build cleanly (for example `git tag mobile-v2.0.4 && git push origin mobile-v2.0.4`). No `mobile-v*` tags exist yet (checked 2026-12-07), so start with the next store release.
-  - If an urgent store-review patch is needed while `dev` has moved ahead, branch short-lived `release/mobile-x.y.z` from that tag, submit the build, and cherry-pick/merge the fix into `dev`.
+The iOS and Android native folders are generated by `expo prebuild` and are not committed. Change native settings in `app.config.ts` or a config plugin in `apps/mobile/plugins/`.
+
+| Profile / channel | EAS environment | Database | Who uses it |
+| --- | --- | --- | --- |
+| `development` | `development` | Dev project | The "VineMe (Dev)" app (`com.pilotlight.vineme.dev`): Android APK, iOS through TestFlight. Opens PR updates by QR code and local Metro |
+| `preview` | `preview` | Dev project | The "VineMe (Preview)" app (`com.pilotlight.vineme.preview`): a normal-looking app that always runs the latest `dev`, for demos and non-developer testers. Android APK, iOS through TestFlight |
+| `production` | `production` | Production | App Store and Google Play users |
+
+**What runs when** (only when `apps/mobile/**` or `packages/shared/**` changed):
+
+1. **Every PR to `dev` or `main`** (`pr-preview.yml`): publishes an update to branch `pr-<number>` and comments on the PR with a QR code. Scan it with the VineMe (Dev) app to try the PR on your phone. If the PR changes native code, a new development build is made first. On Android, install the APK from the link in the comment. On iOS, the build is uploaded to TestFlight; update VineMe (Dev) from the TestFlight app.
+2. **Merge to `dev`** (`dev-preview.yml`): sends the update to the `preview` channel, or makes a new preview build if native code changed (Android: APK on the build page; iOS: uploaded to TestFlight).
+3. **Merge to `main`** (`release.yml`):
+   - JavaScript-only change: the update goes to the `production` channel immediately.
+   - Native change: EAS makes a store build for each platform and then **waits for approval** on the workflow run page on expo.dev. Approving it submits the build to App Store Connect / Google Play (the `production` submit profile). Release it to users from the store consoles as before.
+
+**Rules that follow from OTA:**
+
+- Apply production database migrations and Edge Functions **before** merging the release PR, because the JavaScript reaches users as soon as `main` moves. Keep them backward-compatible (Expand → Migrate → Contract, section 5).
+- **Roll back** a bad update with `eas update:republish --channel production` pointing at the previous update group, or merge a fix. Rollbacks never need store review.
+- **Feature gating:** wrap incomplete screens or API calls in **`supaflag`** (`useFeatureFlag` in `hooks/useFeatureFlag.ts`) so `dev` and `main` stay shippable.
+- **Release tagging & hotfix rule:** tag each store build (for example `mobile-v2.0.4`). For an urgent store-review patch while `dev` has moved ahead, branch `release/mobile-x.y.z` from that tag. A JavaScript-only hotfix can go straight out as an update instead.
+
+**One-off setup on expo.dev** (project `@tonaeko/vineme-mobile-app`):
+
+- Connect the GitHub repository under Project settings → GitHub, and set the base directory to `apps/mobile`. Workflows don't run without this.
+- Check that the `development`, `preview` and `production` environments hold the variables in [environment-setup.md](./environment-setup.md).
+- App Store Connect API key and Google Play service account are stored in EAS credentials (both were used for earlier submissions).
+- **iOS dev app on TestFlight (once):** `com.pilotlight.vineme.dev` needs its own app record in App Store Connect and App Store signing. From `apps/mobile`, run `eas build -p ios --profile development --submit` once and answer the prompts; EAS creates the App ID, certificate, profile and App Store Connect app. Then, in App Store Connect → VineMe (Dev) → TestFlight, add an internal testing group with automatic distribution and invite the team by email. No device registration is needed.
+- **App Store Connect app IDs:** each iOS submit profile in `eas.json` needs `ios.ascAppId` (the app's Apple ID), because workflow submissions can't look it up without an Apple login. See [Mobile dev app](./mobile-dev-app.md#one-off-setup-we-did-dec-2026). Production is `6476884970`, preview `6844577553`, development `6844235431`.
+- **iOS preview app on TestFlight (once):** the same for `com.pilotlight.vineme.preview`: run `eas build -p ios --profile preview --submit` once, then add an internal group with automatic distribution to App Store Connect → VineMe (Preview) → TestFlight. Until then, the iOS preview build on merge to `dev` fails at signing (Android is unaffected).
+
+Installing the dev app, testers, and fixes for common build errors: [Mobile dev app and PR previews](./mobile-dev-app.md).
+
+You can still run anything by hand: `npx eas-cli workflow:run .eas/workflows/release.yml`, `eas build`, `eas update --channel preview`.
 
 ---
 
