@@ -1,0 +1,38 @@
+name: Issue Labels
+
+# Flags new issues that are missing a type, area, size or scope label by adding
+# `needs-triage`, so `cleanup-issues` picks them up. It never removes labels.
+# Rules: scripts/check-issue-labels.mjs. See the `create-issue` skill.
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-labels:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout dev
+        uses: actions/checkout@v4
+        with:
+          ref: dev
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+
+      - name: Check the issue's labels
+        id: check
+        run: node scripts/check-issue-labels.mjs
+
+      - name: Add needs-triage
+        if: steps.check.outputs.ok == 'false' && !contains(github.event.issue.labels.*.name, 'needs-triage')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE/labels" -f 'labels[]=needs-triage' --silent
