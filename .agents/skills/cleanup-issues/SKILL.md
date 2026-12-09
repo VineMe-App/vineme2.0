@@ -45,6 +45,7 @@ Assign each issue in scope to one of four tiers:
 2. **Tier 2 — Restructure to template:**
    - Messy, unstructured, or `needs-triage` Quick Note issues whose intent is clear enough from the issue, comments, or codebase to map into `feature-spec.yml`, `bug-report.yml`, or `decision-needed.yml`.
    - Remove `needs-triage` once expanded and labelled.
+   - Choose labels group by group as in step 4 of `.agents/skills/create-issue/SKILL.md`, and run `node scripts/check-issue-labels.mjs --labels "..."` on the proposed set before removing `needs-triage`.
 3. **Tier 3 — Split into sub-issues:**
    - Oversized multi-part issues or large planning dumps spanning multiple PRs or workstreams.
    - Propose keeping a concise parent summary issue and creating scoped child sub-issues wired via GitHub's native Sub-issues API (or attaching existing standalone issues as sub-issues under a parent).
