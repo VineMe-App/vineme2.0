@@ -4,7 +4,6 @@
 
 | Guide | Use it to… |
 | --- | --- |
-| [Getting started](../getting-started.md) | The short route in for newcomers |
 | [How we work](./how-we-work.md) | The life of a change, from setup and issue to PR, preview and release. Start here |
 | [Team workflow](./team-workflow.md) | Filing issues, `VineMe 3.0` board triage, Slack/Sentry, and AI agents |
 | [Deployment and releases](./deployment.md) | Web (Vercel), mobile (EAS), Supabase branching, and safe preview QA |

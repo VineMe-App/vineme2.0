@@ -2,6 +2,14 @@
 
 > **Summary.** Edge Functions are Deno handlers in `supabase/functions/<name>/index.ts`, configured in `supabase/config.toml`. Use one whenever code needs the service role key or a third-party secret. The catalogue of existing functions is in [architecture/backend.md](../architecture/backend.md#edge-functions).
 
+```mermaid
+flowchart LR
+  W["✍️ Write function"] --> L["💻 functions serve<br/>locally"]
+  L --> PR["🔀 PR"]
+  PR -->|"merge"| D["Dev project<br/>(automatic)"]
+  D -->|"by hand, before release"| P["Production"]
+```
+
 ## Adding a function
 
 1. Create `supabase/functions/<name>/index.ts` and `deno.json` (copy an existing function such as `mark-user-vulnerable`).

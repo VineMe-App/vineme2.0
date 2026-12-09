@@ -2,6 +2,10 @@
 
 > **Summary.** How to get the "VineMe (Dev)" app on your phone, try a pull request on it with the QR code, and fix the problems we hit while setting this up (Dec 2026). For how releases work, see [Deployment §4](./deployment.md) and [ADR-0023](../decisions/0023-ota-updates-and-eas-workflows.md).
 
+::: tip Just want to try a PR?
+[Test a PR on your phone](./test-a-pr-on-your-phone.md) is the five-step version. This page is the reference for the apps, TestFlight and build errors.
+:::
+
 ## What the dev app is
 
 "VineMe (Dev)" (`com.pilotlight.vineme.dev`) is a separate app from the live VineMe app. Both can sit side by side on a phone. It is a **development build**: it contains the native code but downloads its JavaScript from somewhere else. That can be either:

@@ -1,10 +1,31 @@
 # Database migrations
 
-> **Summary.** Every schema, RLS, view, RPC, trigger and cron change is a tracked SQL file in `supabase/migrations/`. Never change a database by hand. CONTRIBUTING.md holds the workflow. This guide holds the detailed review checklist.
+> **Summary.** Every schema, RLS, view, RPC, trigger and cron change is a tracked SQL file in `supabase/migrations/`. You write it and test it locally. Merging applies it to the dev database, and a release applies it to production after```mermaid
+flowchart LR
+  W["✍️ Write migration"] --> L["💻 db:reset locally"]
+  L --> PR["🔀 PR<br/>(supabase-gate)"]
+  PR -->|"merge"| D["🗄️ Dev database"]
+  D -->|"release + approval"| P["🗄️ Production"]
+```
 
 ## Steps
 
-Follow the steps in [CONTRIBUTING.md › Database Migrations](../../CONTRIBUTING.md#database-migrations-supabase) (create, `db:reset`, `db:types`). Then work through the checklist below before you open the PR.
+1. Create the file from the repo root: `npm run db:migration:new <descriptive_name>`.
+2. Write the SQL. Work through the checklist below.
+3. Rebuild your local database from scratch with the seed: `npm run db:reset`.
+4. If tables or views changed, regenerate types: `npm run db:types`.
+5. Check it won't break app versions people already have: `node scripts/check-migration-compat.mjs supabase/migrations/<file>.sql`.
+6. Open the PR. `supabase-gate` runs the same checks in CI.
+
+::: danger Never apply it yourself
+Don't run the migration on the dev or production database, by CLI, dashboard or an agent's Supabase connector. The `Supabase Deploy` workflow applies it on merge ([Deployment §5](./deployment.md#_5-deploying-database-migrations-edge-functions-supabase)).
+:::
+
+::: details Expand → Migrate → Contract
+Mobile JavaScript reaches users the moment `main` moves, and older app versions stay installed for weeks. So add first (new tables, views, nullable or defaulted columns), and only drop or rename things once old builds have gone. For an intentional cleanup, add `-- allow-breaking-migration: <reason>` (at least 10 characters) to the file.
+:::
+
+k through the checklist below before you open the PR.
 
 ## Checklist
 

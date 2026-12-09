@@ -2,6 +2,9 @@
 
 Welcome! This repository is a monorepo containing the VineMe mobile app, website & clergy dashboard, shared types, and Supabase backend.
 
+> [!TIP]
+> **New here?** Read [How we work](./docs/guides/how-we-work.md) first. It walks through the whole flow, from issue to release, in a few minutes. This page is the reference for the exact rules behind it.
+
 > [!NOTE]
 > Although this repository is public, pushing branches and opening Pull Requests are restricted to repository collaborators.
 
@@ -195,23 +198,7 @@ Where each secret lives: [docs/security/access-and-secrets.md](./docs/security/a
 
 ## Database Migrations (`supabase/`)
 
-1. Never edit the remote/local database schema manually without creating a migration file.
-2. Create a migration from the repo root:
-   ```bash
-   npm run db:migration:new <descriptive_name>
-   ```
-3. Test the full migration chain and `supabase/seed.sql` locally, and check backward compatibility with live mobile builds (**Expand → Migrate → Contract**):
-   ```bash
-   node scripts/check-migration-compat.mjs supabase/migrations/<migration_file>.sql
-   npm run db:reset
-   ```
-4. Regenerate shared TypeScript database types when tables or views change:
-   ```bash
-   npm run db:types
-   ```
-5. **Security requirement**: Any Postgres view read by the dashboard or app must set `security_invoker = true` so Row-Level Security (RLS) policies apply per signed-in user/church.
-
-For the full pre-PR checklist (RLS, `SECURITY DEFINER` functions, cron, docs), see [docs/guides/database-migrations.md](./docs/guides/database-migrations.md).
+Every schema change is a tracked migration, applied automatically on merge. Steps, the review checklist and the Expand → Migrate → Contract rule: [docs/guides/database-migrations.md](./docs/guides/database-migrations.md). Agents use the `supabase-migration` skill.
 
 ---
 
@@ -249,7 +236,7 @@ The `pre-pr-verify` skill runs the right set for you, plus a security review whe
 - **Collaborators only**: Pushing branches and creating Pull Requests are restricted to repository collaborators (`Settings → General → Features → Pull requests → Collaborators only`).
 
 ### Branch Protection Rules
-- **`dev`**: Requires PR before merging, passing `test (20.x)`, `supabase-gate`, `codeowner-gate` and `issue-link` checks (_TODO: confirm `issue-link` is required on the live ruleset; on 9 Dec 2026 it was only in the JSON_), conversation resolution, 0 baseline approvals (so Standard PRs and Code-Owner-authored High-risk PRs can merge manually once CI passes while requiring `@hugheshallettj` or `@tomoakley` approval on High-risk PRs by others), GitHub Auto-Merge disabled, and blocks force-pushes/deletion. Only the 2 organization owners hold break-glass `admin` bypass rights; all other collaborators hold `write`.
+- **`dev`**: Requires PR before merging, passing `test (20.x)`, `supabase-gate`, `codeowner-gate` and `issue-link` checks, conversation resolution, 0 baseline approvals (so Standard PRs and Code-Owner-authored High-risk PRs can merge manually once CI passes while requiring `@hugheshallettj` or `@tomoakley` approval on High-risk PRs by others), GitHub Auto-Merge disabled, and blocks force-pushes/deletion. Only the 2 organization owners hold break-glass `admin` bypass rights; all other collaborators hold `write`.
 - **`main`**: Same protections as `dev` plus **1 required approving review** (dismissing stale reviews on new pushes, auto-merge disabled).
 - **Branch naming (`Enforce branch naming convention`)**: Rejects remote branch creation outside `dev`, `main`, `feat/*`, `fix/*`, `chore/*`, `docs/*`, `refactor/*`, `release/*`, `revert-*`, and `dependabot/*`.
 
