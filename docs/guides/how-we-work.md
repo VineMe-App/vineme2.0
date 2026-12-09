@@ -39,7 +39,8 @@ Ask Jacob or Olly for anything on this list you don't have yet.
 | App Store Connect user and TestFlight internal tester | Install VineMe (Dev) and VineMe (Preview) on an iPhone | Olly (the Apple account is his) |
 | Slack `vineme.slack.com` | `#tech`, `#dev-prs`, `#sentry-alerts`, `#design` | _TODO: confirm_ |
 | Supabase "VineMe Dev" organisation | Look at the dev database (dummy data only). Optional | Jacob (_TODO: confirm_) |
-| Vercel and Sentry | Web deploy logs and error reports. Optional | _TODO: confirm who manages these_ |
+| Vercel | Web deploy logs. Optional | Olly (the Vercel project is in his account) |
+| Sentry | Error reports. Optional | _TODO: confirm_ |
 
 You don't need access to the production database, and new joiners shouldn't have it.
 
@@ -142,7 +143,7 @@ Other things that happen on every PR:
 - **Risk label.** `PR Risk Tier` labels the PR `risk:standard` or `risk:high`. It's high when any file matches [`.github/CODEOWNERS`](../../.github/CODEOWNERS): `supabase/`, auth, API routes, `.github/`, security docs, ADRs, `CONTRIBUTING.md`, `AGENTS.md` and the agent skills. See [CONTRIBUTING › Risk-tiered PRs](../../CONTRIBUTING.md#risk-tiered-prs--review-policy).
 - **Vercel preview.** A preview deployment of the website and Clergy Dashboard, linked from the PR. It uses the dev database.
 - **Expo PR preview.** When `apps/mobile/` or `packages/shared/` changed, the `PR preview` workflow on expo.dev publishes an update and the Expo bot comments with a QR code (see §6).
-- **Supabase preview branch.** The Supabase GitHub integration builds a throwaway database from the PR's migrations and `seed.sql`.
+- **Supabase preview branch.** When `supabase/` changed, the Supabase GitHub integration builds a throwaway database from the PR's migrations and `seed.sql`. Otherwise its bot comments that it skipped the PR.
 - **Codex review.** Codex reviews the PR when it's opened and whenever someone comments `@codex review`. Treat its comments like any reviewer's.
 - **CodeQL** scans for security problems.
 - **Board.** The issue moves to **In Progress**, then **Code complete** once the checks pass (and a code owner has approved, if the PR is high risk).
