@@ -43,20 +43,21 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # Pinned: CLI v3 changed db push to target the local stack unless --remote is passed.
+          version: 3.5.0
 
       - name: Link dev project
         run: supabase link --project-ref "$PROJECT_REF"
 
       # --include-all: a migration merged after a newer one has shipped is still applied.
       - name: Show pending migrations
-        run: supabase db push --include-all --dry-run
+        run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --include-all --dry-run
 
       - name: Apply migrations
-        run: supabase db push --include-all
+        run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --include-all --yes
 
       - name: Deploy Edge Functions
-        run: supabase functions deploy --project-ref "$PROJECT_REF"
+        run: supabase functions deploy --use-api --yes
 
   deploy-production:
     if: github.ref == 'refs/heads/main'
@@ -71,16 +72,17 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # Pinned: CLI v3 changed db push to target the local stack unless --remote is passed.
+          version: 3.5.0
 
       - name: Link production project
         run: supabase link --project-ref "$PROJECT_REF"
 
       - name: Show pending migrations
-        run: supabase db push --include-all --dry-run
+        run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --include-all --dry-run
 
       - name: Apply migrations
-        run: supabase db push --include-all
+        run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --include-all --yes
 
       # Edge Functions are not deployed to production from here yet. Production's
       # deployed functions haven't been compared with the repo, and config.toml
