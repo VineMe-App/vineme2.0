@@ -118,7 +118,7 @@ const sidebar = [
       { text: '0021 Multi-church users', link: '/decisions/0021-church-memberships-for-multi-church-users' },
       { text: '0022 Group types', link: '/decisions/0022-group-types' },
       { text: '0023 OTA updates and EAS Workflows', link: '/decisions/0023-ota-updates-and-eas-workflows' },
-      { text: '0024 DESIGN.md from Stitch', link: '/decisions/0024-design-md-from-stitch' },
+      { text: '0024 DESIGN.md as design source of truth', link: '/decisions/0024-design-md-from-stitch' },
     ],
   },
   {

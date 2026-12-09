@@ -3,12 +3,12 @@ name: "VineMe Design System"
 description: "Warm, welcoming, and community-centered design system for VineMe, pairing Pure White and Warm Cream surfaces with Deep Faith typography, Joyful Flame accents, and rounded Nunito type."
 ---
 
-> **Source of truth.** Everything from "Overview" to "Components" is exported
-> from the VineMe project in Google Stitch and follows the open
-> [DESIGN.md format](https://github.com/google-labs-code/design.md). Change the
-> design in Stitch, then re-export it here (see "Keeping this file in sync").
-> The sections after "Components" are VineMe's own rules for agents and are
-> edited in this repo.
+> **Source of truth.** This file is the source of truth for how VineMe looks
+> and sounds, and the product designer owns it. It follows the open
+> [DESIGN.md format](https://github.com/google-labs-code/design.md): YAML tokens
+> plus prose. The first version (Overview to Components) was generated in
+> Google Stitch in December 2026 as a starting point. Whatever tool the
+> designer works in, changes land here (see "Changing the design").
 
 ## Overview
 
@@ -224,7 +224,7 @@ Component implementations live as individual HTML sticker sheet files in
 - **Card** → `design/components/card.html` — `card-elevated`, `card-action`, `card-interactive`, `card-interactive-2`
 - **Typography** → `design/components/typography.html` — `typography-display`, `typography-body`, `typography-label`
 
-<!-- Everything below this line is maintained in the repo, not in Stitch. -->
+<!-- Everything below this line is VineMe-specific guidance for agents. -->
 
 ## Where this applies
 
@@ -271,12 +271,13 @@ same look with the theme tokens and the existing primitives.
 
 ## Design decisions
 
-Agreed by Jacob on 9 December 2026.
+Agreed by Jacob on 9 December 2026 as a starting point. The product designer
+can change any of these; update this list when they do.
 
 1. **Nunito everywhere:** mobile app, website and dashboard. The mobile app
    (Figtree) and dashboard headings (Cal Sans) move to Nunito when their themes
    are migrated.
-2. **Follow Stitch for interactive colours:** filled buttons use `primary`
+2. **Accessible interactive colours:** filled buttons use `primary`
    (`#BA005C` light, `#FFB1C5` dark). `#FF0083` with white text fails WCAG AA,
    so it is not used as a button fill.
 3. **One magenta, one plum:** Joyful Flame `#FF0083` and Deep Faith `#2C2235`
@@ -287,14 +288,15 @@ Agreed by Jacob on 9 December 2026.
    rail (as "Layout & Spacing" describes) is likely later; don't change it
    unless a task asks for it.
 
-## Keeping this file in sync
+## Changing the design
 
-- The design lives in the Google Stitch project **VineMe**, which also holds
-  reference screens for group discovery (mobile) and the clergy dashboard (web).
-- To refresh, use the Stitch MCP server (`https://stitch.googleapis.com/mcp`,
-  authenticated with an `X-Goog-Api-Key` header). Call `list_design_systems`,
-  replace everything from the front matter to "Components" with the exported
-  `designMd` (keeping the source-of-truth note and the `design/components/`
-  paths), and rewrite `design/components/*.html` from the exported components.
-- The Stitch API key is a secret. Keep it in your local MCP config or the cloud
-  environment as `STITCH_API_KEY`. Never commit it (this repo is public).
+- Change this file in a PR, like any other code. The designer (or an agent
+  working from their designs) updates the YAML tokens and prose together, and
+  adds or replaces reference files in `design/components/`.
+- After a token change, update the code tokens to match (`apps/mobile/src/theme/`,
+  `apps/web/app/globals.css`) in the same PR or a linked follow-up.
+- Record a choice that changes a rule above in "Design decisions".
+- The original Stitch project ("VineMe") holds the first reference screens for
+  group discovery and the clergy dashboard. It is not kept in sync. If you
+  export from Stitch or another tool with an API key, keep the key out of the
+  repo (this repo is public).
