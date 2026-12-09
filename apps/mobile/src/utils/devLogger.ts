@@ -1,5 +1,7 @@
 // Simple in-app dev logger that buffers console output for viewing in a DevTools overlay
-// Only active in development builds
+// Active in local development and in the VineMe (Dev) app
+
+import { devToolsEnabled } from '../devtools/devToolsEnabled';
 
 type LogLevel = 'log' | 'info' | 'warn' | 'error';
 
@@ -17,7 +19,7 @@ class DevLogger {
   private original: Partial<Record<LogLevel, any>> = {};
 
   attach() {
-    if (this.attached || !__DEV__) return;
+    if (this.attached || !devToolsEnabled()) return;
     this.attached = true;
 
     (['log', 'info', 'warn', 'error'] as LogLevel[]).forEach((lvl) => {

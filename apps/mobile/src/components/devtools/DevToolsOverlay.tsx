@@ -26,6 +26,7 @@ import {
   registerForPushNotifications,
 } from '../../services/notifications';
 import { buildInfo, describeBuild } from '../../devtools/buildInfo';
+import { devToolsEnabled } from '../../devtools/devToolsEnabled';
 import { isDeletionFlowActive } from '../../utils/errorSuppression';
 import { DevUsersPanel } from './DevUsersPanel';
 
@@ -77,7 +78,7 @@ export function DevToolsOverlay() {
     ]);
   };
 
-  if (!__DEV__) return null as any;
+  if (!devToolsEnabled()) return null as any;
 
   return (
     <>

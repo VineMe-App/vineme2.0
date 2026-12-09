@@ -43,4 +43,4 @@ ChurchSuite isn't connected. The seed turns off the ChurchSuite contact triggers
 
 The dev project (`iacvrqgbtfnqkfserxmo`, [ADR-0011](../decisions/0011-separate-dev-supabase-project.md)) has the same data, loaded on 2026-12-07. To reload it on an empty database, run the file with `SET vineme.seed_target = 'hosted';` first, which skips the local-only Vault overrides at the top.
 
-Phone sign-in with the test OTPs above only works locally. On the dev project, sign in through the app's dev tools (🐞 → Users), which uses `dev-impersonate-user` and works for seeded users only.
+Phone sign-in with the test OTPs above only works locally. On the dev project, sign in through the app's dev tools (🐞 → Users), which uses `dev-impersonate-user` and works for seeded users only. The 🐞 button shows when running from Metro and in the "VineMe (Dev)" app, including PR updates opened by QR code. It never shows in the preview or live apps.
