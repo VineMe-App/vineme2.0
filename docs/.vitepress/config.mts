@@ -195,7 +195,6 @@ const sidebar = [
     text: 'Old or rarely needed',
     collapsed: true,
     items: [
-      { text: 'Getting started (old)', link: '/getting-started' },
       { text: 'Repo README', link: '/repo/' },
       { text: 'Guides index', link: '/guides/' },
       { text: 'Testing (out of date)', link: '/guides/testing/' },

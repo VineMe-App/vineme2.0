@@ -54,7 +54,13 @@ flowchart LR
   S <--> C["ChurchSuite"]
 ```
 
-More in the [architecture overview](./architecture/README.md).
+| Who | What they do |
+| --- | --- |
+| 🙋 Newcomers | Find a group in the app and ask to join, or get referred by a friend |
+| 🧑‍🤝‍🧑 Group leaders | Follow up requests until the person belongs |
+| ⛪ Clergy and church admins | Use the Clergy Dashboard to see where people get stuck |
+
+More in the [architecture overview](./architecture/README.md) and the [glossary](./glossary.md).
 
 ## For agents
 
@@ -70,7 +76,7 @@ Read [maintaining-docs.md](./maintaining-docs.md) before adding or changing anyt
 | [`security/`](./security/) | Reference | Data protection, safeguarding, access and secrets: what the system does and the checks still open. | Exploitable detail (the repo is public). |
 | [`guides/`](./guides/) | How-to | Task-focused instructions: set up, test, migrate, deploy, fix X. | Background explanation. |
 | [`guides/runbooks/`](./guides/runbooks/) | How-to | Operational fixes for production issues. | |
-| [`getting-started.md`](./getting-started.md) | Tutorial | The short route in for newcomers. | Detail (link to it instead). |
+| [`guides/how-we-work.md`](./guides/how-we-work.md) | Tutorial | The route in for newcomers: the life of a change. | Detail (link to it instead). |
 | [`glossary.md`](./glossary.md) | Reference | Domain words and their single meaning. | |
 | [`business-rules.md`](./business-rules.md) | Reference | Product and privacy rules, each with where it's enforced. | Dashboard definitions (those stay in the dashboard glossary). |
 | [`archive/`](./archive/) | — | Historical docs kept for context. **Not maintained; may be wrong.** | Anything new. |
@@ -80,14 +86,13 @@ Read [maintaining-docs.md](./maintaining-docs.md) before adding or changing anyt
 ::: details Every page, by section
 ### Read first
 
-1. [Getting started](./getting-started.md): what VineMe is, how to run it, who's who.
+1. [How we work](./guides/how-we-work.md): from issue to release, with your agent.
 2. [Architecture overview](./architecture/README.md): the tech stack diagram and how the pieces talk.
 3. [Glossary](./glossary.md): words like *church*, *service*, *group*, *join request*, *referral*.
 4. [Business rules](./business-rules.md): the rules you mustn't break by accident.
 5. [Decisions index](./decisions/README.md): why things are the way they are.
 6. [Security, privacy and safeguarding](./security/README.md): read before touching personal data.
-7. [How we work](./guides/how-we-work.md): from issue to release, with your agent.
-8. [Contributing](../CONTRIBUTING.md): branches, PRs, migrations.
+7. [Contributing](../CONTRIBUTING.md): the exact branch, PR and review rules.
 
 ### Architecture
 

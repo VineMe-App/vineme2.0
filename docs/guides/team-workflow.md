@@ -1,6 +1,6 @@
 # Team workflow
 
-> **Summary.** How the VineMe team files issues, plans releases on the `VineMe 3.0` project board, automates issue triage, uses Slack and Sentry together, and works safely with AI coding agents.
+> **Summary.** Reference for the board, labels, issue forms, Slack and Sentry. For the step-by-step flow from issue to release, read [How we work](./how-we-work.md) first. This page covers how the VineMe team files issues, plans releases on the `VineMe 3.0` project board, automates issue triage, uses Slack and Sentry together, and works safely with AI coding agents.
 
 ---
 
@@ -115,20 +115,7 @@ We use free native integrations across four channels in `vineme.slack.com` to ke
 
 ## 5. Working with AI coding agents
 
-Context and guardrails live in the repository so every developer's agent shares the same rules:
-
-- **Instruction hierarchy:** Root [`AGENTS.md`](../../AGENTS.md) plus scoped guides (`apps/mobile/AGENTS.md`, `apps/web/AGENTS.md`, `supabase/AGENTS.md`). Each `CLAUDE.md` imports its matching `AGENTS.md`.
-- **Reusable skills (`.agents/skills/`, symlinked at `.claude/skills/`):**
-  - `create-issue` — Interview via `grilling`, inspect codebase/docs, and publish a spec-ready GitHub issue
-  - `cleanup-issues` — Audit, align, split, and wire sub-issues/blockers across open GitHub issues
-  - `grilling` — Relentless design-tree interview to resolve requirements and open choices
-  - `humanizer` — Remove AI writing tells from human-facing prose without changing facts
-  - `implement-issue` — End-to-end issue flow from `dev` branch through PR and verification
-  - `supabase-migration` — Safe SQL migrations (`security_invoker`, RLS, backward compatibility, `db:types`)
-  - `pre-pr-verify` — Scoped lint, typecheck, test, build, and migration checks before committing
-  - `church-data-protection` — UK GDPR and safeguarding checks for personal data changes
-  - `security-audit` — Security review checklist (findings stay out of tracked files and public PRs)
-- **Automated PR reviews:** Codex (`chatgpt-codex-connector`) reviews PRs automatically on open and on `@codex review` comments. See [CONTRIBUTING.md](../../CONTRIBUTING.md) for the full branching, risk-tier PR, and merge rules.
+How to use your agent, the skills and the hard rules are in [How we work › Implement it with your agent](./how-we-work.md#_3-implement-it-with-your-agent). The rules themselves live in the root [`AGENTS.md`](../../AGENTS.md) and the scoped `AGENTS.md` files. Codex (`chatgpt-codex-connector`) reviews PRs automatically on open and on `@codex review` comments.
 
 ---
 

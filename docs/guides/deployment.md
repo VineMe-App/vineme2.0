@@ -2,6 +2,10 @@
 
 > **Summary.** How code, database migrations, and Edge Functions move safely from local development through Preview QA to Production across Next.js (Vercel), Expo (EAS), and Supabase.
 
+::: tip Most people only need the short version
+[How we work › Releasing to users](./how-we-work.md#_9-releasing-to-users) covers a release in one diagram and three steps. This page is the full reference.
+:::
+
 ---
 
 ## 1. Environments at a glance

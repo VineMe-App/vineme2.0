@@ -45,4 +45,4 @@ From the kickoff. Each item should become a GitHub issue; owners are suggestions
 | Start the security audit, from Aonghas's hackathon audit | Dan | To do |
 | Review status, data model and decisions before agents rely on them | Tom | To do |
 | Prioritise and raise issues (prompt in [maintaining-docs.md](../maintaining-docs.md#prompts-for-agents)) | All, at the next session | To do |
-| Finish the [getting-started guide](../getting-started.md) | Whoever joins most recently | Draft |
+| Check [How we work](../guides/how-we-work.md) on a fresh machine and fix the gaps | Whoever joins most recently | Draft |

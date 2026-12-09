@@ -7,7 +7,7 @@ Last verified against code: 2026-12-05
 ## Repository
 
 - `VineMe-App/vineme2.0` is **public**. _Decision needed: should it stay public?_
-- Branch rulesets for `dev`, `main`, and branch naming are kept as code in `.github/rulesets/` and active on GitHub: no deletion, no force-push, changes through a pull request, required status checks (`test (20.x)`, `supabase-gate` and `codeowner-gate`, plus `issue-link` on `dev` once it's added to the live ruleset), GitHub Auto-Merge disabled across the repository, and Code Owner review on High-risk (`CODEOWNERS`) paths (enforced by `codeowner-gate` when not authored by `@hugheshallettj` or `@tomoakley`).
+- Branch rulesets for `dev`, `main`, and branch naming are kept as code in `.github/rulesets/` and active on GitHub: no deletion, no force-push, changes through a pull request, required status checks (`test (20.x)`, `supabase-gate` and `codeowner-gate`, plus `issue-link` on `dev`), GitHub Auto-Merge disabled across the repository, and Code Owner review on High-risk (`CODEOWNERS`) paths (enforced by `codeowner-gate` when not authored by `@hugheshallettj` or `@tomoakley`).
 - Only the 2 organization owners hold `admin` rights (for break-glass emergencies); all other collaborators hold `write` and cannot bypass rulesets or `CODEOWNERS`.
 - Pull requests and branch creation are restricted to repository collaborators (`collaborators_only`).
 - Full branch, risk-tier PR, and merge workflow: [CONTRIBUTING.md](../../CONTRIBUTING.md).

@@ -30,7 +30,7 @@ Ask Olly to add you as a TestFlight tester. Accept the email invite, install **T
 4. The app restarts with the PR's code. Tap 🐞 → **Users** and sign in as a test person, such as Alex Admin or Lee Leader ([who's who](./dummy-data.md)).
 5. Check each acceptance criterion in the issue, and note in the PR what you tried.
 
-_Screenshot to add: the Expo bot comment with the Updates table and an open QR code._
+![The expo bot comment on a PR. The Updates table has one row for iOS and one for Android, each with an Open QR Code button.](/screenshots/expo-pr-comment.png)
 
 ::: tip The database is fake
 PR previews use the dev database. Everyone in it is invented, so you can add, approve and delete freely.
