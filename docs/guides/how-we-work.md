@@ -17,13 +17,18 @@ Last verified against code: 2026-12-09
 
 ```mermaid
 flowchart LR
-  I["Issue"] --> B["Branch off dev"]
-  B --> PR["PR to dev"]
-  PR -->|"checks + preview"| D["dev"]
-  D -->|"release PR"| M["main"]
-  D -.-> DEV["Dev database<br/>Preview app<br/>Vercel preview"]
-  M -.-> PROD["Production database<br/>App Store / Play<br/>vineme website"]
+  I["📝 Issue"] --> A["🤖 Agent builds it"]
+  A --> PR["🔀 Pull request"]
+  PR --> T["📱 Test on preview"]
+  T --> D["✅ Merge to dev"]
+  D --> R["🚀 Release to main"]
 ```
+
+| Stage | Where it goes | What you get |
+| --- | --- | --- |
+| 🔀 Pull request | Checks, Vercel preview, Expo QR code | Something to try before merging |
+| ✅ Merge to `dev` | Dev database, VineMe (Preview) app | A build to demo to churches |
+| 🚀 Release to `main` | Website, App Store and Google Play, production database | Real users have it |
 
 ## 1. Get set up
 
@@ -157,6 +162,8 @@ Checks passing doesn't prove the change works. Before you merge, try it the way 
 **Web.** Open the Vercel preview link on the PR.
 
 **Signing in.** Previews use the dev database, which holds only invented people ([Dummy data](./dummy-data.md)). In VineMe (Dev), tap 🐞 → Users to sign in as any seeded person: Alex Admin for the Clergy Dashboard view, Lee Leader for a group leader, Nat Newcomer for a newcomer and so on. Locally, sign in with their phone number and the OTP `123456`.
+
+Step by step, with fixes: [Test a PR on your phone](./test-a-pr-on-your-phone.md).
 
 Write down how you tested in the PR, especially for the issue's acceptance criteria. Then follow [Mobile dev app › Troubleshooting](./mobile-dev-app.md#troubleshooting) if something doesn't load.
 
