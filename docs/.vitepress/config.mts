@@ -183,6 +183,7 @@ const sidebar = [
     collapsed: true,
     items: [
       { text: 'Index', link: '/guides/' },
+      { text: 'How we work', link: '/guides/how-we-work' },
       { text: 'Team workflow', link: '/guides/team-workflow' },
       { text: 'Deployment & releases', link: '/guides/deployment' },
       { text: 'Mobile dev app & PR previews', link: '/guides/mobile-dev-app' },

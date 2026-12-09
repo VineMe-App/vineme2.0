@@ -23,8 +23,13 @@
 ## Verification
 - [ ] `npm run lint` (or scoped lint for touched app)
 - [ ] `npm run typecheck`
+- [ ] `npm run typecheck:mobile` (if `apps/mobile` or `packages/shared` changed)
 - [ ] `npm run build:web` (if `apps/web` or `packages/shared` changed)
 - [ ] `npm run test:unit` (if `apps/mobile` changed)
+- [ ] Security review with the `security-audit` skill (if `supabase/`, auth, keys, env vars, dependencies or CI changed). Findings go to a code owner privately, never in this PR
+
+## How to test
+<!-- Steps a reviewer can follow: scan the Expo QR code in VineMe (Dev) or open the Vercel preview, sign in as a seeded user (🐞 → Users), then check each acceptance criterion. -->
 
 ## Documentation
 - [ ] Docs updated per the "Update triggers" table in `docs/maintaining-docs.md`, or none affected

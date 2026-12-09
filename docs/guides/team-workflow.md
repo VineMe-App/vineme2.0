@@ -32,7 +32,7 @@ Match spec ceremony to change risk so lightweight maintenance stays fast while t
 | Sentry crashes, UI regressions, and non-sensitive bugs | **Bug Report** (`bug-report.yml`) | Summary, reproduction steps, expected vs actual output, and 1–3 acceptance checks (never paste real personal data or live exploit detail) |
 | Dependency bumps, docs tweaks, and routine lint/CI chores | **No spec needed** | Open a scoped branch and PR directly following [CONTRIBUTING.md](../../CONTRIBUTING.md) |
 
-- **Small-team AI division of labour:** Humans own intent, trust boundaries, and High-risk (`CODEOWNERS`) review; AI agents implement from the spec, write regression tests, and run `pre-pr-verify` + `security-audit`; deterministic CI (`test (20.x)`, `supabase-gate`, `codeowner-gate`, CodeQL) enforces the floor.
+- **Small-team AI division of labour:** Humans own intent, trust boundaries, and High-risk (`CODEOWNERS`) review; AI agents implement from the spec, write regression tests, and run `pre-pr-verify` + `security-audit`; deterministic CI (`test (20.x)`, `supabase-gate`, `codeowner-gate`, `issue-link`, CodeQL) enforces the floor. The whole flow is in [How we work](./how-we-work.md).
 
 ### Labels overview
 

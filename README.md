@@ -40,7 +40,8 @@ npm run dev:web          # Start Next.js dev server
 
 # Quality & Tests
 npm run lint             # Lint mobile and web
-npm run typecheck        # TypeScript check across mobile and web
+npm run typecheck        # TypeScript check on shared and web
+npm run typecheck:mobile # TypeScript check on mobile
 npm run test:unit        # Run mobile unit tests
 npm run build:web        # Build Next.js web app
 
@@ -66,5 +67,7 @@ npm run db:types         # Generate Supabase types into packages/shared/src/data
 Clergy dashboard issues now live in this repo alongside everything else (moved from `VineMe-App/vineme-website`, so they have new numbers; old links redirect). Reference them as `#<number>` in commits and PRs.
 
 ## Contributing
+
+New to the team? Read [How we work](./docs/guides/how-we-work.md) first: it walks through the life of a change, from issue to release.
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for branch naming, PR workflow, database migration steps, and branch cleanup guidelines.

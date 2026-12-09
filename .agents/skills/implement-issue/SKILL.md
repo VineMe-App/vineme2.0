@@ -40,3 +40,10 @@ Execute one GitHub issue end-to-end on a clean branch off `dev`, strictly within
    - Target `dev` (merged via **Squash and merge**).
    - Format the PR title as `<type>(<scope>): <concise summary> (#<number>)`.
    - Fill out `.github/PULL_REQUEST_TEMPLATE.md` and include `Closes #<number>`.
+
+6. **See the PR through its checks (never merge)**
+   - Required checks on `dev`: `test (20.x)`, `supabase-gate`, `codeowner-gate` and `issue-link`. If one fails, read its log, fix the cause on the branch and push again. Never weaken a check, test or ruleset to get it green.
+   - If `dev` has moved on, rebase with `git fetch origin && git rebase origin/dev` and push with `--force-with-lease`.
+   - If the PR is labelled `risk:high`, tell the user it needs approval from `@hugheshallettj` or `@tomoakley` (unless one of them is the author).
+   - Tell the user how to test it: for mobile changes, scan the QR code in the Expo bot's comment with the VineMe (Dev) app; for web, open the Vercel preview link. Sign in as a seeded user (🐞 → Users in the dev app). List the steps that cover each acceptance criterion.
+   - Leave the merge to the user (Squash and merge). See `docs/guides/how-we-work.md` for what happens after.
