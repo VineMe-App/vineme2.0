@@ -92,10 +92,45 @@ jobs:
 
           printf '%s\n' "$CHANGED_MIGRATIONS" | node scripts/check-migration-compat.mjs
 
+      # A migration that changes RLS, grants, SECURITY DEFINER functions or views
+      # must come with a pgTAP test in supabase/tests/ (or a `-- no-db-test:` reason).
+      - name: Require pgTAP tests for security migrations
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git diff --name-only --diff-filter=AM "${BASE_SHA}...${PR_HEAD_SHA}" -- 'supabase/migrations/*.sql' 'supabase/tests/' \
+            | node scripts/check-migration-tests.mjs
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      # Each function folder has its own deno.json, so run its tests from inside it.
+      - name: Run Edge Function tests
+        run: |
+          set -euo pipefail
+          found=false
+          for dir in supabase/functions/*/; do
+            if [ -n "$(find "$dir" -name '*.test.ts' -print -quit)" ]; then
+              found=true
+              echo "::group::deno test ${dir}"
+              (cd "$dir" && deno test --allow-read --allow-env)
+              echo "::endgroup::"
+            fi
+          done
+          if [ "$found" = false ]; then
+            echo "No Edge Function tests (supabase/functions/*/*.test.ts) yet."
+          fi
+
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # Keep in step with supabase-deploy.yml.
+          version: 3.5.0
 
       - name: Start local Supabase database
         run: supabase start -x studio,mailpit,imgproxy,edge-runtime,logflare,vector

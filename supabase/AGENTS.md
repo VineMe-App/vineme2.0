@@ -28,6 +28,8 @@ Shared Postgres schema, Row-Level Security (RLS), `seed.sql`, `config.toml`, and
    ```bash
    npm run db:reset
    ```
+   A migration that changes policies, RLS, grants, `SECURITY DEFINER` functions or views needs a pgTAP test in `supabase/tests/` that proves who can and can't read or write the data. Run it with `supabase test db`. CI fails without one (escape hatch: `-- no-db-test: <reason>` in the migration).
+   Edge Function tests go next to the function as `*.test.ts` and run with `deno test --allow-read --allow-env` from its folder.
 2. Regenerate Supabase TypeScript types after schema or view changes:
    ```bash
    npm run db:types

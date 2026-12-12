@@ -1,5 +1,7 @@
+// This test builds its own JSDOM window, so run it in the node environment.
+// @vitest-environment node
 import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
+import { afterAll, beforeAll, describe, it } from "vitest";
 import { JSDOM } from "jsdom";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -15,7 +17,7 @@ let dom: JSDOM;
 let container: HTMLDivElement;
 let root: Root;
 
-before(() => {
+beforeAll(() => {
   dom = new JSDOM("<!doctype html><html><body><div id='root'></div></body></html>", {
     url: "http://localhost/dashboard/insights",
   });
@@ -31,7 +33,7 @@ before(() => {
   root = createRoot(container);
 });
 
-after(() => {
+afterAll(() => {
   act(() => {
     root.unmount();
   });

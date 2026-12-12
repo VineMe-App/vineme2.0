@@ -1,6 +1,26 @@
 # Testing Guide
 
-> **Out of date.** This guide predates the monorepo and describes more tests than exist. On 9 Dec 2026 `apps/` held one test file, and CI runs Jest with `--passWithNoTests`. _TODO: confirm and rewrite once the mobile test baseline lands._
+## Where tests go and what CI runs
+
+Every test you write must run in CI. If a test isn't run by one of these, CI can be green while the test was never executed.
+
+| Code | Write tests as | Runner | Run locally | CI job |
+| --- | --- | --- | --- | --- |
+| Mobile (`apps/mobile`) | `src/**/__tests__/*.test.ts(x)` | Jest | `npm run test:unit` | `test (20.x)` |
+| Web and Clergy Dashboard (`apps/web`) | `**/__tests__/*.test.ts(x)`, importing `describe`/`it`/`expect` from `vitest` | Vitest (jsdom) | `npm run test:web` | `test (20.x)` |
+| Edge Functions (`supabase/functions/<name>`) | `*.test.ts` in the function folder (`node:test` or `Deno.test`) | Deno | `cd supabase/functions/<name> && deno test --allow-read --allow-env` | `supabase-check` |
+| Database: RLS, grants, views, RPCs (`supabase/`) | `supabase/tests/*.sql` (pgTAP) | `supabase test db` against a local database | `npm run db:reset` then `supabase test db` | `supabase-check` |
+| CI scripts (`scripts/`) | `scripts/*.test.mjs` | `node --test` | `node --test scripts/<name>.test.mjs` | `test (20.x)` |
+
+`supabase-check` only runs when `supabase/` changes. It rebuilds a throwaway local Supabase from every migration plus `seed.sql` (dummy data only), checks RLS and `security_invoker`, then runs the pgTAP tests.
+
+**Security migrations need a pgTAP test.** If a PR adds or changes a migration that creates, alters or drops a policy, turns RLS on or off, grants or revokes, adds a `SECURITY DEFINER` function or creates a view, it must also add or change a test under `supabase/tests/` that shows who can and can't see or change the data. `scripts/check-migration-tests.mjs` enforces this. If a test really isn't possible, add `-- no-db-test: <reason>` (at least 10 characters) to the migration so reviewers can see why.
+
+UI end-to-end tests don't exist yet ([#120](https://github.com/VineMe-App/vineme2.0/issues/120)), so check screens by hand on the Vercel preview or the Expo PR preview.
+
+## Mobile testing (older guide)
+
+> **Out of date.** The rest of this page predates the monorepo and describes more mobile tests than exist. On 9 Dec 2026 `apps/` held one test file, and CI runs Jest with `--passWithNoTests`. _TODO: confirm and rewrite once the mobile test baseline lands._
 
 This document outlines the comprehensive testing strategy for the VineMe mobile application.
 

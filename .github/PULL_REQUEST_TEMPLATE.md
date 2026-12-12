@@ -26,6 +26,8 @@
 - [ ] `npm run typecheck:mobile` (if `apps/mobile` or `packages/shared` changed)
 - [ ] `npm run build:web` (if `apps/web` or `packages/shared` changed)
 - [ ] `npm run test:unit` (if `apps/mobile` changed)
+- [ ] `npm run test:web` (if `apps/web` changed)
+- [ ] pgTAP test in `supabase/tests/` (if a migration changes policies, RLS, grants, `SECURITY DEFINER` functions or views)
 - [ ] Security review with the `security-audit` skill (if `supabase/`, auth, keys, env vars, dependencies or CI changed). Findings go to a code owner privately, never in this PR
 
 ## How to test
