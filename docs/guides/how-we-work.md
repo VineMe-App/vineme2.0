@@ -99,7 +99,7 @@ Read [`DESIGN.md`](../../DESIGN.md) first and use theme tokens. Dan (`@danleecre
 ## 4. Branches and git
 
 - Branch off `dev` as `<type>/<issue>-<short-slug>`, for example `fix/337-reminder-notifications`. Types: `feat`, `fix`, `chore`, `docs`, `refactor`.
-- GitHub refuses any other branch name, including `claude/…` and GitHub's default `459-some-title`.
+- GitHub refuses any other branch name, including `claude/…` and GitHub's default `459-some-title`. The only exceptions are bots that name their own branches: `dependabot/*` and `stitch/*` (the Stitch Loop agent).
 - Nobody pushes to `dev` or `main` directly.
 - When `dev` moves on, rebase (`git fetch origin && git rebase origin/dev`) and push with `--force-with-lease`.
 
