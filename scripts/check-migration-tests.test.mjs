@@ -28,6 +28,12 @@ test('flags policies, RLS, grants, SECURITY DEFINER and views', () => {
   ]);
 });
 
+test('flags ALTER DEFAULT PRIVILEGES', () => {
+  const sql =
+    'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon;';
+  assert.deepEqual(classifyMigration(sql).rules, ['grant']);
+});
+
 test('ignores plain DDL, comments and function bodies', () => {
   const sql = `
     -- CREATE POLICY in a comment

@@ -33,7 +33,7 @@ export const SECURITY_RULES = [
     rule: 'rls',
     re: /\b(ENABLE|DISABLE|FORCE|NO\s+FORCE)\s+ROW\s+LEVEL\s+SECURITY\b/i,
   },
-  { rule: 'grant', re: /^(GRANT|REVOKE)\b/i },
+  { rule: 'grant', re: /^(GRANT|REVOKE|ALTER\s+DEFAULT\s+PRIVILEGES)\b/i },
   { rule: 'security-definer', re: /\bSECURITY\s+DEFINER\b/i },
   { rule: 'view', re: /^CREATE\s+(OR\s+REPLACE\s+)?(MATERIALIZED\s+)?VIEW\b/i },
 ];
