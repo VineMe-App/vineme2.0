@@ -26,6 +26,7 @@ Run the verification suite matching the scopes touched in your branch and confir
      npm run lint:web
      npx --workspace=@vineme/web next typegen
      npm run typecheck
+     npm run test:web
      npm run build:web
      ```
    - **`apps/mobile` or `packages/shared` changed:**
@@ -38,7 +39,10 @@ Run the verification suite matching the scopes touched in your branch and confir
    - **`supabase/` changed:**
      ```bash
      npm run db:reset
+     supabase test db
+     git diff --name-only --diff-filter=AM origin/dev...HEAD -- 'supabase/migrations/*.sql' 'supabase/tests/' | node scripts/check-migration-tests.mjs
      ```
+     If an Edge Function changed and has tests, run `deno test --allow-read --allow-env` from its folder.
      Verify `WITH (security_invoker = true)` on new/updated views, church/service-scoped RLS on new tables, and that `packages/shared/src/database.types.ts` (via `npm run db:types`) and `packages/shared/src/database.ts` are up to date.
    - **Formatting (when `.ts`/`.tsx` files changed):**
      ```bash

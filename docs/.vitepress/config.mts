@@ -155,6 +155,7 @@ const sidebar = [
       { text: '0022 Group types', link: '/decisions/0022-group-types' },
       { text: '0023 OTA updates and EAS Workflows', link: '/decisions/0023-ota-updates-and-eas-workflows' },
       { text: '0024 DESIGN.md as design source of truth', link: '/decisions/0024-design-md-from-stitch' },
+      { text: '0025 Run every test in CI', link: '/decisions/0025-run-every-test-in-ci' },
     ] },
     ],
   },
@@ -197,7 +198,7 @@ const sidebar = [
     items: [
       { text: 'Repo README', link: '/repo/' },
       { text: 'Guides index', link: '/guides/' },
-      { text: 'Testing (out of date)', link: '/guides/testing/' },
+      { text: 'Testing', link: '/guides/testing/' },
       { text: 'Cross-platform testing', link: '/guides/testing/cross-platform' },
       { text: 'Admin features testing', link: '/guides/testing/admin-features' },
       { text: 'Font setup', link: '/guides/font-setup' },
