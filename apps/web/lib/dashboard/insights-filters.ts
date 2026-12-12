@@ -120,7 +120,10 @@ export interface DateRange {
 }
 
 /** The dates a range covers, in the viewer's time zone. */
-export function resolveRange(filters: InsightsFilters, now: Date): DateRange {
+export function resolveRange(
+  filters: Pick<InsightsFilters, "range" | "from" | "to">,
+  now: Date,
+): DateRange {
   const endOfToday = new Date(
     now.getFullYear(),
     now.getMonth(),

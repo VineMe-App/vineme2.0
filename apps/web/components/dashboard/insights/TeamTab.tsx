@@ -1,6 +1,7 @@
 "use client";
 
 import { InfoIcon } from "lucide-react";
+import { useMemo } from "react";
 import {
   CartesianGrid,
   Line,
@@ -35,19 +36,20 @@ import {
 } from "@/components/ui/table";
 import {
   describeRange,
-  periodBuckets,
   type DateRange,
   type InsightsFilters,
 } from "@/lib/dashboard/insights-filters";
 import {
+  buildTeamBucketRows,
   fromStageDates,
   inTimeMeasureKeys,
   plural,
   requestsIn,
   STAGE_DATES_FROM,
-  summariseInTime,
+  summariseAllInTime,
   yearBefore,
   type InTimeSummary,
+  type TeamBucketRow,
 } from "@/lib/dashboard/insights-measures";
 import type { InTimeMeasure, InsightsData } from "@/lib/dashboard/types";
 import { inTimeCounting, inTimeMeasures } from "@/lib/dashboard/terms";
@@ -170,45 +172,44 @@ export function TeamTab({
   range: DateRange;
   now: Date;
 }) {
-  const counted = fromStageDates(range);
-  const requests = requestsIn(data.requests, filters, counted);
-  const previous = yearBefore(counted);
+  const rangeStartMs = range.start ? range.start.getTime() : null;
+  const rangeEndMs = range.end.getTime();
+  const nowMs = now.getTime();
+
+  const counted = useMemo(
+    () =>
+      fromStageDates({
+        start: rangeStartMs === null ? null : new Date(rangeStartMs),
+        end: new Date(rangeEndMs),
+      }),
+    [rangeStartMs, rangeEndMs],
+  );
+  const requests = useMemo(
+    () => requestsIn(data.requests, { who: filters.who }, counted),
+    [data.requests, filters.who, counted],
+  );
   // Last year only compares like for like once stage dates cover all of it.
-  const previousRequests =
-    previous.start && previous.start >= STAGE_DATES_FROM
-      ? requestsIn(data.requests, filters, previous)
-      : null;
+  const previousSummaries = useMemo(() => {
+    const previous = yearBefore(counted);
+    if (!previous.start || previous.start < STAGE_DATES_FROM) return null;
+    return summariseAllInTime(
+      requestsIn(data.requests, { who: filters.who }, previous),
+    );
+  }, [data.requests, filters.who, counted]);
   const who = filters.who === "newcomers" ? "Newcomers'" : "All";
 
-  const summaries = Object.fromEntries(
-    inTimeMeasureKeys.map((key) => [key, summariseInTime(requests, key)]),
-  ) as Record<InTimeMeasure, InTimeSummary>;
+  const summaries = useMemo(() => summariseAllInTime(requests), [requests]);
 
-  const buckets =
-    counted.end >= (counted.start ?? STAGE_DATES_FROM)
-      ? periodBuckets(counted.start ?? STAGE_DATES_FROM, counted.end, filters.by, now)
-      : [];
-  const rows = buckets.map((bucket) => {
-    const inBucket = requests.filter((request) => {
-      const time = new Date(request.requestedAt).getTime();
-      return time >= bucket.start.getTime() && time < bucket.end.getTime();
-    });
-    const measures = Object.fromEntries(
-      inTimeMeasureKeys.map((key) => [key, summariseInTime(inBucket, key)]),
-    ) as Record<InTimeMeasure, InTimeSummary>;
-    return {
-      key: bucket.key,
-      label: bucket.label,
-      inProgress: bucket.inProgress,
-      requests: inBucket.length,
-      measures,
-      reachedOut: measures.reachedOut.rate,
-      spokenTo: measures.spokenTo.rate,
-      attended: measures.attended.rate,
-    };
-  });
-  type Row = (typeof rows)[number];
-  const inProgressRow = rows.find((row) => row.inProgress);
+  const rows = useMemo(
+    () => buildTeamBucketRows(requests, counted, filters.by, new Date(nowMs)),
+    [requests, counted, filters.by, nowMs],
+  );
+  type Row = TeamBucketRow;
+  const inProgressRow = useMemo(
+    () => rows.find((row) => row.inProgress),
+    [rows],
+  );
+  const reversedRows = useMemo(() => [...rows].reverse(), [rows]);
 
   return (
     <div className="mt-6">
@@ -238,9 +239,7 @@ export function TeamTab({
                 key={key}
                 measure={key}
                 summary={summaries[key]}
-                lastYear={
-                  previousRequests ? summariseInTime(previousRequests, key) : null
-                }
+                lastYear={previousSummaries ? previousSummaries[key] : null}
               />
             ))}
           </div>
@@ -347,7 +346,7 @@ export function TeamTab({
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {[...rows].reverse().map((row) => (
+                        {reversedRows.map((row) => (
                           <TableRow key={row.key}>
                             <TableCell>
                               <span className="flex items-center gap-2">

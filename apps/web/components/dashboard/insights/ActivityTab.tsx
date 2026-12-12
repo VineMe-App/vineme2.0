@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import {
   describeRange,
   inRange,
@@ -65,37 +66,68 @@ export function ActivityTab({
   range: DateRange;
   now: Date;
 }) {
-  const people = data.people.filter(
-    (person) =>
-      matchesAudience(person.isNewcomer, filters) &&
-      inRange(person.signedUpAt, range),
+  const rangeStartMs = range.start ? range.start.getTime() : null;
+  const rangeEndMs = range.end.getTime();
+  const nowMs = now.getTime();
+
+  const stableRange = useMemo<DateRange>(
+    () => ({
+      start: rangeStartMs === null ? null : new Date(rangeStartMs),
+      end: new Date(rangeEndMs),
+    }),
+    [rangeStartMs, rangeEndMs],
   );
-  const requests = requestsIn(data.requests, filters, range);
+
+  const people = useMemo(
+    () =>
+      data.people.filter(
+        (person) =>
+          matchesAudience(person.isNewcomer, { who: filters.who }) &&
+          inRange(person.signedUpAt, stableRange),
+      ),
+    [data.people, filters.who, stableRange],
+  );
+  const requests = useMemo(
+    () => requestsIn(data.requests, { who: filters.who }, stableRange),
+    [data.requests, filters.who, stableRange],
+  );
   const who = filters.who === "newcomers" ? "Newcomers" : "Everyone";
 
-  const shownPeopleSeries = people.some((person) => person.outcome === "check_data")
-    ? [...peopleSeries, checkDataSeries]
-    : peopleSeries;
-  const peopleRows = countByPeriod(
-    people,
-    (person) => person.signedUpAt,
-    (person) => person.outcome,
-    shownPeopleSeries.map((item) => item.key),
-    range,
-    filters.by,
-    now,
+  const shownPeopleSeries = useMemo(
+    () =>
+      people.some((person) => person.outcome === "check_data")
+        ? [...peopleSeries, checkDataSeries]
+        : peopleSeries,
+    [people],
   );
-  const requestRows = countByPeriod(
-    requests,
-    (request) => request.requestedAt,
-    (request) =>
-      requestKeys.includes(request.status as RequestSeries)
-        ? (request.status as RequestSeries)
-        : null,
-    requestKeys,
-    range,
-    filters.by,
-    now,
+  const peopleRows = useMemo(
+    () =>
+      countByPeriod(
+        people,
+        (person) => person.signedUpAt,
+        (person) => person.outcome,
+        shownPeopleSeries.map((item) => item.key),
+        stableRange,
+        filters.by,
+        new Date(nowMs),
+      ),
+    [people, shownPeopleSeries, stableRange, filters.by, nowMs],
+  );
+  const requestRows = useMemo(
+    () =>
+      countByPeriod(
+        requests,
+        (request) => request.requestedAt,
+        (request) =>
+          requestKeys.includes(request.status as RequestSeries)
+            ? (request.status as RequestSeries)
+            : null,
+        requestKeys,
+        stableRange,
+        filters.by,
+        new Date(nowMs),
+      ),
+    [requests, stableRange, filters.by, nowMs],
   );
 
   return (
