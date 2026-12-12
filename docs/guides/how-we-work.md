@@ -116,8 +116,8 @@ Four checks must pass before you can merge into `dev`:
 | Check | Fails when |
 | --- | --- |
 | `test (20.x)` | Lint, typecheck, tests or a build fail. Run `pre-pr-verify` locally |
-| `supabase-gate` | A migration breaks backward compatibility, the database won't reset, or RLS is missing |
-| `codeowner-gate` | The PR touches risky paths and Jacob or Tom hasn't approved |
+| `supabase-gate` | A migration breaks backward compatibility, the database won't reset, RLS is missing, a security migration has no pgTAP test, or a pgTAP or Edge Function test fails |
+| `codeowner-gate` | The PR touches risky paths and Jacob or Tom hasn't approved. It shows red until they approve, then the same check re-runs and turns green on its own |
 | `issue-link` | No `Closes #n` and no issue number in the branch. Tiny docs fixes can use the `no-issue` label |
 
 ::: details Everything else that happens on a PR
