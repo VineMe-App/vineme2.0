@@ -16,6 +16,7 @@ export {
   useUserGroups,
   useGroupMembers,
   useGroupMembership,
+  useFriendsInGroups,
   useAllApprovedGroups,
   useSearchGroups,
   useJoinGroup,
