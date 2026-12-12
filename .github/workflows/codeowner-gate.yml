@@ -3,14 +3,18 @@ name: Code Owner Gate
 # The `codeowner-gate` job below IS the required status check in the dev and
 # main rulesets, so its job id must stay `codeowner-gate`. It fails until a
 # High-risk PR not authored by a Code Owner has a Code Owner approval on the
-# latest commit, and re-runs when a review is submitted or dismissed.
+# latest commit.
+#
+# It runs on pull_request events only, so each head commit has exactly one
+# `codeowner-gate` check. When a review is submitted or dismissed,
+# codeowner-gate-review.yml re-runs this run, which re-reads the reviews and
+# turns the same check green (or red again). A second run with its own check
+# would leave the earlier failure in place and keep the PR blocked (#496).
 
 on:
   pull_request:
     branches: [dev, main]
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
-  pull_request_review:
-    types: [submitted, dismissed]
 
 # Don't cancel in-flight runs: a cancelled run is reported as a cancelled
 # `codeowner-gate` check, which can leave the PR blocked.
