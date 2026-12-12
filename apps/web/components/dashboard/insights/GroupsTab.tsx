@@ -6,7 +6,7 @@ import {
   ChartBarBigIcon,
   XIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardPanel } from "@/components/ui/card";
 import {
@@ -23,14 +23,11 @@ import {
   type InsightsFilters,
 } from "@/lib/dashboard/insights-filters";
 import {
-  fromStageDates,
+  aggregateGroupRows,
   inTimeMeasureKeys,
-  matchesAudience,
   plural,
-  requestsIn,
   SMALL_GROUP_REQUESTS,
-  summariseInTime,
-  type InTimeSummary,
+  type GroupSummaryRow,
 } from "@/lib/dashboard/insights-measures";
 import type { InTimeMeasure, InsightsData } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
@@ -45,16 +42,7 @@ import { HowCounted, rateWithCount } from "./TeamTab";
 type CountColumn = "requests" | "members" | "needsAttention";
 type Column = "name" | CountColumn | InTimeMeasure;
 
-interface GroupRow {
-  id: string;
-  name: string;
-  requests: number;
-  members: number;
-  needsAttention: number;
-  measures: Record<InTimeMeasure, InTimeSummary>;
-  /** Too few requests in the period to compare fairly. */
-  small: boolean;
-}
+type GroupRow = GroupSummaryRow;
 
 const countColumns: { key: CountColumn; label: string }[] = [
   { key: "requests", label: "Requests" },
@@ -78,7 +66,7 @@ function isMeasure(column: Column): column is InTimeMeasure {
  * Rank within a column, 1 for the highest. Measures only rank groups with
  * enough requests to compare, so small numbers don't top the table.
  */
-function ranks(rows: GroupRow[], column: Column) {
+export function ranks(rows: GroupRow[], column: Column) {
   const eligible = rows.filter(
     (row) => valueOf(row, column) !== null && (!isMeasure(column) || !row.small),
   );
@@ -163,13 +151,17 @@ function SortHeading({
 }
 
 function MeasureChart({ rows, measure }: { rows: GroupRow[]; measure: InTimeMeasure }) {
-  const shown = rows
-    .filter((row) => row.measures[measure].rate !== null)
-    .sort(
-      (a, b) =>
-        Number(b.measures[measure].rate) - Number(a.measures[measure].rate) ||
-        b.measures[measure].judged - a.measures[measure].judged,
-    );
+  const shown = useMemo(
+    () =>
+      rows
+        .filter((row) => row.measures[measure].rate !== null)
+        .sort(
+          (a, b) =>
+            Number(b.measures[measure].rate) - Number(a.measures[measure].rate) ||
+            b.measures[measure].judged - a.measures[measure].judged,
+        ),
+    [rows, measure],
+  );
 
   return (
     <ChartCard
@@ -226,52 +218,63 @@ export function GroupsTab({
   });
   const [chart, setChart] = useState<InTimeMeasure | null>(null);
 
-  const inRange = requestsIn(data.requests, filters, range);
-  const counted = requestsIn(data.requests, filters, fromStageDates(range));
-  const audience = data.requests.filter((request) =>
-    matchesAudience(request.isNewcomer, filters),
+  const rangeStartMs = range.start ? range.start.getTime() : null;
+  const rangeEndMs = range.end.getTime();
+
+  const allRows = useMemo(
+    () =>
+      aggregateGroupRows(
+        data.groups,
+        data.requests,
+        { who: filters.who },
+        {
+          start: rangeStartMs === null ? null : new Date(rangeStartMs),
+          end: new Date(rangeEndMs),
+        },
+      ),
+    [data.groups, data.requests, filters.who, rangeStartMs, rangeEndMs],
   );
 
-  const allRows: GroupRow[] = data.groups.map((group) => {
-    const requests = inRange.filter((request) => request.groupId === group.id).length;
-    const measured = counted.filter((request) => request.groupId === group.id);
-    const mine = audience.filter((request) => request.groupId === group.id);
-    return {
-      id: group.id,
-      name: group.name,
-      requests,
-      members: mine.filter((request) => request.status === "active").length,
-      needsAttention: mine.filter((request) => request.followUp === "needs_attention").length,
-      measures: Object.fromEntries(
-        inTimeMeasureKeys.map((key) => [key, summariseInTime(measured, key)]),
-      ) as Record<InTimeMeasure, InTimeSummary>,
-      small: requests < SMALL_GROUP_REQUESTS,
-    };
-  });
-  const selected = filters.group
-    ? data.groups.find((group) => group.id === filters.group)
-    : undefined;
-  const rows = selected ? allRows.filter((row) => row.id === selected.id) : allRows;
+  const columnRanks = useMemo(
+    () =>
+      Object.fromEntries(
+        ([...countColumns.map((column) => column.key), ...inTimeMeasureKeys] as Column[]).map(
+          (column) => [column, ranks(allRows, column)],
+        ),
+      ) as Record<Exclude<Column, "name">, ReturnType<typeof ranks>>,
+    [allRows],
+  );
 
-  const columnRanks = Object.fromEntries(
-    ([...countColumns.map((column) => column.key), ...inTimeMeasureKeys] as Column[]).map(
-      (column) => [column, ranks(allRows, column)],
-    ),
-  ) as Record<Exclude<Column, "name">, ReturnType<typeof ranks>>;
+  const selected = useMemo(
+    () =>
+      filters.group
+        ? data.groups.find((group) => group.id === filters.group)
+        : undefined,
+    [data.groups, filters.group],
+  );
 
-  const sorted = [...rows].sort((a, b) => {
-    const left = valueOf(a, sort.column);
-    const right = valueOf(b, sort.column);
-    if (left === right) return a.name.localeCompare(b.name);
-    // Groups with nothing to count go last whichever way it's sorted.
-    if (left === null) return 1;
-    if (right === null) return -1;
-    const order =
-      typeof left === "string"
-        ? left.localeCompare(String(right))
-        : left - Number(right);
-    return sort.descending ? -order : order;
-  });
+  const rows = useMemo(
+    () => (selected ? allRows.filter((row) => row.id === selected.id) : allRows),
+    [allRows, selected],
+  );
+
+  const sorted = useMemo(
+    () =>
+      [...rows].sort((a, b) => {
+        const left = valueOf(a, sort.column);
+        const right = valueOf(b, sort.column);
+        if (left === right) return a.name.localeCompare(b.name);
+        // Groups with nothing to count go last whichever way it's sorted.
+        if (left === null) return 1;
+        if (right === null) return -1;
+        const order =
+          typeof left === "string"
+            ? left.localeCompare(String(right))
+            : left - Number(right);
+        return sort.descending ? -order : order;
+      }),
+    [rows, sort],
+  );
 
   const onSort = (column: Column) =>
     setSort((current) =>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ActivityTab } from "@/components/dashboard/insights/ActivityTab";
 import { GroupsTab } from "@/components/dashboard/insights/GroupsTab";
 import { ResultsTab } from "@/components/dashboard/insights/ResultsTab";
@@ -158,7 +158,14 @@ export function InsightsBoard({
   onChange: (changes: Partial<InsightsFilters>) => void;
 }) {
   const [now] = useState(() => new Date());
-  const range = resolveRange(filters, now);
+  const range = useMemo(
+    () =>
+      resolveRange(
+        { range: filters.range, from: filters.from, to: filters.to },
+        now,
+      ),
+    [filters.range, filters.from, filters.to, now],
+  );
 
   return (
     <>

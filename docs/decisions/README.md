@@ -50,6 +50,7 @@ Don't write one for bug fixes, refactors that keep behaviour, or copy and UI twe
 | [0022](./0022-group-types.md) | Support different types of group | **Proposed** (not scoped) | 2026-12-03 |
 | [0023](./0023-ota-updates-and-eas-workflows.md) | Ship mobile JavaScript over the air and automate releases with EAS Workflows | **Proposed** | 2026-12-07 |
 | [0024](./0024-design-md-from-stitch.md) | Keep one DESIGN.md in the repo as the design source of truth | **Proposed** | 2026-12-09 |
+| [0025](./0025-run-every-test-in-ci.md) | Run every test in CI, with one runner per part of the repo | **Proposed** | 2026-12-12 |
 | [0006](./0006-join-requests-share-contact-details-by-notice.md) | Join requests share contact details by notice, not opt-in consent | **Proposed** (confirm) | 2026-11-21 |
 | [0007](./0007-keep-own-database.md) | Keep VineMe's own database rather than relying on ChurchSuite's | **Proposed** (add reasoning) | 2026-11-21 |
 | [0008](./0008-churchsuite-contacts-only.md) | ChurchSuite sync is contacts only; group membership lives in VineMe | **Proposed** | 2026-11-21 |

@@ -45,7 +45,7 @@ jobs:
         run: node scripts/typecheck-mobile-gate.mjs
 
       - name: Run CI script unit tests
-        run: node --test scripts/classify-pr-risk.test.mjs scripts/check-migration-compat.test.mjs scripts/project-triage.test.mjs scripts/codeowner-gate.test.mjs scripts/check-pr-issue-link.test.mjs scripts/check-issue-labels.test.mjs
+        run: node --test scripts/classify-pr-risk.test.mjs scripts/check-migration-compat.test.mjs scripts/check-migration-tests.test.mjs scripts/project-triage.test.mjs scripts/codeowner-gate.test.mjs scripts/check-pr-issue-link.test.mjs scripts/check-issue-labels.test.mjs
 
       - name: Build VitePress docs (when docs changed)
         run: |
@@ -79,6 +79,9 @@ jobs:
 
       - name: Run mobile e2e tests
         run: npm run test:e2e
+
+      - name: Run web tests
+        run: npm run test:web
 
       - name: Build Next.js web app
         run: npm run build:web

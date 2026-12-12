@@ -19,5 +19,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
   npm run lint:web
   npx --workspace=@vineme/web next typegen
   npm run typecheck
+  npm run test:web
   npm run build:web
   ```
+- **Tests:** Write web tests with Vitest (`import { describe, it, expect } from "vitest"`) in a `__tests__/` folder next to the code, named `*.test.ts` or `*.test.tsx`. Don't use `node:test` or a custom loader here; `npm run test:web` only runs Vitest tests.
