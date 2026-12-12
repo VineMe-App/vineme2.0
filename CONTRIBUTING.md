@@ -238,7 +238,7 @@ The `pre-pr-verify` skill runs the right set for you, plus a security review whe
 ### Branch Protection Rules
 - **`dev`**: Requires PR before merging, passing `test (20.x)`, `supabase-gate`, `codeowner-gate` and `issue-link` checks, conversation resolution, 0 baseline approvals (so Standard PRs and Code-Owner-authored High-risk PRs can merge manually once CI passes while requiring `@hugheshallettj` or `@tomoakley` approval on High-risk PRs by others), GitHub Auto-Merge disabled, and blocks force-pushes/deletion. Only the 2 organization owners hold break-glass `admin` bypass rights; all other collaborators hold `write`.
 - **`main`**: Same protections as `dev` plus **1 required approving review** (dismissing stale reviews on new pushes, auto-merge disabled).
-- **Branch naming (`Enforce branch naming convention`)**: Rejects remote branch creation outside `dev`, `main`, `feat/*`, `fix/*`, `chore/*`, `docs/*`, `refactor/*`, `release/*`, `revert-*`, and `dependabot/*`.
+- **Branch naming (`Enforce branch naming convention`)**: Rejects remote branch creation outside `dev`, `main`, `feat/*`, `fix/*`, `chore/*`, `docs/*`, `refactor/*`, `release/*`, `revert-*`, `dependabot/*`, and `stitch/*` (the Stitch Loop agent, which picks its own branch name).
 
 To apply or re-sync these rules, security settings, and organization/collaborator permissions via the GitHub CLI:
 

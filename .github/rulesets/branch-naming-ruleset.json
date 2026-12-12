@@ -16,7 +16,8 @@
         "refs/heads/refactor/*",
         "refs/heads/release/*",
         "refs/heads/revert-*",
-        "refs/heads/dependabot/*"
+        "refs/heads/dependabot/*",
+        "refs/heads/stitch/*"
       ]
     }
   },
