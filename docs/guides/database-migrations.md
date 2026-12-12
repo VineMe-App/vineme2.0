@@ -17,7 +17,8 @@ flowchart LR
 3. Rebuild your local database from scratch with the seed: `npm run db:reset`.
 4. If tables or views changed, regenerate types: `npm run db:types`.
 5. Check it won't break app versions people already have: `node scripts/check-migration-compat.mjs supabase/migrations/<file>.sql`.
-6. Open the PR. `supabase-gate` runs the same checks in CI.
+6. If it touches policies, RLS, grants, `SECURITY DEFINER` functions or views, add a pgTAP test in `supabase/tests/` and run `supabase test db` ([Testing](./testing/README.md#where-tests-go-and-what-ci-runs)).
+7. Open the PR. `supabase-gate` runs the same checks in CI.
 
 ::: danger Never apply it yourself
 Don't run the migration on the dev or production database, by CLI, dashboard or an agent's Supabase connector. The `Supabase Deploy` workflow applies it on merge ([Deployment §5](./deployment.md#_5-deploying-database-migrations-edge-functions-supabase)).
@@ -34,6 +35,7 @@ k through the checklist below before you open the PR.
 - [ ] New tables: `ENABLE ROW LEVEL SECURITY` and policies scoped to the caller's church ([ADR-0004](../decisions/0004-rls-and-security-invoker-views.md)).
 - [ ] New views: `WITH (security_invoker = true)`.
 - [ ] `SECURITY DEFINER` functions check `auth.uid()` and set `search_path`.
+- [ ] Security changes (policies, RLS, grants, `SECURITY DEFINER`, views) have a pgTAP test in `supabase/tests/`, or a `-- no-db-test: <reason>` line. CI fails without one.
 - [ ] Cron schedules are read from Vault, like the existing `reschedule_*` functions. Don't hard-code project URLs or keys.
 - [ ] Idempotent where you can (`IF NOT EXISTS`, `CREATE OR REPLACE`).
 - [ ] Backward-compatible with live mobile builds (**Expand → Migrate → Contract**): `node scripts/check-migration-compat.mjs <migration_file>` passes (or intentional Contract-phase cleanups include `-- allow-breaking-migration: <reason>` with at least 10 characters).

@@ -18,6 +18,7 @@ flowchart LR
 4. Put shared helpers in `supabase/functions/_shared/`.
 5. Derive `church_id` from the caller's profile. Never trust it from the request body.
 6. Update the Edge Functions table in `architecture/backend.md` (and `integrations.md` if it calls an external service).
+7. Put tests next to the code as `*.test.ts` and run them with `deno test --allow-read --allow-env` from the function's folder. `supabase-check` runs them in CI.
 
 ## Running locally
 

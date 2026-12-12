@@ -170,7 +170,7 @@ PRs targeting `dev` and `main` are automatically classified by [`.github/workflo
 
 - **Escalation & manual merge:** Any single file matching `.github/CODEOWNERS` escalates the entire PR to `risk:high`. GitHub Auto-Merge is disabled across the repository.
 - **Releases (`dev` → `main`):** Auto-merge is never enabled on `main`. Release PRs require **1 approving review**, passing `test (20.x)`, `supabase-gate`, and `codeowner-gate` (`issue-link` only runs on PRs to `dev`), and must use **Create a merge commit**.
-- **Automated PR checks & project sync:** Every PR runs `test (20.x)` (lint, typecheck, mobile baseline gate, unit/integration/e2e tests, web build), `supabase-gate` (backward-compatibility linter + local DB security check), `codeowner-gate` (enforcing Code Owner approval on High-risk PRs not authored by `@hugheshallettj` or `@tomoakley`) and, on PRs to `dev`, `issue-link`, alongside Vercel Preview, the Expo PR preview (QR code comment), Supabase Preview branching, automated Codex review, and automatic `VineMe 3.0` board triage ([`.github/workflows/project-triage.yml`](./.github/workflows/project-triage.yml)).
+- **Automated PR checks & project sync:** Every PR runs `test (20.x)` (lint, typecheck, mobile baseline gate, mobile unit/integration/e2e tests, web tests, web build), `supabase-gate` (backward-compatibility linter, pgTAP-required check for security migrations, Edge Function tests, local DB security check and pgTAP tests), `codeowner-gate` (enforcing Code Owner approval on High-risk PRs not authored by `@hugheshallettj` or `@tomoakley`) and, on PRs to `dev`, `issue-link`, alongside Vercel Preview, the Expo PR preview (QR code comment), Supabase Preview branching, automated Codex review, and automatic `VineMe 3.0` board triage ([`.github/workflows/project-triage.yml`](./.github/workflows/project-triage.yml)).
 - **More workflow & release guides:** Issue forms, `VineMe 3.0` board triage, Slack/Sentry channels, and AI agents live in [docs/guides/team-workflow.md](./docs/guides/team-workflow.md); environment and release steps live in [docs/guides/deployment.md](./docs/guides/deployment.md).
 
 ---
@@ -222,9 +222,13 @@ npm run lint              # ESLint across mobile and web
 npm run typecheck         # TypeScript check on packages/shared and apps/web
 npm run typecheck:mobile  # TypeScript check on apps/mobile (when mobile or shared changed)
 npm run test:unit         # Mobile unit tests
+npm run test:web          # Web unit tests (when web changed)
 npm run build:web         # Production Next.js build (when web or shared changed)
 npm run db:reset          # Migrations + seed from scratch (when supabase/ changed)
+supabase test db          # pgTAP tests in supabase/tests/ (when supabase/ changed)
 ```
+
+Where each kind of test goes, and which CI job runs it: [docs/guides/testing/README.md](./docs/guides/testing/README.md#where-tests-go-and-what-ci-runs).
 
 The `pre-pr-verify` skill runs the right set for you, plus a security review when the change touches the database, auth, keys, dependencies or CI. Also confirm the docs your change affects are updated (see [Documentation](#documentation)).
 
