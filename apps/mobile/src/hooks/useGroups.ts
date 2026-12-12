@@ -18,6 +18,13 @@ export const groupKeys = {
   leaders: (groupId: string) => [...groupKeys.all, 'leaders', groupId] as const,
   friendsInGroup: (groupId: string, userId: string) =>
     [...groupKeys.all, 'friendsInGroup', groupId, userId] as const,
+  friendsInGroups: (groupIds: string[], friendIds: string[]) =>
+    [
+      ...groupKeys.all,
+      'friendsInGroups',
+      [...groupIds].sort().join(','),
+      [...friendIds].sort().join(','),
+    ] as const,
   membership: (groupId: string, userId: string) =>
     [...groupKeys.all, 'membership', groupId, userId] as const,
   search: (query: string, churchId?: string) =>
@@ -196,6 +203,42 @@ export const useFriendsInGroup = (
 };
 
 /**
+ * Hook to get active friends across multiple groups in a single batched query
+ */
+export const useFriendsInGroups = (
+  groupIds: string[],
+  friendIds: string[],
+  currentUserId?: string
+) => {
+  const uniqueGroupIds = Array.from(new Set(groupIds.filter(Boolean)));
+  const uniqueFriendIds = Array.from(
+    new Set(
+      friendIds.filter(
+        (id): id is string => Boolean(id) && id !== currentUserId
+      )
+    )
+  );
+
+  return useQuery({
+    queryKey: groupKeys.friendsInGroups(uniqueGroupIds, uniqueFriendIds),
+    queryFn: async () => {
+      if (uniqueGroupIds.length === 0 || uniqueFriendIds.length === 0) {
+        return {};
+      }
+      const { data, error } = await groupService.getFriendsInGroups(
+        uniqueGroupIds,
+        uniqueFriendIds,
+        currentUserId
+      );
+      if (error) throw error;
+      return data || {};
+    },
+    enabled: uniqueGroupIds.length > 0 && uniqueFriendIds.length > 0,
+    staleTime: 2 * 60 * 1000,
+  });
+};
+
+/**
  * Hook to check group membership
  */
 export const useGroupMembership = (
@@ -333,6 +376,13 @@ export const useJoinGroup = () => {
       queryClient.invalidateQueries({ queryKey: groupKeys.byId(groupId) });
       queryClient.invalidateQueries({ queryKey: groupKeys.userGroups(userId) });
       queryClient.invalidateQueries({ queryKey: groupKeys.members(groupId) });
+      queryClient.invalidateQueries({
+        queryKey: [...groupKeys.all, 'byChurch'],
+      });
+      queryClient.invalidateQueries({
+        queryKey: [...groupKeys.all, 'friends'],
+      });
+      queryClient.invalidateQueries({ queryKey: groupKeys.allApproved });
     },
     onError: (error, { groupId, userId }, context) => {
       // Revert optimistic updates
@@ -418,6 +468,13 @@ export const useLeaveGroup = () => {
       queryClient.invalidateQueries({ queryKey: groupKeys.byId(groupId) });
       queryClient.invalidateQueries({ queryKey: groupKeys.userGroups(userId) });
       queryClient.invalidateQueries({ queryKey: groupKeys.members(groupId) });
+      queryClient.invalidateQueries({
+        queryKey: [...groupKeys.all, 'byChurch'],
+      });
+      queryClient.invalidateQueries({
+        queryKey: [...groupKeys.all, 'friends'],
+      });
+      queryClient.invalidateQueries({ queryKey: groupKeys.allApproved });
     },
     onError: (error, { groupId, userId }, context) => {
       // Revert optimistic updates
