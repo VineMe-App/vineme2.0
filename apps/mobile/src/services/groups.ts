@@ -7,6 +7,7 @@ import type {
   GroupWithDetails,
   GroupMembership,
   GroupMembershipWithUser,
+  User,
 } from '../types/database';
 
 const withDisplayName = <
@@ -730,6 +731,91 @@ export class GroupService {
           error instanceof Error
             ? error
             : new Error('Failed to get friends in group'),
+      };
+    }
+  }
+
+  /**
+   * Get active friend memberships across multiple groups in a single batched query
+   */
+  async getFriendsInGroups(
+    groupIds: string[],
+    friendIds: string[],
+    currentUserId?: string
+  ): Promise<GroupServiceResponse<Record<string, User[]>>> {
+    try {
+      const uniqueGroupIds = Array.from(new Set(groupIds.filter(Boolean)));
+      const uniqueFriendIds = Array.from(
+        new Set(
+          friendIds.filter(
+            (id): id is string => Boolean(id) && id !== currentUserId
+          )
+        )
+      );
+
+      if (uniqueGroupIds.length === 0 || uniqueFriendIds.length === 0) {
+        return { data: {}, error: null };
+      }
+
+      const { data, error } = await supabase
+        .from('group_memberships')
+        .select(
+          `
+          group_id,
+          user_id,
+          joined_at,
+          user:users(id, first_name, last_name, avatar_url)
+        `
+        )
+        .in('group_id', uniqueGroupIds)
+        .in('user_id', uniqueFriendIds)
+        .eq('status', 'active')
+        .order('joined_at');
+
+      if (error) {
+        return { data: null, error: new Error(error.message) };
+      }
+
+      const friendsByGroupId: Record<string, User[]> = {};
+      const seenByGroupId = new Map<string, Set<string>>();
+
+      for (const row of data || []) {
+        const groupId = (row as any)?.group_id as string | undefined;
+        const normalizedUser = withDisplayName((row as any)?.user) as
+          | User
+          | null
+          | undefined;
+
+        if (
+          !groupId ||
+          !normalizedUser?.id ||
+          normalizedUser.id === currentUserId
+        ) {
+          continue;
+        }
+
+        let seen = seenByGroupId.get(groupId);
+        if (!seen) {
+          seen = new Set<string>();
+          seenByGroupId.set(groupId, seen);
+        }
+        if (seen.has(normalizedUser.id)) continue;
+        seen.add(normalizedUser.id);
+
+        if (!friendsByGroupId[groupId]) {
+          friendsByGroupId[groupId] = [];
+        }
+        friendsByGroupId[groupId].push(normalizedUser);
+      }
+
+      return { data: friendsByGroupId, error: null };
+    } catch (error) {
+      return {
+        data: null,
+        error:
+          error instanceof Error
+            ? error
+            : new Error('Failed to get friends in groups'),
       };
     }
   }
