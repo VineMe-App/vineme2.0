@@ -18,8 +18,9 @@ import { useUserJoinRequests } from '../../hooks/useJoinRequests';
 import { useFriends } from '../../hooks/useFriendships';
 // import { EventCard } from '../../components/events/EventCard'; // Events disabled
 import { GroupCard } from '../../components/groups/GroupCard';
-import { useGroupMembers } from '../../hooks/useGroups';
-import type { GroupWithDetails } from '../../types/database';
+import { useFriendsInGroups } from '../../hooks/useGroups';
+import type { GroupWithDetails, User } from '../../types/database';
+import { deriveGroupCardData } from '../../utils/groupCardData';
 import { AuthLoadingAnimation } from '../../components/auth/AuthLoadingAnimation';
 import { Ionicons } from '@expo/vector-icons';
 import { ChurchAdminOnly } from '@/components/ui/RoleBasedRender';
@@ -52,11 +53,13 @@ const buildJoinRequestMessage = (
 
 // Consistent minimum height for all group cards on "my groups" page
 const MY_GROUPS_CARD_MIN_HEIGHT = 250;
+const EMPTY_FRIEND_USERS: User[] = [];
 
 // Component to handle friends data for each group card
 const GroupCardWithFriends: React.FC<{
   group: GroupWithDetails;
   membershipStatus: 'member' | 'leader' | 'admin' | null;
+  friendUsers?: User[];
   currentUserId?: string;
   onPress?: () => void;
   style?: any;
@@ -67,6 +70,7 @@ const GroupCardWithFriends: React.FC<{
 }> = ({
   group,
   membershipStatus,
+  friendUsers = EMPTY_FRIEND_USERS,
   currentUserId,
   onPress,
   style,
@@ -75,25 +79,6 @@ const GroupCardWithFriends: React.FC<{
   pendingTooltip,
   showLocation,
 }) => {
-  const { userProfile } = useAuthStore();
-  const { data: members } = useGroupMembers(group.id);
-  const friendsQuery = useFriends(userProfile?.id);
-
-  const friendUsers = React.useMemo(() => {
-    if (!userProfile?.id || !friendsQuery.data) return [];
-
-    const friendIds = new Set(
-      (friendsQuery.data || [])
-        .map((f) => f.friend?.id)
-        .filter((id): id is string => !!id)
-    );
-
-    return (members || [])
-      .filter((m) => m.user?.id && friendIds.has(m.user.id))
-      .map((m) => m.user)
-      .filter((user): user is NonNullable<typeof user> => !!user);
-  }, [friendsQuery.data, members, userProfile?.id]);
-
   const friendsInGroup = React.useMemo(
     () => friendUsers.slice(0, 3),
     [friendUsers]
@@ -107,12 +92,12 @@ const GroupCardWithFriends: React.FC<{
     if (variant === 'my-groups') {
       return undefined; // Don't show leader profile pictures on homepage
     }
-    return (members || [])
-      .filter((m) => m.role === 'leader' && m.user)
-      .map((m) => m.user)
-      .filter((user): user is NonNullable<typeof user> => !!user)
-      .slice(0, 3);
-  }, [members, variant]);
+    return deriveGroupCardData({
+      memberships: group.memberships,
+      currentUserId,
+      maxLeaders: 3,
+    }).leaders;
+  }, [group.memberships, currentUserId, variant]);
 
   return (
     <GroupCard
@@ -164,13 +149,50 @@ export default function HomeScreen() {
     refetch: refetchJoinRequests,
   } = useUserJoinRequests(userId);
 
-  const activeMemberships = userGroupMemberships || [];
-  const pendingJoinRequestsList = userJoinRequests || [];
+  const activeMemberships = React.useMemo(
+    () => userGroupMemberships || [],
+    [userGroupMemberships]
+  );
+  const pendingJoinRequestsList = React.useMemo(
+    () => userJoinRequests || [],
+    [userJoinRequests]
+  );
   const showGroupCards =
     activeMemberships.length > 0 || pendingJoinRequestsList.length > 0;
 
-  const { isLoading: friendsLoading, refetch: refetchFriends } =
-    useFriends(userId);
+  const {
+    data: friends,
+    isLoading: friendsLoading,
+    refetch: refetchFriends,
+  } = useFriends(userId);
+
+  const friendIds = React.useMemo(
+    () =>
+      Array.from(
+        new Set(
+          (friends || [])
+            .map((friendship) => friendship.friend?.id)
+            .filter((id): id is string => Boolean(id && id !== userId))
+        )
+      ),
+    [friends, userId]
+  );
+
+  const homeGroupIds = React.useMemo(() => {
+    const ids = new Set<string>();
+    activeMemberships.forEach((membership) => {
+      const id = membership.group?.id || membership.group_id;
+      if (id) ids.add(id);
+    });
+    pendingJoinRequestsList.forEach((request) => {
+      const id = request.group?.id || request.group_id;
+      if (id) ids.add(id);
+    });
+    return Array.from(ids);
+  }, [activeMemberships, pendingJoinRequestsList]);
+
+  const { data: friendsByGroupId, refetch: refetchFriendsInGroups } =
+    useFriendsInGroups(homeGroupIds, friendIds, userId);
 
   const isLoading = groupsLoading || friendsLoading || joinRequestsLoading;
 
@@ -206,14 +228,26 @@ export default function HomeScreen() {
 
   // Handle refresh
   const handleRefresh = React.useCallback(async () => {
-    await Promise.all([
+    const tasks: Promise<unknown>[] = [
       // refetchEvents(), // Events disabled
       loadUserProfile(),
       refetchGroups(),
       refetchFriends(),
       refetchJoinRequests(),
-    ]);
-  }, [loadUserProfile, refetchGroups, refetchFriends, refetchJoinRequests]);
+    ];
+    if (homeGroupIds.length > 0 && friendIds.length > 0) {
+      tasks.push(refetchFriendsInGroups());
+    }
+    await Promise.all(tasks);
+  }, [
+    loadUserProfile,
+    refetchGroups,
+    refetchFriends,
+    refetchJoinRequests,
+    refetchFriendsInGroups,
+    homeGroupIds.length,
+    friendIds.length,
+  ]);
 
   if (isLoading && !userGroupMemberships) {
     return (
@@ -381,6 +415,11 @@ export default function HomeScreen() {
                       <GroupCardWithFriends
                         group={membership.group}
                         membershipStatus={membership.role}
+                        friendUsers={
+                          friendsByGroupId?.[
+                            membership.group?.id || membership.group_id
+                          ] || EMPTY_FRIEND_USERS
+                        }
                         currentUserId={userProfile?.id}
                         onPress={() =>
                           router.push(`/group/${membership.group.id}`)
@@ -413,6 +452,11 @@ export default function HomeScreen() {
                           <GroupCardWithFriends
                             group={request.group as any}
                             membershipStatus={null}
+                            friendUsers={
+                              friendsByGroupId?.[
+                                request.group?.id || request.group_id
+                              ] || EMPTY_FRIEND_USERS
+                            }
                             currentUserId={userProfile?.id}
                             onPress={undefined}
                             style={{
