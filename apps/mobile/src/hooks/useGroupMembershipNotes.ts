@@ -20,7 +20,8 @@ export const noteKeys = {
  */
 export function useMembershipNotes(
   membershipId: string | undefined,
-  leaderId: string | undefined
+  leaderId: string | undefined,
+  enabled: boolean = true
 ) {
   return useQuery({
     queryKey: noteKeys.membership(membershipId || ''),
@@ -36,7 +37,7 @@ export function useMembershipNotes(
       if (error) throw error;
       return data || [];
     },
-    enabled: !!membershipId && !!leaderId,
+    enabled: enabled && !!membershipId && !!leaderId,
     staleTime: 30 * 1000, // 30 seconds
   });
 }
@@ -46,7 +47,8 @@ export function useMembershipNotes(
  */
 export function useGroupNotes(
   groupId: string | undefined,
-  leaderId: string | undefined
+  leaderId: string | undefined,
+  enabled: boolean = true
 ) {
   return useQuery({
     queryKey: noteKeys.group(groupId || ''),
@@ -61,7 +63,7 @@ export function useGroupNotes(
       if (error) throw error;
       return data || [];
     },
-    enabled: !!groupId && !!leaderId,
+    enabled: enabled && !!groupId && !!leaderId,
     staleTime: 30 * 1000, // 30 seconds
   });
 }
