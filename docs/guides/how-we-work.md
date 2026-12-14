@@ -125,7 +125,7 @@ Four checks must pass before you can merge into `dev`:
 - **Vercel preview:** the website and Clergy Dashboard, on the dev database.
 - **Expo PR preview:** a QR code comment when `apps/mobile/` or `packages/shared/` changed.
 - **Supabase preview branch:** a throwaway database, only when `supabase/` changed.
-- **Codex review:** on open, and when someone comments `@codex review`.
+- **Codex review:** on open, and when someone comments `@codex review`. It follows the "Review guidelines" in [`AGENTS.md`](../../AGENTS.md#review-guidelines), which tell it to focus on church data isolation, auth checks, secrets and personal data rather than what CI already checks. Resolve or answer each comment: unresolved threads block the merge.
 - **CodeQL:** security scanning.
 - **Board:** the issue moves to **In Progress**, then **Code complete** once checks pass.
 :::
