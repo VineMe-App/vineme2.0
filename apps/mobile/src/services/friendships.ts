@@ -477,6 +477,69 @@ export class FriendshipService {
   }
 
   /**
+   * Get friendship statuses between a user and multiple target users in one query
+   */
+  async getFriendshipStatuses(
+    userId: string,
+    friendIds: string[]
+  ): Promise<
+    FriendshipServiceResponse<Record<string, FriendshipStatusDetails>>
+  > {
+    try {
+      const uniqueFriendIds = Array.from(
+        new Set(
+          friendIds.filter((id): id is string => Boolean(id) && id !== userId)
+        )
+      );
+
+      if (!userId || uniqueFriendIds.length === 0) {
+        return { data: {}, error: null };
+      }
+
+      const idList = uniqueFriendIds.join(',');
+      const { data, error } = await supabase
+        .from('friendships')
+        .select('id, user_id, friend_id, status')
+        .or(
+          `and(user_id.eq.${userId},friend_id.in.(${idList})),and(friend_id.eq.${userId},user_id.in.(${idList}))`
+        );
+
+      if (error) {
+        return { data: null, error: new Error(error.message) };
+      }
+
+      const statusMap: Record<string, FriendshipStatusDetails> = {};
+      for (const row of data || []) {
+        const isOutgoing = row.user_id === userId;
+        const otherUserId = isOutgoing ? row.friend_id : row.user_id;
+        if (!otherUserId) continue;
+
+        const direction: FriendshipDirection = isOutgoing
+          ? 'outgoing'
+          : 'incoming';
+
+        statusMap[otherUserId] = {
+          status: row.status as FriendshipStatus,
+          direction,
+          friendshipId: row.id,
+          userId: row.user_id,
+          friendId: row.friend_id,
+        };
+      }
+
+      return { data: statusMap, error: null };
+    } catch (error) {
+      return {
+        data: null,
+        error:
+          error instanceof Error
+            ? error
+            : new Error('Failed to get friendship statuses'),
+      };
+    }
+  }
+
+  /**
    * Get all friendships with filtering by status
    */
   async getFriendshipsByStatus(
