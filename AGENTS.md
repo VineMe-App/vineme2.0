@@ -84,6 +84,28 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for full details:
   - `npm run db:reset` and `npm run db:types` (when `supabase/` changed)
   - Security review of the diff with the `security-audit` skill when the branch touches `supabase/`, auth, server actions/route handlers, keys or env vars, mobile storage, dependencies or CI (see `pre-pr-verify`); never put findings in the PR
 
+## Review guidelines
+
+For automated PR reviewers (Codex reads this section). CI already runs lint, typecheck, tests, the migration compatibility linter, the pgTAP-required check and the RLS/`security_invoker` database check, so don't repeat what those catch. Spend the review on what they can't see.
+
+Treat as **P1**:
+
+- Data reaching the wrong church or person: a query, view, RPC or policy that isn't scoped by church, a client reading `auth.users` emails, contact details or safeguarding fields shown to someone [`docs/business-rules.md`](./docs/business-rules.md) or [`docs/security/safeguarding.md`](./docs/security/safeguarding.md) says shouldn't see them.
+- A missing auth or role check in a server action, route handler, Edge Function or `SECURITY DEFINER` function (also: `SECURITY DEFINER` without a fixed `search_path`, or `verify_jwt = false` with no comment in `config.toml` saying how the function authenticates).
+- The service role key, or any secret, reachable from client code or a `NEXT_PUBLIC_*` / `EXPO_PUBLIC_*` variable. If the diff contains what looks like a real key, say only that it must be revoked; don't quote it.
+- Personal data (names, emails, phone numbers, notes) written to logs, analytics or Sentry.
+- App code that breaks live mobile builds: a mobile release reads a column, view or RPC that a migration in the same PR renames or removes.
+- A test skipped, deleted or loosened so that CI passes.
+
+Treat as **P2**:
+
+- Dashboard or app UI showing invented data, placeholder numbers, or numbers calculated in components when a view already provides them.
+- Hard-coded colours, font sizes, spacing or radii in screens instead of theme tokens ([`DESIGN.md`](./DESIGN.md)).
+- A change that makes a doc wrong without updating it, per the "Update triggers" table in [`docs/maintaining-docs.md`](./docs/maintaining-docs.md) (for example a new personal-data column without the data map in `docs/security/data-protection.md`).
+- A new external service that receives personal data without an entry in the supplier table.
+
+Don't flag formatting, naming or style preferences, or anything lint and typecheck would catch.
+
 ## Project Skills
 
 Reusable workflows live in `.agents/skills/` (symlinked at `.claude/skills`):
