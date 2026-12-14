@@ -117,13 +117,13 @@ If a piece of work is not tied to an issue number, omit `<issue>-` (e.g. `chore/
    git checkout -b feat/15-data-1-request-view
    ```
 2. **Sync your branch with `rebase`, not `merge`**:
-   When `dev` moves forward while your branch is open, rebase instead of creating merge commits inside your feature branch:
+   You only need to sync when GitHub says the branch has conflicts, or you want newer `dev` code locally. The merge queue tests every PR against the latest `dev` before it merges, so there's no need to press **Update branch** just to merge. When you do sync, rebase instead of creating merge commits inside your feature branch:
    ```bash
    git fetch origin
    git rebase origin/dev
    ```
 3. **Merge strategy**:
-   - **Feature / fix PRs → `dev`**: Use **Squash and merge** so each PR lands as one clean, atomic commit on `dev`.
+   - **Feature / fix PRs → `dev`**: Click **Merge when ready** to add the PR to the `dev` merge queue. The queue re-runs the required checks on the PR combined with the latest `dev` (and any PRs ahead of it in the queue), then squash-merges it, so each PR lands as one clean, atomic commit on `dev`. If those checks fail, the PR is removed from the queue and nothing merges.
    - **Release PRs (`dev` → `main`)**: Use **Create a merge commit** (never Squash and merge) so `dev` and `main` share commit history and never diverge.
 4. **Delete merged branches**:
    GitHub automatically deletes head branches after a PR merges (`delete_branch_on_merge`). Enable auto-pruning once locally so deleted remote branches disappear from your local refs on every `fetch`/`pull`:
@@ -165,7 +165,7 @@ PRs targeting `dev` and `main` are automatically classified by [`.github/workflo
 
 | Tier | Label | Paths | Merge & Review Rule (`dev`) |
 | :--- | :--- | :--- | :--- |
-| **Standard** | `risk:standard` | All files outside [`.github/CODEOWNERS`](./.github/CODEOWNERS) — standard app/package code (`apps/web/`, `apps/mobile/`, `packages/shared/`), general docs (`docs/**` and other `*.md` not in `CODEOWNERS`), static assets, and tests | **Manual merge only** (auto-merge disabled); author verifies behaviour on the Vercel Preview URL, Expo, or rendered docs, ensures required CI checks pass (`test (20.x)`, `supabase-gate`, `codeowner-gate` and `issue-link`), then clicks **Squash and merge** (0 extra approvals required) |
+| **Standard** | `risk:standard` | All files outside [`.github/CODEOWNERS`](./.github/CODEOWNERS) — standard app/package code (`apps/web/`, `apps/mobile/`, `packages/shared/`), general docs (`docs/**` and other `*.md` not in `CODEOWNERS`), static assets, and tests | **Manual merge only** (auto-merge disabled); author verifies behaviour on the Vercel Preview URL, Expo, or rendered docs, ensures required CI checks pass (`test (20.x)`, `supabase-gate`, `codeowner-gate` and `issue-link`), then clicks **Merge when ready** to join the merge queue (0 extra approvals required) |
 | **High** | `risk:high` | Any path in [`.github/CODEOWNERS`](./.github/CODEOWNERS) — `supabase/`, auth, permissions, API routes, `.github/`, CI gate & classifier scripts, security/governance/ADR docs (`docs/security/`, `SECURITY.md`, `docs/decisions/`, `docs/business-rules.md`, `CONTRIBUTING.md`), and AI agent instructions (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/`, `.claude/`) | **Manual merge only** (auto-merge disabled); **`codeowner-gate`** requires `@hugheshallettj` or `@tomoakley` to approve unless authored by one of them + required CI checks pass |
 
 - **Escalation & manual merge:** Any single file matching `.github/CODEOWNERS` escalates the entire PR to `risk:high`. GitHub Auto-Merge is disabled across the repository.
@@ -240,7 +240,7 @@ The `pre-pr-verify` skill runs the right set for you, plus a security review whe
 - **Collaborators only**: Pushing branches and creating Pull Requests are restricted to repository collaborators (`Settings → General → Features → Pull requests → Collaborators only`).
 
 ### Branch Protection Rules
-- **`dev`**: Requires PR before merging, passing `test (20.x)`, `supabase-gate`, `codeowner-gate` and `issue-link` checks, conversation resolution, 0 baseline approvals (so Standard PRs and Code-Owner-authored High-risk PRs can merge manually once CI passes while requiring `@hugheshallettj` or `@tomoakley` approval on High-risk PRs by others), GitHub Auto-Merge disabled, and blocks force-pushes/deletion. Only the 2 organization owners hold break-glass `admin` bypass rights; all other collaborators hold `write`.
+- **`dev`**: Requires PR before merging, a merge queue (squash; required checks re-run on the PR combined with the latest `dev`, so branches don't have to be up to date), passing `test (20.x)`, `supabase-gate`, `codeowner-gate` and `issue-link` checks, conversation resolution, 0 baseline approvals (so Standard PRs and Code-Owner-authored High-risk PRs can merge manually once CI passes while requiring `@hugheshallettj` or `@tomoakley` approval on High-risk PRs by others), GitHub Auto-Merge disabled, and blocks force-pushes/deletion. Only the 2 organization owners hold break-glass `admin` bypass rights; all other collaborators hold `write`.
 - **`main`**: Same protections as `dev` plus **1 required approving review** (dismissing stale reviews on new pushes, auto-merge disabled).
 - **Branch naming (`Enforce branch naming convention`)**: Rejects remote branch creation outside `dev`, `main`, `feat/*`, `fix/*`, `chore/*`, `docs/*`, `refactor/*`, `release/*`, `revert-*`, `dependabot/*`, and `stitch/*` (the Stitch Loop agent, which picks its own branch name).
 

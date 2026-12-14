@@ -5,6 +5,8 @@ on:
     branches: [main, dev]
   pull_request:
     branches: [main, dev]
+  # The dev merge queue tests each PR against the latest dev before it merges.
+  merge_group:
 
 jobs:
   detect-changes:
@@ -31,6 +33,10 @@ jobs:
               git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA" >/dev/null 2>&1 || true
             fi
             CHANGED_FILES="$(git diff --name-only "${BASE_SHA}...${HEAD_SHA}" 2>/dev/null || echo "supabase/fallback")"
+          elif [[ "${{ github.event_name }}" == "merge_group" ]]; then
+            BASE_SHA="${{ github.event.merge_group.base_sha }}"
+            HEAD_SHA="${{ github.event.merge_group.head_sha }}"
+            CHANGED_FILES="$(git diff --name-only "${BASE_SHA}..${HEAD_SHA}" 2>/dev/null || echo "supabase/fallback")"
           else
             BEFORE_SHA="${{ github.event.before }}"
             if [[ -z "$BEFORE_SHA" || "$BEFORE_SHA" == "0000000000000000000000000000000000000000" ]]; then
@@ -69,7 +75,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          BEFORE_SHA: ${{ github.event.before }}
+          BEFORE_SHA: ${{ github.event.before || github.event.merge_group.base_sha }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail

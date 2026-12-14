@@ -2,14 +2,17 @@ name: PR Issue Link
 
 # Every PR to dev must link an issue so the VineMe 3.0 board can track it.
 # Escape hatch: the `no-issue` label. See docs/guides/team-workflow.md.
+# In the dev merge queue (merge_group) the check passes straight away: a PR
+# can only join the queue once this check is green on the PR itself.
 
 on:
   pull_request:
     branches: [dev]
     types: [opened, edited, reopened, synchronize, labeled, unlabeled]
+  merge_group:
 
 concurrency:
-  group: pr-issue-link-${{ github.event.pull_request.number }}
+  group: pr-issue-link-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -19,17 +22,24 @@ jobs:
   issue-link:
     runs-on: ubuntu-latest
     steps:
+      - name: Merge queue
+        if: github.event_name == 'merge_group'
+        run: echo "The linked issue was checked on the PR before it joined the merge queue."
+
       - name: Checkout dev
+        if: github.event_name != 'merge_group'
         uses: actions/checkout@v4
         with:
           ref: dev
 
       - name: Setup Node.js
+        if: github.event_name != 'merge_group'
         uses: actions/setup-node@v4
         with:
           node-version: 20.x
 
       - name: Check the PR links an issue
+        if: github.event_name != 'merge_group'
         run: |
           # Run the PR's own copy until this check is merged into dev.
           if [ ! -f scripts/check-pr-issue-link.mjs ]; then
