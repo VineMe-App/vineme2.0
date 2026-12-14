@@ -17,7 +17,8 @@
         "refs/heads/release/*",
         "refs/heads/revert-*",
         "refs/heads/dependabot/*",
-        "refs/heads/stitch/*"
+        "refs/heads/stitch/*",
+        "refs/heads/gh-readonly-queue/*"
       ]
     }
   },
