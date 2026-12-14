@@ -81,7 +81,7 @@ jobs:
               if (baseRef === "main") {
                 lines.push("- **Review policy:** Release PR to `main` requires **1 approving review**, `codeowner-gate` (`@hugheshallettj` or `@tomoakley` approval unless authored by one of them), `test (20.x)`, and `supabase-gate`. Merge manually with **Create a merge commit**.");
               } else {
-                lines.push("- **Review policy:** `codeowner-gate` requires `@hugheshallettj` or `@tomoakley` to approve unless authored by one of them, plus passing `test (20.x)` and `supabase-gate`. Merge manually with **Squash and merge**.");
+                lines.push("- **Review policy:** `codeowner-gate` requires `@hugheshallettj` or `@tomoakley` to approve unless authored by one of them, plus passing `test (20.x)` and `supabase-gate`. Merge manually with **Merge when ready** (the dev merge queue squash-merges it).");
               }
               lines.push("- **Auto-merge:** Disabled");
               lines.push("");
@@ -98,7 +98,7 @@ jobs:
               if (baseRef === "main") {
                 lines.push("- **Review policy:** Release PR to `main` requires **1 approving review** (plus `codeowner-gate`, `test (20.x)`, and `supabase-gate`). Merge manually with **Create a merge commit**.");
               } else {
-                lines.push("- **Review policy:** Verify behavior on the **Vercel Preview URL** (for `apps/web`), **Expo** (for `apps/mobile`), or rendered docs, ensure `test (20.x)`, `supabase-gate`, and `codeowner-gate` pass, then manually click **Squash and merge** (0 extra approvals required).");
+                lines.push("- **Review policy:** Verify behavior on the **Vercel Preview URL** (for `apps/web`), **Expo** (for `apps/mobile`), or rendered docs, ensure `test (20.x)`, `supabase-gate`, and `codeowner-gate` pass, then manually click **Merge when ready** (0 extra approvals required).");
               }
               lines.push("- **Auto-merge:** Disabled");
             }

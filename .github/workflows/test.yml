@@ -5,6 +5,8 @@ on:
     branches: [main, dev, develop]
   pull_request:
     branches: [main, dev, develop]
+  # The dev merge queue tests each PR against the latest dev before it merges.
+  merge_group:
 
 jobs:
   test:
@@ -54,8 +56,9 @@ jobs:
           if [[ "${{ github.event_name }}" == "push" ]]; then
             SHOULD_BUILD=true
           else
-            BASE_SHA="${{ github.event.pull_request.base.sha }}"
-            HEAD_SHA="${{ github.event.pull_request.head.sha }}"
+            # pull_request, or merge_group (the PR's changes on top of the latest dev)
+            BASE_SHA="${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}"
+            HEAD_SHA="${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}"
             if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null || ! git cat-file -e "${HEAD_SHA}^{commit}" 2>/dev/null; then
               git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA" >/dev/null 2>&1 || true
             fi

@@ -143,7 +143,7 @@ Sign in as an invented person: 🐞 → **Users** in VineMe (Dev), or locally wi
 
 ## 7. Merge into dev
 
-You merge your own PR with **Squash and merge** once it's green. A high-risk PR needs Jacob (`@hugheshallettj`) or Tom (`@tomoakley`) to approve first, unless one of them wrote it. Agents never merge.
+You merge your own PR once it's green by clicking **Merge when ready**. That adds it to the merge queue, which runs the checks once more on your PR combined with the latest `dev` and then squash-merges it. You don't need to press **Update branch** first; only rebase when GitHub says the branch has conflicts. If the queue's checks fail, your PR leaves the queue and nothing merges. A high-risk PR needs Jacob (`@hugheshallettj`) or Tom (`@tomoakley`) to approve first, unless one of them wrote it. Agents never merge.
 
 ## 8. What happens after you merge
 

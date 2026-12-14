@@ -10,16 +10,20 @@ name: Code Owner Gate
 # codeowner-gate-review.yml re-runs this run, which re-reads the reviews and
 # turns the same check green (or red again). A second run with its own check
 # would leave the earlier failure in place and keep the PR blocked (#496).
+#
+# In the dev merge queue (merge_group) the check passes straight away: a PR
+# can only join the queue once this check is green on the PR itself.
 
 on:
   pull_request:
     branches: [dev, main]
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+  merge_group:
 
 # Don't cancel in-flight runs: a cancelled run is reported as a cancelled
 # `codeowner-gate` check, which can leave the PR blocked.
 concurrency:
-  group: codeowner-gate-${{ github.event.pull_request.number }}
+  group: codeowner-gate-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -28,21 +32,28 @@ permissions:
 
 jobs:
   codeowner-gate:
-    if: github.event.pull_request.base.ref == 'dev' || github.event.pull_request.base.ref == 'main'
+    if: github.event_name == 'merge_group' || github.event.pull_request.base.ref == 'dev' || github.event.pull_request.base.ref == 'main'
     runs-on: ubuntu-latest
     steps:
+      - name: Merge queue
+        if: github.event_name == 'merge_group'
+        run: echo "Code Owner approval was checked on the PR before it joined the merge queue."
+
       # Run the gate script and CODEOWNERS from dev, not from the PR.
       - name: Checkout dev
+        if: github.event_name != 'merge_group'
         uses: actions/checkout@v4
         with:
           ref: dev
 
       - name: Setup Node.js
+        if: github.event_name != 'merge_group'
         uses: actions/setup-node@v4
         with:
           node-version: 20.x
 
       - name: Enforce author-exempt Code Owner gate
+        if: github.event_name != 'merge_group'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
