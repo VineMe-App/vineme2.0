@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -10,8 +10,9 @@ import {
 } from 'react-native';
 import { Avatar } from '../ui/Avatar';
 import { useSearchUsers } from '../../hooks/useUsers';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import {
-  useFriendshipStatus,
+  useFriendshipStatuses,
   useSendFriendRequest,
   useAcceptRejectedFriendRequest,
   useFriends,
@@ -21,6 +22,7 @@ import {
 import { useAuth } from '../../hooks/useAuth';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import type { FriendshipStatusDetails } from '../../services/friendships';
 import type { DatabaseUser } from '../../types/database';
 import { getDisplayName, getFullName } from '@/utils/name';
 
@@ -39,15 +41,47 @@ export function FriendSearch({
 }: FriendSearchProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef<TextInput>(null);
-  const { user } = useAuth();
+  const { user: currentUser } = useAuth();
+
+  const normalizedSearchQuery = searchQuery.length >= 2 ? searchQuery : '';
+  const debouncedSearchQuery = useDebouncedValue(
+    normalizedSearchQuery,
+    normalizedSearchQuery.length >= 2 ? 300 : 0
+  );
+  const isSearchDebouncing =
+    searchQuery.length >= 2 && debouncedSearchQuery !== searchQuery;
 
   // Get counts for tabs
   const friendsQuery = useFriends(userId);
   const sentRequestsQuery = useSentFriendRequests(userId);
   const receivedRequestsQuery = useReceivedFriendRequests(userId);
 
-  const searchUsersQuery = useSearchUsers(searchQuery, searchQuery.length >= 2);
+  const searchUsersQuery = useSearchUsers(
+    debouncedSearchQuery,
+    searchQuery.length >= 2 && debouncedSearchQuery.length >= 2
+  );
   const sendFriendRequestMutation = useSendFriendRequest();
+
+  const filteredUsers = useMemo(
+    () =>
+      searchQuery.length >= 2 && debouncedSearchQuery.length >= 2
+        ? searchUsersQuery.data || []
+        : [],
+    [searchQuery, debouncedSearchQuery, searchUsersQuery.data]
+  );
+
+  const searchUserIds = useMemo(
+    () =>
+      filteredUsers
+        .map((item) => item.id)
+        .filter((id): id is string => Boolean(id)),
+    [filteredUsers]
+  );
+
+  const friendshipStatusesQuery = useFriendshipStatuses(
+    searchUserIds,
+    currentUser?.id
+  );
 
   const getFilterCount = (filter: 'friends' | 'received' | 'sent') => {
     switch (filter) {
@@ -90,17 +124,24 @@ export function FriendSearch({
   };
 
   const renderUserItem = ({ item }: { item: Partial<DatabaseUser> }) => {
+    const statusDetails = item.id
+      ? (friendshipStatusesQuery.data?.[item.id] ?? null)
+      : null;
+
     return (
       <UserSearchItem
         user={item}
+        statusDetails={statusDetails}
+        isStatusLoading={friendshipStatusesQuery.isLoading}
+        onStatusUpdated={() => {
+          friendshipStatusesQuery.refetch();
+        }}
         onSendFriendRequest={handleSendFriendRequest}
         isLoading={sendFriendRequestMutation.isPending}
         onViewProfile={onViewProfile}
       />
     );
   };
-
-  const filteredUsers = searchUsersQuery.data || [];
 
   return (
     <View style={styles.container}>
@@ -188,7 +229,7 @@ export function FriendSearch({
             Enter at least 2 characters to search
           </Text>
         </View>
-      ) : searchUsersQuery.isLoading ? (
+      ) : isSearchDebouncing || searchUsersQuery.isLoading ? (
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyText}>Searching...</Text>
         </View>
@@ -212,6 +253,9 @@ export function FriendSearch({
 
 interface UserSearchItemProps {
   user: Partial<DatabaseUser>;
+  statusDetails: FriendshipStatusDetails | null;
+  isStatusLoading: boolean;
+  onStatusUpdated?: () => void;
   onSendFriendRequest: (friendId: string, friendName: string) => void;
   isLoading: boolean;
   onViewProfile?: (userId: string) => void;
@@ -219,6 +263,9 @@ interface UserSearchItemProps {
 
 function UserSearchItem({
   user,
+  statusDetails,
+  isStatusLoading,
+  onStatusUpdated,
   onSendFriendRequest,
   isLoading,
   onViewProfile,
@@ -229,12 +276,7 @@ function UserSearchItem({
     fallback: 'full',
   });
   const fullName = getFullName(user);
-  const friendshipStatusQuery = useFriendshipStatus(
-    user.id || '',
-    currentUser?.id
-  );
   const acceptRejected = useAcceptRejectedFriendRequest();
-  const statusDetails = friendshipStatusQuery.data;
   const status = statusDetails?.status;
   const isIncoming = statusDetails?.direction === 'incoming';
 
@@ -245,7 +287,7 @@ function UserSearchItem({
       acceptRejected.mutate(user.id, {
         onSuccess: () => {
           Alert.alert('Success', 'Friend request accepted!');
-          friendshipStatusQuery.refetch();
+          onStatusUpdated?.();
         },
         onError: (error) => {
           Alert.alert('Error', error.message);
@@ -294,11 +336,7 @@ function UserSearchItem({
             handleSendRequest();
           }}
           activeOpacity={0.7}
-          disabled={
-            isLoading ||
-            acceptRejected.isPending ||
-            friendshipStatusQuery.isLoading
-          }
+          disabled={isLoading || acceptRejected.isPending || isStatusLoading}
         >
           <Text style={styles.addButtonText}>Add</Text>
         </TouchableOpacity>
