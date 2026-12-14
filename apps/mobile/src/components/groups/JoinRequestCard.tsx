@@ -25,6 +25,7 @@ import {
 } from '../../hooks/useJoinRequests';
 import type {
   GroupJoinRequestWithUser,
+  GroupMembershipNoteWithUser,
   MembershipJourneyStatus,
 } from '../../types/database';
 import { getDisplayName, getFullName } from '@/utils/name';
@@ -55,6 +56,8 @@ interface JoinRequestCardProps {
   request: GroupJoinRequestWithUser;
   leaderId: string;
   onRequestProcessed?: () => void;
+  notes?: GroupMembershipNoteWithUser[];
+  isLoadingNotes?: boolean;
 }
 
 // Helper function to ensure phone number has + prefix
@@ -70,6 +73,8 @@ export const JoinRequestCard: React.FC<JoinRequestCardProps> = ({
   request,
   leaderId,
   onRequestProcessed,
+  notes,
+  isLoadingNotes,
 }) => {
   const [showContactInfo, setShowContactInfo] = useState(false);
   const [showArchiveModal, setShowArchiveModal] = useState(false);
@@ -614,6 +619,8 @@ export const JoinRequestCard: React.FC<JoinRequestCardProps> = ({
         groupId={request.group_id}
         userId={request.user_id}
         leaderId={leaderId}
+        notes={notes}
+        isLoadingNotes={isLoadingNotes}
       />
 
       <View style={styles.actions}>

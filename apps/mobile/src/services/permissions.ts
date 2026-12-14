@@ -30,6 +30,8 @@ export interface PermissionCheck {
 export class PermissionService {
   private userCache: Map<string, DatabaseUser> = new Map();
   private cacheExpiry: Map<string, number> = new Map();
+  private inFlightUserRequests: Map<string, Promise<DatabaseUser | null>> =
+    new Map();
   private readonly CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
   /**
@@ -48,19 +50,40 @@ export class PermissionService {
         return cached;
       }
 
-      const { data, error } = await supabase
-        .from('users')
-        .select('*')
-        .eq('id', authUser.id)
-        .single();
+      const existingRequest = this.inFlightUserRequests.get(authUser.id);
+      if (existingRequest) {
+        return await existingRequest;
+      }
 
-      if (error || !data) return null;
+      let request: Promise<DatabaseUser | null> | null = null;
+      request = (async (): Promise<DatabaseUser | null> => {
+        try {
+          const { data, error } = await supabase
+            .from('users')
+            .select('*')
+            .eq('id', authUser.id)
+            .single();
 
-      // Cache the user data
-      this.userCache.set(authUser.id, data);
-      this.cacheExpiry.set(authUser.id, now + this.CACHE_DURATION);
+          if (error || !data) return null;
 
-      return data;
+          // Cache the user data only if this request wasn't invalidated while in flight
+          if (this.inFlightUserRequests.get(authUser.id) === request) {
+            this.userCache.set(authUser.id, data);
+            this.cacheExpiry.set(authUser.id, Date.now() + this.CACHE_DURATION);
+          }
+
+          return data;
+        } catch {
+          return null;
+        } finally {
+          if (this.inFlightUserRequests.get(authUser.id) === request) {
+            this.inFlightUserRequests.delete(authUser.id);
+          }
+        }
+      })();
+
+      this.inFlightUserRequests.set(authUser.id, request);
+      return await request;
     } catch {
       return null;
     }
@@ -73,9 +96,11 @@ export class PermissionService {
     if (userId) {
       this.userCache.delete(userId);
       this.cacheExpiry.delete(userId);
+      this.inFlightUserRequests.delete(userId);
     } else {
       this.userCache.clear();
       this.cacheExpiry.clear();
+      this.inFlightUserRequests.clear();
     }
   }
 

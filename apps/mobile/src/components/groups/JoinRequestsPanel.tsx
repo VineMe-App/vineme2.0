@@ -1,11 +1,17 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import { Text } from '../ui/Text';
 import { LoadingSpinner } from '../ui/LoadingSpinner';
 import { JoinRequestCard } from './JoinRequestCard';
 import { EmptyState } from '../ui/EmptyState';
 import { useGroupJoinRequests } from '../../hooks/useJoinRequests';
-import type { GroupWithDetails } from '../../types/database';
+import { useGroupNotes } from '../../hooks/useGroupMembershipNotes';
+import type {
+  GroupMembershipNoteWithUser,
+  GroupWithDetails,
+} from '../../types/database';
+
+const EMPTY_NOTES: GroupMembershipNoteWithUser[] = [];
 
 interface JoinRequestsPanelProps {
   group: GroupWithDetails;
@@ -24,6 +30,45 @@ export const JoinRequestsPanel: React.FC<JoinRequestsPanelProps> = ({
     error,
     refetch,
   } = useGroupJoinRequests(group.id, leaderId);
+
+  const pendingRequests = useMemo(
+    () => joinRequests?.filter((request) => request.status === 'pending') || [],
+    [joinRequests]
+  );
+
+  const hasPendingRequests = pendingRequests.length > 0;
+
+  const { data: groupNotes, isLoading: isLoadingGroupNotes } = useGroupNotes(
+    group.id,
+    leaderId,
+    hasPendingRequests
+  );
+
+  const notesByMembershipId = useMemo(() => {
+    const map = new Map<string, GroupMembershipNoteWithUser[]>();
+    if (!groupNotes) return map;
+
+    for (const note of groupNotes) {
+      const existing = map.get(note.membership_id);
+      if (existing) {
+        existing.push(note);
+      } else {
+        map.set(note.membership_id, [note]);
+      }
+    }
+
+    return map;
+  }, [groupNotes]);
+
+  const sortedNewcomers = useMemo(
+    () =>
+      [...pendingRequests].sort((a, b) => {
+        const dateA = a.created_at ? new Date(a.created_at).getTime() : 0;
+        const dateB = b.created_at ? new Date(b.created_at).getTime() : 0;
+        return dateB - dateA; // Newest first
+      }),
+    [pendingRequests]
+  );
 
   const handleRequestProcessed = () => {
     onRequestProcessed?.();
@@ -55,15 +100,6 @@ export const JoinRequestsPanel: React.FC<JoinRequestsPanelProps> = ({
     );
   }
 
-  const pendingRequests =
-    joinRequests?.filter((request) => request.status === 'pending') || [];
-
-  const sortedNewcomers = [...pendingRequests].sort((a, b) => {
-    const dateA = a.created_at ? new Date(a.created_at).getTime() : 0;
-    const dateB = b.created_at ? new Date(b.created_at).getTime() : 0;
-    return dateB - dateA; // Newest first
-  });
-
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -92,6 +128,8 @@ export const JoinRequestsPanel: React.FC<JoinRequestsPanelProps> = ({
               request={request}
               leaderId={leaderId}
               onRequestProcessed={handleRequestProcessed}
+              notes={notesByMembershipId.get(request.id) ?? EMPTY_NOTES}
+              isLoadingNotes={isLoadingGroupNotes}
             />
           ))}
         </ScrollView>

@@ -21,6 +21,8 @@ interface MembershipNotesSectionProps {
   userId: string;
   leaderId: string;
   readOnly?: boolean;
+  notes?: GroupMembershipNoteWithUser[];
+  isLoadingNotes?: boolean;
 }
 
 export const MembershipNotesSection: React.FC<MembershipNotesSectionProps> = ({
@@ -29,12 +31,20 @@ export const MembershipNotesSection: React.FC<MembershipNotesSectionProps> = ({
   userId,
   leaderId,
   readOnly = false,
+  notes: preloadedNotes,
+  isLoadingNotes,
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [showAddNote, setShowAddNote] = useState(false);
   const [noteText, setNoteText] = useState('');
 
-  const { data: notes, isLoading } = useMembershipNotes(membershipId, leaderId);
+  const hasPreloadedNotes = preloadedNotes !== undefined;
+  const { data: fetchedNotes, isLoading: isLoadingFetchedNotes } =
+    useMembershipNotes(membershipId, leaderId, !hasPreloadedNotes);
+  const notes = hasPreloadedNotes ? preloadedNotes : fetchedNotes;
+  const isLoading = hasPreloadedNotes
+    ? Boolean(isLoadingNotes)
+    : isLoadingFetchedNotes;
   const createNoteMutation = useCreateManualNote();
 
   const handleAddNote = async () => {
