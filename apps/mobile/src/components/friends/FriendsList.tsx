@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -21,13 +21,17 @@ import {
   useRemoveFriend,
   useAcceptFriendRequest,
   useRejectFriendRequest,
-  useFriendshipStatus,
+  useFriendshipStatuses,
   useSendFriendRequest,
   useAcceptRejectedFriendRequest,
 } from '../../hooks/useFriendships';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useSearchUsers } from '../../hooks/useUsers';
 import { useAuth } from '../../hooks/useAuth';
-import type { FriendshipWithUser } from '../../services/friendships';
+import type {
+  FriendshipWithUser,
+  FriendshipStatusDetails,
+} from '../../services/friendships';
 import type { DatabaseUser } from '../../types/database';
 import { getDisplayName, getFullName } from '@/utils/name';
 
@@ -74,11 +78,46 @@ export function FriendsList({
     setSearchQuery('');
   };
 
+  const normalizedSearchQuery =
+    showSearch && searchQuery.length >= 2 ? searchQuery : '';
+  const debouncedSearchQuery = useDebouncedValue(
+    normalizedSearchQuery,
+    normalizedSearchQuery.length >= 2 ? 300 : 0
+  );
+  const isSearchDebouncing =
+    showSearch &&
+    searchQuery.length >= 2 &&
+    debouncedSearchQuery !== searchQuery;
+
   // Queries
   const friendsQuery = useFriends(userId);
   const sentRequestsQuery = useSentFriendRequests(userId);
   const receivedRequestsQuery = useReceivedFriendRequests(userId);
-  const searchUsersQuery = useSearchUsers(searchQuery, searchQuery.length >= 2);
+  const searchUsersQuery = useSearchUsers(
+    debouncedSearchQuery,
+    showSearch && searchQuery.length >= 2 && debouncedSearchQuery.length >= 2
+  );
+
+  const filteredUsers = useMemo(
+    () =>
+      showSearch && searchQuery.length >= 2 && debouncedSearchQuery.length >= 2
+        ? searchUsersQuery.data || []
+        : [],
+    [showSearch, searchQuery, debouncedSearchQuery, searchUsersQuery.data]
+  );
+
+  const searchUserIds = useMemo(
+    () =>
+      filteredUsers
+        .map((item) => item.id)
+        .filter((id): id is string => Boolean(id)),
+    [filteredUsers]
+  );
+
+  const friendshipStatusesQuery = useFriendshipStatuses(
+    searchUserIds,
+    currentUser?.id
+  );
 
   // Mutations
   const removeFriendMutation = useRemoveFriend();
@@ -281,9 +320,18 @@ export function FriendsList({
   };
 
   const renderSearchUserItem = ({ item }: { item: Partial<DatabaseUser> }) => {
+    const statusDetails = item.id
+      ? (friendshipStatusesQuery.data?.[item.id] ?? null)
+      : null;
+
     return (
       <UserSearchItem
         user={item}
+        statusDetails={statusDetails}
+        isStatusLoading={friendshipStatusesQuery.isLoading}
+        onStatusUpdated={() => {
+          friendshipStatusesQuery.refetch();
+        }}
         onSendFriendRequest={handleSendFriendRequest}
         isLoading={sendFriendRequestMutation.isPending}
         onViewProfile={onViewProfile}
@@ -294,7 +342,6 @@ export function FriendsList({
   const data = getCurrentData();
   const isLoading = getCurrentLoading();
   const error = getCurrentError();
-  const filteredUsers = searchUsersQuery.data || [];
 
   if (error) {
     return (
@@ -388,7 +435,7 @@ export function FriendsList({
                 Enter at least 2 characters to search
               </Text>
             </View>
-          ) : searchUsersQuery.isLoading ? (
+          ) : isSearchDebouncing || searchUsersQuery.isLoading ? (
             <View style={styles.emptyContainer}>
               <Text style={styles.emptyText}>Searching...</Text>
             </View>
@@ -463,6 +510,9 @@ export function FriendsList({
 
 interface UserSearchItemProps {
   user: Partial<DatabaseUser>;
+  statusDetails: FriendshipStatusDetails | null;
+  isStatusLoading: boolean;
+  onStatusUpdated?: () => void;
   onSendFriendRequest: (friendId: string, friendName: string) => void;
   isLoading: boolean;
   onViewProfile?: (userId: string) => void;
@@ -470,6 +520,9 @@ interface UserSearchItemProps {
 
 function UserSearchItem({
   user,
+  statusDetails,
+  isStatusLoading,
+  onStatusUpdated,
   onSendFriendRequest,
   isLoading,
   onViewProfile,
@@ -480,12 +533,7 @@ function UserSearchItem({
     fallback: 'full',
   });
   const fullName = getFullName(user);
-  const friendshipStatusQuery = useFriendshipStatus(
-    user.id || '',
-    currentUser?.id
-  );
   const acceptRejected = useAcceptRejectedFriendRequest();
-  const statusDetails = friendshipStatusQuery.data;
   const status = statusDetails?.status;
   const isIncoming = statusDetails?.direction === 'incoming';
 
@@ -496,7 +544,7 @@ function UserSearchItem({
       acceptRejected.mutate(user.id, {
         onSuccess: () => {
           Alert.alert('Success', 'Friend request accepted!');
-          friendshipStatusQuery.refetch();
+          onStatusUpdated?.();
         },
         onError: (error) => {
           Alert.alert('Error', error.message);
@@ -544,11 +592,7 @@ function UserSearchItem({
             handleSendRequest();
           }}
           activeOpacity={0.7}
-          disabled={
-            isLoading ||
-            acceptRejected.isPending ||
-            friendshipStatusQuery.isLoading
-          }
+          disabled={isLoading || acceptRejected.isPending || isStatusLoading}
         >
           <Text style={styles.addButtonText}>Add</Text>
         </TouchableOpacity>

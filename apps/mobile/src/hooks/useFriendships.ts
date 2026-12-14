@@ -18,6 +18,8 @@ export const friendshipKeys = {
     [...friendshipKeys.all, 'received', userId] as const,
   status: (userId: string, friendId: string) =>
     [...friendshipKeys.all, 'status', userId, friendId] as const,
+  statuses: (userId: string, friendIdsKey: string) =>
+    [...friendshipKeys.all, 'statuses', userId, friendIdsKey] as const,
   byStatus: (userId: string, status?: FriendshipStatus) =>
     [...friendshipKeys.all, 'byStatus', userId, status] as const,
 };
@@ -100,6 +102,36 @@ export function useFriendshipStatus(friendId: string, userId?: string) {
       return result.data;
     },
     enabled: !!targetUserId && !!friendId,
+  });
+}
+
+/**
+ * Hook to get friendship statuses for multiple users in one batched query
+ */
+export function useFriendshipStatuses(friendIds: string[], userId?: string) {
+  const { user } = useAuth();
+  const targetUserId = userId || user?.id;
+
+  const normalizedFriendIds = Array.from(
+    new Set(
+      friendIds.filter((id): id is string => Boolean(id) && id !== targetUserId)
+    )
+  ).sort();
+  const friendIdsKey = normalizedFriendIds.join(',');
+
+  return useQuery<Record<string, FriendshipStatusDetails>>({
+    queryKey: friendshipKeys.statuses(targetUserId || '', friendIdsKey),
+    queryFn: async () => {
+      if (!targetUserId) throw new Error('User ID is required');
+      const result = await friendshipService.getFriendshipStatuses(
+        targetUserId,
+        normalizedFriendIds
+      );
+      if (result.error) throw result.error;
+      return result.data || {};
+    },
+    enabled: !!targetUserId && normalizedFriendIds.length > 0,
+    staleTime: 60 * 1000, // 1 minute
   });
 }
 
