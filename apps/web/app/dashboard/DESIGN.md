@@ -24,7 +24,7 @@ brand styling and must not use anything described here.
 
 | Route | Purpose |
 |---|---|
-| `/dashboard` | Overview (home): header, stats, user preview |
+| `/dashboard` | Overview (home): header, stats, the "Pending requests by group" chart, user preview. The chart switches between By stage (stage colours, sorted by total) and By follow-up state (needs attention, on track, needs first contact; groups with the most needing attention first). Rows slide to their new places when the view changes, except under reduced motion. "View as table" shows the same numbers |
 | `/dashboard/follow-ups` | People waiting on a follow-up, split into "Needs attention", "On track" and "Attended, not yet added". Each section is a `CardFrame` + `Table`. Each row ends with a "Review" button (chevron) and the whole row is clickable; both open a Sheet editor |
 | `/dashboard/groups` | Compact group cards. Map is the default: two columns of cards beside a MapLibre map (OpenFreeMap tiles) that fills the screen under the nav and stays put while the cards scroll. Cards shows the grid only. On a small screen the map sits above the cards. A pin opens the same `GroupSheet`. Pins use `location.coordinates` |
 | `/dashboard/members` | Searchable members table. Rows (and the Overview "User database" rows) open a `MemberSheet` with badges, phone (looked up on open) with Call and WhatsApp, bio, group memberships, and links to the follow-ups and groups pages |

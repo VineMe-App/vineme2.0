@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,43 +18,117 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  getFollowUpStage,
-  type FollowUpStage,
-} from "@/lib/dashboard/follow-up-utils";
+import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs";
+import { getFollowUpStage } from "@/lib/dashboard/follow-up-utils";
 import type { FollowUp } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
-import { stages as stageTerms } from "@/lib/dashboard/terms";
+import { followUpStates, stages as stageTerms } from "@/lib/dashboard/terms";
+
+export type PendingChartView = "stage" | "follow-up";
+
+type Series = { id: string; label: string; color: string };
 
 /** Stages in journey order, coloured from the chart palette (pale = earliest). */
-const stages: { id: FollowUpStage; label: string; color: string }[] = [
+const stageSeries: Series[] = [
   { id: "not-reached", label: stageTerms.notContacted.label, color: "var(--chart-stage-1)" },
   { id: "reached-out", label: stageTerms.reachedOut.label, color: "var(--chart-stage-2)" },
   { id: "invited", label: stageTerms.spokenTo.label, color: "var(--chart-stage-3)" },
   { id: "attended", label: stageTerms.attended.label, color: "var(--chart-stage-4)" },
 ];
 
+/** The three follow-up states, slipping first so red starts each bar. */
+const followUpSeries: Series[] = [
+  { id: "needs_attention", label: followUpStates.needsAttention.label, color: "var(--chart-needs-attention)" },
+  { id: "on_track", label: followUpStates.onTrack.label, color: "var(--chart-on-track)" },
+  { id: "needs_first_contact", label: followUpStates.needsFirstContact.label, color: "var(--chart-needs-first-contact)" },
+];
+
+const views: Record<
+  PendingChartView,
+  { label: string; description: string; series: Series[]; seriesOf: (person: FollowUp) => string }
+> = {
+  stage: {
+    label: "By stage",
+    description: "Where each person waiting to join a group has got to.",
+    series: stageSeries,
+    seriesOf: getFollowUpStage,
+  },
+  "follow-up": {
+    label: "By follow-up state",
+    description:
+      "Which groups have requests slipping. The groups with the most needing attention are at the top.",
+    series: followUpSeries,
+    seriesOf: (person) => person.followUp,
+  },
+};
+
 type GroupRow = {
   name: string;
   total: number;
-  counts: Record<FollowUpStage, number>;
+  counts: Record<string, number>;
 };
 
-function buildRows(people: FollowUp[]): GroupRow[] {
+export function buildRows(people: FollowUp[], view: PendingChartView): GroupRow[] {
+  const { series, seriesOf } = views[view];
   const rows = new Map<string, GroupRow>();
   for (const person of people) {
     const row = rows.get(person.group) ?? {
       name: person.group,
       total: 0,
-      counts: { "not-reached": 0, "reached-out": 0, invited: 0, attended: 0 },
+      counts: Object.fromEntries(series.map((item) => [item.id, 0])),
     };
-    row.counts[getFollowUpStage(person)] += 1;
+    row.counts[seriesOf(person)] += 1;
     row.total += 1;
     rows.set(person.group, row);
   }
+  const byName = (a: GroupRow, b: GroupRow) => a.name.localeCompare(b.name);
   return [...rows.values()].sort(
-    (a, b) => b.total - a.total || a.name.localeCompare(b.name),
+    view === "follow-up"
+      ? (a, b) =>
+          b.counts.needs_attention - a.counts.needs_attention ||
+          b.total - a.total ||
+          byName(a, b)
+      : (a, b) => b.total - a.total || byName(a, b),
   );
+}
+
+/** Slides rows from where they were to their new places (FLIP), so a re-sort is easy to follow. */
+function useRowReorder(trigger: unknown) {
+  const rowRefs = useRef(new Map<string, HTMLElement>());
+  const before = useRef<Map<string, number> | null>(null);
+
+  const snapshot = () => {
+    before.current = new Map(
+      [...rowRefs.current].map(([key, el]) => [key, el.getBoundingClientRect().top]),
+    );
+  };
+
+  // Runs after each view change; the refs are read, not tracked.
+  useLayoutEffect(() => {
+    const from = before.current;
+    before.current = null;
+    if (!from) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    for (const [key, el] of rowRefs.current) {
+      if (typeof el.animate !== "function") continue;
+      for (const animation of el.getAnimations?.() ?? []) animation.cancel();
+      const previous = from.get(key);
+      if (previous === undefined) continue;
+      const offset = previous - el.getBoundingClientRect().top;
+      if (Math.abs(offset) < 1) continue;
+      el.animate(
+        [{ transform: `translateY(${offset}px)` }, { transform: "translateY(0)" }],
+        { duration: 240, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+      );
+    }
+  }, [trigger]);
+
+  const register = (key: string) => (el: HTMLElement | null) => {
+    if (el) rowRefs.current.set(key, el);
+    else rowRefs.current.delete(key);
+  };
+
+  return { snapshot, register };
 }
 
 function niceStep(max: number) {
@@ -72,7 +146,10 @@ export function PendingRequestsChart({
   hasError: boolean;
 }) {
   const [showTable, setShowTable] = useState(false);
-  const rows = people ? buildRows(people) : [];
+  const [view, setView] = useState<PendingChartView>("stage");
+  const { snapshot, register } = useRowReorder(view);
+  const { series: stages, description } = views[view];
+  const rows = people ? buildRows(people, view) : [];
   const max = Math.max(1, ...rows.map((row) => row.total));
   const step = niceStep(max);
   const axisMax = Math.ceil(max / step) * step;
@@ -82,11 +159,24 @@ export function PendingRequestsChart({
     <Card>
       <CardHeader>
         <CardTitle className="text-xl">Pending requests by group</CardTitle>
-        <CardDescription>
-          Where each person waiting to join a group has got to.
-        </CardDescription>
+        <CardDescription>{description}</CardDescription>
         {rows.length > 0 ? (
-          <CardAction>
+          <CardAction className="flex flex-wrap items-center justify-end gap-2">
+            <Tabs
+              value={view}
+              onValueChange={(next) => {
+                snapshot();
+                setView(next as PendingChartView);
+              }}
+            >
+              <TabsList aria-label="Show pending requests">
+                {(Object.keys(views) as PendingChartView[]).map((key) => (
+                  <TabsTab key={key} value={key}>
+                    {views[key].label}
+                  </TabsTab>
+                ))}
+              </TabsList>
+            </Tabs>
             <Button
               size="sm"
               variant="outline"
@@ -164,7 +254,14 @@ export function PendingRequestsChart({
                 </Table>
               </div>
             ) : (
-              <div role="group" aria-label="Pending requests by group and stage">
+              <div
+                role="group"
+                aria-label={
+                  view === "stage"
+                    ? "Pending requests by group and stage"
+                    : "Pending requests by group and follow-up state"
+                }
+              >
                 <div className="space-y-0">
                   {rows.map((row) => {
                     const visible = stages.filter(
@@ -173,6 +270,7 @@ export function PendingRequestsChart({
                     return (
                       <div
                         key={row.name}
+                        ref={register(row.name)}
                         className="grid grid-cols-[minmax(6rem,14rem)_1fr_2rem] items-center gap-3"
                       >
                         <p
