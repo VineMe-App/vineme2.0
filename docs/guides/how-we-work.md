@@ -146,6 +146,8 @@ Sign in as an invented person: 🐞 → **Users** in VineMe (Dev), or locally wi
 
 You merge your own PR once it's green by clicking **Merge when ready**. That adds it to the merge queue, which runs the checks once more on your PR combined with the latest `dev` and then squash-merges it. You don't need to press **Update branch** first; only rebase when GitHub says the branch has conflicts. If the queue's checks fail, your PR leaves the queue and nothing merges. A high-risk PR needs Jacob (`@hugheshallettj`) or Tom (`@tomoakley`) to approve first, unless one of them wrote it. Agents never merge.
 
+Want someone else, such as Olly, to look at your PR before it merges? Add them under **Reviewers** on the PR. A message in Slack isn't enough, because whoever merges won't see it. Before you merge any PR, check **Reviewers**: if someone requested there hasn't reviewed yet, wait for them or ask them first. GitHub won't stop you, because standard-risk PRs need no approvals.
+
 ## 8. What happens after you merge
 
 | What | Where it goes |
