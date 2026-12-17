@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { ContactBlock } from "@/components/dashboard/ContactBlock";
 import { FollowUpReview } from "@/components/dashboard/FollowUpReview";
 import { PersonAvatar } from "@/components/dashboard/PersonAvatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetDescription,
@@ -165,7 +165,6 @@ function MemberDetails({ member }: { member: Member }) {
   }, [admin, member.id]);
 
   const phone = phoneState.status === "ready" ? phoneState.phone : "";
-  const phoneDigits = phone.replace(/\D/g, "");
   const [reviewId, setReviewId] = useState<string | null>(null);
   const closeReview = useCallback(() => setReviewId(null), []);
 
@@ -211,49 +210,16 @@ function MemberDetails({ member }: { member: Member }) {
             ) : null}
           </div>
 
-          <section aria-labelledby="member-contact">
-            <h3
-              id="member-contact"
-              className="font-medium text-muted-foreground text-sm"
-            >
-              Contact
-            </h3>
-            {phoneState.status === "loading" ? (
-              <p className="mt-1 text-muted-foreground">
-                Looking up their number...
-              </p>
-            ) : phone ? (
-              <>
-                <p className="mt-1 font-medium">{phone}</p>
-                <div className="mt-3 flex gap-2">
-                  <Button
-                    variant="outline"
-                    render={<a href={`tel:${phone}`} />}
-                  >
-                    Call
-                  </Button>
-                  <Button
-                    variant="outline"
-                    render={
-                      <a
-                        href={`https://wa.me/${phoneDigits}`}
-                        target="_blank"
-                        rel="noreferrer"
-                      />
-                    }
-                  >
-                    WhatsApp
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <p className="mt-1 text-muted-foreground">
-                {phoneState.status === "error"
-                  ? "We could not look up their number."
-                  : "No phone number on file."}
-              </p>
-            )}
-          </section>
+          <ContactBlock
+            headingId="member-contact"
+            rows={[
+              {
+                key: member.id,
+                phone,
+                state: phoneState.status === "loading" ? "loading" : phoneState.status === "error" ? "error" : "ready",
+              },
+            ]}
+          />
 
           <section aria-labelledby="member-about">
             <h3

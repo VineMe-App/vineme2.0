@@ -12,6 +12,16 @@ export interface PendingRequestChartItem {
   progress: Record<FollowUpStep, string | null>;
 }
 
+/** One line in a request's history: the request, a stage change, a note or a status change. */
+export interface FollowUpHistoryEntry {
+  /** ISO timestamp. */
+  at: string;
+  kind: "requested" | "stage" | "note" | "status";
+  text: string;
+  /** Who made it, when `group_membership_notes.created_by_user_id` names someone we can see. */
+  by?: string;
+}
+
 export interface FollowUp {
   id: string;
   userId: string;
@@ -21,6 +31,16 @@ export interface FollowUp {
   groupId: string;
   /** Active leader(s) of the group, or "No leader yet". */
   leader: string;
+  /** The group's active leaders, for the drawer's contact block. */
+  leaders?: { id: string; name: string }[];
+  /** Current stage: 0 Not contacted, 1 Reached out, 2 Spoken to, 3 Attended. */
+  stage?: number;
+  /** ISO timestamp the request reached its current stage, when recorded. */
+  stageAt?: string | null;
+  /** ISO timestamp of the last action that resets the clock (see the glossary). */
+  lastActionAt?: string | null;
+  /** Every recorded event on this request, oldest first. */
+  history?: FollowUpHistoryEntry[];
   requestedOn: string;
   /** ISO timestamp the request was made. */
   requestedAt: string;
