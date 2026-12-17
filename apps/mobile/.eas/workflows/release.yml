@@ -1,4 +1,8 @@
-# Production release on every merge to main.
+# Production mobile release. It doesn't start on its own: the GitHub "Release"
+# workflow (.github/workflows/release.yml) starts it for each merge to main,
+# after any production migrations are applied, so new app code never reaches
+# users before the database changes it needs. You can also start it by hand:
+#   npx eas-cli workflow:run .eas/workflows/release.yml --ref main
 # - JavaScript-only change: the update goes to the "production" channel at once
 #   and users get it the next time they open the app.
 # - Native change (the fingerprint has no matching store build): EAS makes a new
@@ -8,13 +12,7 @@
 name: Release
 
 on:
-  push:
-    branches: ['main']
-    paths:
-      - apps/mobile/**
-      - packages/shared/**
-      - package-lock.json
-      - '!**/*.md'
+  workflow_dispatch: {}
 
 concurrency:
   group: release

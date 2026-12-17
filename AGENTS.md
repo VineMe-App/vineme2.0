@@ -22,7 +22,7 @@ Never do any of these on your own. If a task seems to need one, stop and ask the
 - Never commit or push to `dev` or `main`, merge a PR, or enable auto-merge. People merge.
 - Never create a branch outside `feat/`, `fix/`, `chore/`, `docs/`, `refactor/` or `release/`; GitHub refuses other names. Use `<type>/<issue>-<short-slug>`.
 - Never start work without a GitHub issue, unless the user says the change is a small docs or tooling fix (then the PR gets the `no-issue` label).
-- Never change a hosted database (dev or production) directly: no SQL, no `supabase db push`, no migrations through a Supabase MCP connector. Write a migration; the `Supabase Deploy` workflow applies it on merge.
+- Never change a hosted database (dev or production) directly: no SQL, no `supabase db push`, no migrations through a Supabase MCP connector. Write a migration; the `Supabase Deploy` (dev) and `Release` (production) workflows apply it on merge.
 - Never edit a migration that has been merged, and never touch `supabase/migrations-archived/`.
 - Never deploy Edge Functions to production, and never deploy `dev-impersonate-user` there.
 - Never use, copy or paste real people's data. Use the seed data and the dev database.

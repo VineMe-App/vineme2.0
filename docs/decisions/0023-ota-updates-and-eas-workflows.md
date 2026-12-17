@@ -20,7 +20,7 @@ The iOS native project (`apps/mobile/ios/`) was committed and had drifted from `
 - Use EAS Workflows (`apps/mobile/.eas/workflows/`):
   - `pr-preview.yml`: every PR publishes an update to branch `pr-<number>` and comments a QR code to open in the development build. It makes a new development build only when the fingerprint changed.
   - `dev-preview.yml`: every merge to `dev` sends an update to the `preview` channel, or a new preview build if native code changed. The preview app is its own app (`com.pilotlight.vineme.preview`, "VineMe (Preview)") so it can't replace the live app on a tester's phone, and iOS goes through TestFlight.
-  - `release.yml`: every merge to `main` sends a JavaScript-only change to the `production` channel straight away. If native code changed, it makes a store build and waits for approval on expo.dev before submitting to App Store Connect and Google Play.
+  - `release.yml`: on every merge to `main`, the GitHub `Release` workflow (`.github/workflows/release.yml`) applies any production migrations first (after approval), then starts this EAS workflow for the merged commit. It sends a JavaScript-only change to the `production` channel straight away. If native code changed, it makes a store build and waits for approval on expo.dev before submitting to App Store Connect and Google Play. The EAS workflow doesn't start on its own, so app code never goes live before the database changes it needs (#509).
 
 ## Options considered
 
