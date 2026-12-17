@@ -1,7 +1,7 @@
 "use client";
 
 import { PersonAvatar } from "@/components/dashboard/PersonAvatar";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -27,7 +27,15 @@ import {
   getFirstOpenStep,
   getRequestedLabel,
 } from "@/lib/dashboard/follow-up-utils";
-import type { FollowUp, FollowUpStep } from "@/lib/dashboard/types";
+import { ContactBlock, type ContactRow } from "@/components/dashboard/ContactBlock";
+import { useAdmin } from "@/lib/dashboard/admin-context";
+import { ARCHIVE_REASONS } from "@/lib/dashboard/archive-reasons";
+import { fetchContactPhone } from "@/lib/dashboard/queries";
+import type {
+  FollowUp,
+  FollowUpHistoryEntry,
+  FollowUpStep,
+} from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
 import { stages } from "@/lib/dashboard/terms";
 
@@ -37,13 +45,26 @@ const steps: { id: FollowUpStep; label: string; historyLabel: string }[] = [
   { id: "attended", label: stages.attended.label, historyLabel: stages.attended.label },
 ];
 
-const archiveReasons = [
-  { label: "Not contactable", value: "not-contactable" },
-  { label: "Not interested", value: "not-interested" },
-  { label: "Moved away", value: "moved-away" },
-  { label: "Joined another group", value: "joined-elsewhere" },
-  { label: "Other", value: "other" },
-];
+const archiveReasons = ARCHIVE_REASONS.map((reason) => ({
+  label: reason,
+  value: reason,
+}));
+
+const historyKinds: Record<FollowUpHistoryEntry["kind"], { label: string; dot: string }> = {
+  requested: { label: "Request", dot: "bg-muted-foreground" },
+  stage: { label: "Stage", dot: "bg-primary" },
+  note: { label: "Note", dot: "bg-info" },
+  status: { label: "Status", dot: "bg-foreground" },
+};
+
+function formatHistoryDate(at: string) {
+  return new Date(at).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Europe/London",
+  });
+}
 
 interface FollowUpSheetProps {
   person: FollowUp | null;
@@ -88,7 +109,19 @@ function FollowUpEditor({
   const [archiveReason, setArchiveReason] = useState(archiveReasons[0]);
   const nextStep = getFirstOpenStep(person);
   const canAddToGroup = Boolean(person.progress.attended);
-  const phoneDigits = person.phone.replace(/\D/g, "");
+  const leaderPhones = useLeaderPhones(person.leaders ?? []);
+  const contactRows: ContactRow[] = [
+    {
+      key: person.userId,
+      phone: person.phone,
+      state: person.phoneLookedUp ? "ready" : "loading",
+    },
+    ...(person.leaders ?? []).map((leader) => ({
+      key: leader.id,
+      label: `Leader: ${leader.name}`,
+      ...(leaderPhones[leader.id] ?? { phone: "", state: "loading" as const }),
+    })),
+  ];
 
   const handleAddNote = () => {
     const trimmed = note.trim();
@@ -129,45 +162,7 @@ function FollowUpEditor({
 
       <SheetPanel>
         <div className="space-y-6">
-          <section aria-labelledby="sheet-contact">
-            <h3
-              id="sheet-contact"
-              className="font-medium text-muted-foreground text-sm"
-            >
-              Contact
-            </h3>
-            {person.phone ? (
-              <>
-                <p className="mt-1 font-medium">{person.phone}</p>
-                <div className="mt-3 flex gap-2">
-                  <Button
-                    variant="outline"
-                    render={<a href={`tel:${person.phone}`} />}
-                  >
-                    Call
-                  </Button>
-                  <Button
-                    variant="outline"
-                    render={
-                      <a
-                        href={`https://wa.me/${phoneDigits}`}
-                        target="_blank"
-                        rel="noreferrer"
-                      />
-                    }
-                  >
-                    WhatsApp
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <p className="mt-1 text-muted-foreground">
-                {person.phoneLookedUp
-                  ? "No phone number on file."
-                  : "Looking up their number..."}
-              </p>
-            )}
-          </section>
+          <ContactBlock headingId="sheet-contact" rows={contactRows} />
 
           <section aria-labelledby="sheet-progress">
             <h3
@@ -211,7 +206,7 @@ function FollowUpEditor({
               })}
             </ul>
             <p className="mt-2 text-muted-foreground text-xs">
-              Ticking a box saves straight away.
+              Ticking a box here isn&rsquo;t saved yet.
             </p>
           </section>
 
@@ -222,25 +217,49 @@ function FollowUpEditor({
             >
               History
             </h3>
-            <ul className="mt-2 space-y-1.5 text-sm">
+            <ol className="mt-3 space-y-3 border-l pl-4 text-sm">
               {person.referredBy ? (
-                <li>
+                <li className="relative">
+                  <span aria-hidden className="absolute top-1.5 -left-[21px] size-2.5 rounded-full bg-muted-foreground" />
                   Referred by {person.referredBy}
                   {person.referralNote ? ` · “${person.referralNote}”` : ""}
                 </li>
               ) : null}
-              <li>{person.requestedOn} · Requested to join</li>
-              {steps.map((step) =>
-                person.progress[step.id] ? (
-                  <li key={step.id}>
-                    {person.progress[step.id]} · {step.historyLabel}
+              {(person.history ?? []).map((entry, index) => {
+                const kind = historyKinds[entry.kind];
+                return (
+                  <li key={`${entry.at}-${index}`} className="relative">
+                    <span
+                      aria-hidden
+                      className={cn("absolute top-1.5 -left-[21px] size-2.5 rounded-full", kind.dot)}
+                    />
+                    <p className="text-muted-foreground text-xs">
+                      <span className="font-medium text-foreground">{kind.label}</span>
+                      {" · "}
+                      {formatHistoryDate(entry.at)}
+                      {entry.by ? ` · by ${entry.by}` : ""}
+                    </p>
+                    <p
+                      className={cn(
+                        "mt-0.5",
+                        entry.kind === "note" && "rounded-lg bg-muted px-3 py-2",
+                      )}
+                    >
+                      {entry.text}
+                    </p>
                   </li>
-                ) : null,
-              )}
+                );
+              })}
               {person.notes.map((entry, index) => (
-                <li key={`${entry}-${index}`}>Note · {entry}</li>
+                <li key={`new-${entry}-${index}`} className="relative">
+                  <span aria-hidden className="absolute top-1.5 -left-[21px] size-2.5 rounded-full bg-info" />
+                  <p className="text-muted-foreground text-xs">
+                    <span className="font-medium text-foreground">Note</span> · Today · not saved yet
+                  </p>
+                  <p className="mt-0.5 rounded-lg bg-muted px-3 py-2">{entry}</p>
+                </li>
               ))}
-            </ul>
+            </ol>
           </section>
 
           <Field>
@@ -321,4 +340,30 @@ function FollowUpEditor({
       </SheetFooter>
     </>
   );
+}
+
+type PhoneLookup = { phone: string; state: ContactRow["state"] };
+
+/** Looks up each leader's number when the drawer opens, as for the person. */
+function useLeaderPhones(leaders: { id: string }[]) {
+  const admin = useAdmin();
+  const [phones, setPhones] = useState<Record<string, PhoneLookup>>({});
+  const ids = leaders.map((leader) => leader.id).join(",");
+
+  useEffect(() => {
+    let isMounted = true;
+    for (const id of ids ? ids.split(",") : []) {
+      fetchContactPhone(admin, id)
+        .then((phone) => ({ phone, state: "ready" as const }))
+        .catch(() => ({ phone: "", state: "error" as const }))
+        .then((lookup) => {
+          if (isMounted) setPhones((current) => ({ ...current, [id]: lookup }));
+        });
+    }
+    return () => {
+      isMounted = false;
+    };
+  }, [admin, ids]);
+
+  return phones;
 }

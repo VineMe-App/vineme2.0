@@ -1,6 +1,7 @@
 import type { AdminContextValue } from "@/lib/dashboard/admin-context";
 import type {
   FollowUp,
+  FollowUpHistoryEntry,
   FollowUpState,
   Group,
   Member,
@@ -11,23 +12,7 @@ import type {
   InsightsData,
   InTimeResult,
 } from "@/lib/dashboard/types";
-import { outcomes, people } from "@/lib/dashboard/terms";
-
-/**
- * The team's follow-up expectations (SLA), in days. Someone is overdue
- * ("Attention") once they pass the window for their current stage, or 30 days
- * after asking to join without having attended a group.
- */
-export const FOLLOW_UP_SLA = {
-  /** Reach out within 6 days of the request. */
-  reachOut: 6,
-  /** Follow up on a reach out within 10 days. */
-  afterReachOut: 10,
-  /** Follow up on a "spoken to" within 14 days. */
-  afterSpokenTo: 14,
-  /** Attend a group within 30 days of the request. */
-  attendGroup: 30,
-} as const;
+import { outcomes, people, stageTerm } from "@/lib/dashboard/terms";
 
 const DAY_MS = 864e5;
 
@@ -463,9 +448,49 @@ type NoteRow = {
   membership_id: string;
   note_type: string;
   note_text: string | null;
+  previous_journey_status: number | null;
   new_journey_status: number | null;
+  new_role: string | null;
+  reason: string | null;
   created_at: string;
+  creator: Maybe<{ name: string | null }>;
 };
+
+/** One recorded note as a history line, or null for types the drawer doesn't show. */
+function historyEntry(note: NoteRow): FollowUpHistoryEntry | null {
+  const by = one(note.creator)?.name?.trim() || undefined;
+  const at = note.created_at;
+  const withText = (text: string) =>
+    note.note_text ? `${text}: “${note.note_text}”` : text;
+
+  switch (note.note_type) {
+    case "journey_status_change": {
+      const to = stageTerm(note.new_journey_status).label;
+      const back =
+        (note.new_journey_status ?? 0) < (note.previous_journey_status ?? 0);
+      return { at, by, kind: "stage", text: withText(back ? `Moved back to ${to}` : `Moved to ${to}`) };
+    }
+    case "manual":
+      return note.note_text ? { at, by, kind: "note", text: note.note_text } : null;
+    case "request_archived":
+      return {
+        at,
+        by,
+        kind: "status",
+        text: withText(note.reason ? `Archived (${note.reason})` : "Archived"),
+      };
+    case "request_approved":
+      return { at, by, kind: "status", text: "Added to the group" };
+    case "member_left":
+      return { at, by, kind: "status", text: "Left the group" };
+    case "role_change":
+      return note.new_role
+        ? { at, by, kind: "status", text: `Role changed to ${note.new_role}` }
+        : null;
+    default:
+      return note.note_text ? { at, by, kind: "note", text: note.note_text } : null;
+  }
+}
 
 /** Which time limit a pending request is measured against, in words. */
 function dueReason(stage: number, limitDays: number | null): string | undefined {
@@ -478,8 +503,8 @@ function dueReason(stage: number, limitDays: number | null): string | undefined 
 }
 
 /**
- * Every pending request, from `dashboard_requests`, with its stage dates and
- * follow-up state. Notes are only loaded for their text.
+ * Every pending request, from `dashboard_requests`, with its stage dates,
+ * follow-up state and full history from `group_membership_notes`.
  */
 export async function fetchFollowUps(
   admin: AdminContextValue,
@@ -505,11 +530,10 @@ export async function fetchFollowUps(
       supabase
         .from("group_membership_notes")
         .select(
-          "membership_id, note_type, note_text, new_journey_status, created_at, groups!inner(church_id)",
+          "membership_id, note_type, note_text, previous_journey_status, new_journey_status, new_role, reason, created_at, creator:users!group_membership_notes_created_by_user_id_fkey(name), groups!inner(church_id)",
           { count: "exact" },
         )
         .eq("groups.church_id", churchId)
-        .in("note_type", ["manual", "journey_status_change"])
         .order("created_at", { ascending: true })
         .order("id", { ascending: true })
         .range(from, to),
@@ -548,6 +572,18 @@ export async function fetchFollowUps(
       group: row.group_title,
       groupId: row.group_id,
       leader: leaderNames.join(" & ") || "No leader yet",
+      leaders: (row.leaders ?? [])
+        .filter((leader) => leader.name)
+        .map((leader) => ({ id: leader.id, name: leader.name as string })),
+      stage,
+      stageAt: [null, row.reached_out_at, row.spoken_to_at, row.attended_at][stage] ?? null,
+      lastActionAt: row.last_action_at,
+      history: [
+        { at: row.requested_at, kind: "requested" as const, text: "Requested to join" },
+        ...history
+          .map(historyEntry)
+          .filter((entry): entry is FollowUpHistoryEntry => entry !== null),
+      ],
       requestedOn: formatDay(row.requested_at),
       requestedAt: row.requested_at,
       requestedDaysAgo: daysSince(row.requested_at, now),

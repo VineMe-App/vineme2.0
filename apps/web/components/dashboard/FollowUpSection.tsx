@@ -13,6 +13,7 @@ import {
   getFollowUpStage,
   type FollowUpStage,
 } from "@/lib/dashboard/follow-up-utils";
+import { getCardWording } from "@/lib/dashboard/follow-up-wording";
 import type { FollowUp } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
 import { followUpStates, needsAttentionAfter } from "@/lib/dashboard/terms";
@@ -29,6 +30,13 @@ interface Actions {
   onSelect: (id: string) => void;
   onAddToGroup: (id: string) => void;
 }
+
+/** Pill colour by follow-up state: red and green only mean needs attention and on track. */
+const followUpBadge = {
+  needs_attention: "error",
+  on_track: "success",
+  needs_first_contact: "outline",
+} as const satisfies Record<FollowUp["followUp"], string>;
 
 function formatRequested(person: FollowUp) {
   return new Date(person.requestedAt).toLocaleDateString("en-GB");
@@ -146,19 +154,9 @@ export function FollowUpCards({
               </p>
             ) : null}
             <div className="mt-1.5">
-              {variant === "attended" ? (
-                <Badge variant="success">Ready to add</Badge>
-              ) : person.overdueDays ? (
-                <Badge variant="error" title={person.dueReason}>
-                  Overdue {person.overdueDays}{" "}
-                  {person.overdueDays === 1 ? "day" : "days"}
-                </Badge>
-              ) : (
-                <Badge variant="outline" title={person.dueReason}>
-                  Due in {person.dueInDays}{" "}
-                  {person.dueInDays === 1 ? "day" : "days"}
-                </Badge>
-              )}
+              <Badge variant={followUpBadge[person.followUp]}>
+                {getCardWording(person)}
+              </Badge>
             </div>
           </div>
           <div className="flex shrink-0 flex-col gap-2">
@@ -279,7 +277,7 @@ export function FollowUpLeaderSection({
 
           return (
             <section key={stage.id} aria-label={stage.title}>
-              <h3 className="mb-2 flex items-center gap-2 font-heading font-bold text-foreground">
+              <h3 className="mb-3 flex items-center gap-2 border-b pb-2 font-heading font-bold text-foreground text-lg">
                 {stage.title}
                 <span className="rounded-full bg-primary/10 px-2 py-0.5 font-bold text-[color-mix(in_srgb,var(--primary)_70%,black)] text-xs">
                   {stagePeople.length}
