@@ -27,13 +27,15 @@ on:
         type: boolean
         default: false
 
-# One release at a time; a second merge waits for the first to finish.
+# One release at a time. A newer merge replaces one still queued; its app changes are
+# still picked up, because mobile changes are compared with the last successful run.
 concurrency:
   group: release
   cancel-in-progress: false
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   plan-production:
@@ -51,21 +53,28 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Did this push change the mobile app? (Same paths the EAS workflows watch.)
+      # Did the mobile app change since the last release that finished? Compared with the
+      # last successful run of this workflow, not just this push: GitHub replaces a queued
+      # run with a newer one, so a skipped release's app changes still go out with the next.
       - name: Check for mobile changes
         id: changes
         env:
+          GH_TOKEN: ${{ github.token }}
           BEFORE: ${{ github.event.before }}
           FORCE: ${{ inputs.mobile }}
         run: |
           if [ "$FORCE" = "true" ]; then
             echo "mobile=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          if [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            # Manual run or unknown previous commit: nothing to compare, so don't release the app.
+          LAST=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?branch=main&status=success&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // empty')
+          BASE="${LAST:-$BEFORE}"
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            # Nothing to compare with: don't release the app (start it by hand if needed).
             echo "mobile=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          if git diff --name-only "$BEFORE" "$GITHUB_SHA" -- \
+          echo "Comparing $BASE..$GITHUB_SHA"
+          if git diff --name-only "$BASE" "$GITHUB_SHA" -- \
               apps/mobile packages/shared package-lock.json ':(exclude,glob)**/*.md' | grep -q .; then
             echo "mobile=true" >> "$GITHUB_OUTPUT"
           else
