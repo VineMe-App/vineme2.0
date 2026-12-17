@@ -165,7 +165,13 @@ jobs:
       # approval on expo.dev before they are submitted.
       - name: Start the EAS Release workflow
         working-directory: apps/mobile
+        # bash adds -o pipefail, so a failed dispatch fails the job instead of being hidden by tee.
+        shell: bash
         run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::The mobile-release environment has no EXPO_TOKEN secret (docs/guides/deployment.md §4)."
+            exit 1
+          fi
           npx --yes eas-cli@latest workflow:run .eas/workflows/release.yml \
             --ref "$GITHUB_SHA" --non-interactive | tee eas.txt
           {
