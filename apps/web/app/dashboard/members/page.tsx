@@ -1,7 +1,8 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
 import { MemberSheet } from "@/components/dashboard/MemberSheet";
 import { MemberTableRow } from "@/components/dashboard/MemberTableRow";
 import { Button } from "@/components/ui/button";
@@ -30,40 +31,86 @@ import {
 import { fetchMembers } from "@/lib/dashboard/queries";
 import type { Member } from "@/lib/dashboard/types";
 import { useDashboardQuery } from "@/lib/dashboard/use-dashboard-query";
-import { memberStatusVariants } from "@/lib/dashboard/utils";
 import { cn } from "@/lib/utils";
 import { DashboardPage } from "@/components/dashboard/DashboardPage";
-import { people } from "@/lib/dashboard/terms";
+import { needsHelp, outcomes, people } from "@/lib/dashboard/terms";
 
 const PAGE_SIZE = 25;
 const NEW_WINDOW_DAYS = 30;
 
-type StatusFilter = "all" | keyof typeof memberStatusVariants;
 type Option = { label: string; value: string };
 
-const roles = [people.admin.label, people.leader.label, "Congregation"];
+/**
+ * The card filters, as they appear in the address (`?filter=needs-help`), so
+ * Overview and other pages can link straight to them.
+ */
+const memberFilters = {
+  connected: (m: Member) => m.outcome === "connected",
+  "not-yet-connected": (m: Member) => m.outcome === "not_yet_connected",
+  archived: (m: Member) => m.outcome === "archived",
+  "no-requests": (m: Member) => m.outcome === "no_requests",
+  "needs-help": (m: Member) => m.needsHelp,
+  new: (m: Member) => m.isNew,
+} satisfies Record<string, (m: Member) => boolean>;
+
+type MemberFilter = keyof typeof memberFilters;
+
+function isMemberFilter(value: string | null): value is MemberFilter {
+  return value !== null && value in memberFilters;
+}
+
+const filterLabels: Record<MemberFilter, string> = {
+  connected: outcomes.connected.label,
+  "not-yet-connected": outcomes.notYetConnected.label,
+  archived: outcomes.archived.label,
+  "no-requests": outcomes.noRequests.label,
+  "needs-help": needsHelp.needsHelp.label,
+  new: `New in ${NEW_WINDOW_DAYS} days`,
+};
+
+const roles = [
+  people.admin.label,
+  people.leader.label,
+  people.newcomer.label,
+  people.existingMember.label,
+];
 
 const sortOptions: Option[] = [
   { label: "Newest first", value: "newest" },
   { label: "Oldest first", value: "oldest" },
+  { label: "Most open requests", value: "open" },
   { label: "Name A to Z", value: "name" },
-  { label: "Group A to Z", value: "group" },
 ];
 
 const sorters: Record<string, (a: Member, b: Member) => number> = {
   newest: (a, b) => b.joinedAt.localeCompare(a.joinedAt),
   oldest: (a, b) => a.joinedAt.localeCompare(b.joinedAt),
+  open: (a, b) =>
+    b.pendingRequests - a.pendingRequests || a.name.localeCompare(b.name),
   name: (a, b) => a.name.localeCompare(b.name),
-  group: (a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name),
 };
 
 export default function MembersPage() {
+  // useSearchParams needs a Suspense boundary on prerendered pages.
+  return (
+    <Suspense fallback={null}>
+      <Members />
+    </Suspense>
+  );
+}
+
+function Members() {
   const result = useDashboardQuery(fetchMembers);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const filterParam = searchParams.get("filter");
+  const filter: MemberFilter | null = isMemberFilter(filterParam)
+    ? filterParam
+    : null;
   const members = useMemo(() => result.data ?? [], [result.data]);
 
   const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<StatusFilter>("all");
-  const [onlyNew, setOnlyNew] = useState(false);
   const [role, setRole] = useState<string>("all");
   const [groupFilter, setGroupFilter] = useState<Option>({
     label: "All groups",
@@ -81,27 +128,23 @@ export default function MembersPage() {
     setIsSheetOpen(true);
   };
 
-  const counts = useMemo(
-    () => ({
-      all: members.length,
-      Connected: members.filter((m) => m.status === "Connected").length,
-      "Not yet connected": members.filter(
-        (m) => m.status === "Not yet connected",
-      ).length,
-      "Looking for a group": members.filter(
-        (m) => m.status === "Looking for a group",
-      ).length,
-      new: members.filter((m) => m.isNew).length,
-    }),
-    [members],
-  );
+  const counts = useMemo(() => {
+    const tally = Object.fromEntries(
+      Object.entries(memberFilters).map(([key, test]) => [
+        key,
+        members.filter(test).length,
+      ]),
+    ) as Record<MemberFilter, number>;
+    return { ...tally, all: members.length };
+  }, [members]);
+  // People whose requests don't fit an outcome (added or left without ever
+  // reaching Attended), so the four outcome cards don't quite add up.
+  const checkData = members.filter((m) => m.outcome === "check_data").length;
 
   const groupOptions: Option[] = useMemo(() => {
-    const names = [...new Set(members.map((m) => m.group))].sort((a, b) => {
-      if (a === "Unassigned") return 1;
-      if (b === "Unassigned") return -1;
-      return a.localeCompare(b);
-    });
+    const names = [...new Set(members.flatMap((m) => m.groups))].sort((a, b) =>
+      a.localeCompare(b),
+    );
     return [
       { label: "All groups", value: "all" },
       ...names.map((name) => ({ label: name, value: name })),
@@ -112,29 +155,38 @@ export default function MembersPage() {
   const filtered = members
     .filter(
       (member) =>
-        (status === "all" || member.status === status) &&
-        (!onlyNew || member.isNew) &&
+        (!filter || memberFilters[filter](member)) &&
         (role === "all" || member.role === role) &&
-        (groupFilter.value === "all" || member.group === groupFilter.value) &&
+        (groupFilter.value === "all" ||
+          member.groups.includes(groupFilter.value)) &&
         (!needle ||
-          [member.name, member.group, member.role, member.status].some((value) =>
-            value.toLowerCase().includes(needle),
+          [member.name, member.role, member.status, ...member.groups].some(
+            (value) => value.toLowerCase().includes(needle),
           )),
     )
     .sort(sorters[sort.value]);
   const visible = filtered.slice(0, visibleCount);
 
   const hasFilters =
-    status !== "all" ||
-    onlyNew ||
+    filter !== null ||
     role !== "all" ||
     groupFilter.value !== "all" ||
     needle !== "";
 
+  const setFilter = (next: MemberFilter | null) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (next) params.set("filter", next);
+    else params.delete("filter");
+    const search = params.toString();
+    router.replace(search ? `${pathname}?${search}` : pathname, {
+      scroll: false,
+    });
+    setVisibleCount(PAGE_SIZE);
+  };
+
   const clearFilters = () => {
     setQuery("");
-    setStatus("all");
-    setOnlyNew(false);
+    setFilter(null);
     setRole("all");
     setGroupFilter({ label: "All groups", value: "all" });
     setVisibleCount(PAGE_SIZE);
@@ -146,43 +198,17 @@ export default function MembersPage() {
     setVisibleCount(PAGE_SIZE);
   };
 
-  const stats: {
-    label: string;
-    count: number;
-    isActive: boolean;
-    onClick: () => void;
-  }[] = [
-    {
-      label: "All members",
-      count: counts.all,
-      isActive: status === "all" && !onlyNew,
-      onClick: () => {
-        setStatus("all");
-        setOnlyNew(false);
-        setVisibleCount(PAGE_SIZE);
-      },
-    },
-    ...(["Connected", "Not yet connected", "Looking for a group"] as const).map(
-      (name) => ({
-        label: name,
-        count: counts[name],
-        isActive: status === name,
-        onClick: () => {
-          setStatus(status === name ? "all" : name);
-          setVisibleCount(PAGE_SIZE);
-        },
-      }),
-    ),
-    {
-      label: `New in ${NEW_WINDOW_DAYS} days`,
-      count: counts.new,
-      isActive: onlyNew,
-      onClick: () => {
-        setOnlyNew(!onlyNew);
-        setVisibleCount(PAGE_SIZE);
-      },
-    },
-  ];
+  const card = (key: MemberFilter) => ({
+    id: key,
+    label: filterLabels[key],
+    count: counts[key],
+    isActive: filter === key,
+    onClick: () => setFilter(filter === key ? null : key),
+  });
+  const outcomeCards = (
+    ["connected", "not-yet-connected", "archived", "no-requests"] as const
+  ).map(card);
+  const overlapCards = (["needs-help", "new"] as const).map(card);
 
   const isReady = result.status === "ready";
 
@@ -193,30 +219,45 @@ export default function MembersPage() {
         Everyone connected to your church on VineMe. Select a number to filter.
       </p>
 
-      <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-5">
-        {stats.map((stat) => (
-          <button
-            key={stat.label}
-            type="button"
-            aria-pressed={stat.isActive}
-            onClick={stat.onClick}
-            className={cn(
-              "rounded-2xl border bg-card p-4 text-left shadow-xs/5 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-              stat.isActive && "border-primary bg-accent ring-1 ring-primary",
-            )}
-          >
-            <p className="font-heading text-3xl font-bold text-foreground">
-              {isReady ? stat.count : "-"}
-            </p>
-            <p className="mt-1 text-muted-foreground text-sm">{stat.label}</p>
-          </button>
+      <div className="mt-8 flex flex-wrap items-stretch gap-3">
+        <StatCard
+          label="All members"
+          count={counts.all}
+          isReady={isReady}
+          isActive={filter === null}
+          onClick={() => setFilter(null)}
+        />
+        <span aria-hidden className="self-center text-muted-foreground">
+          =
+        </span>
+        {outcomeCards.map(({ id, ...stat }, index) => (
+          <div key={id} className="flex items-stretch gap-3">
+            {index > 0 ? (
+              <span aria-hidden className="self-center text-muted-foreground">
+                +
+              </span>
+            ) : null}
+            <StatCard {...stat} isReady={isReady} />
+          </div>
         ))}
+        <div className="flex items-stretch gap-3 border-l pl-3 sm:ml-auto">
+          {overlapCards.map(({ id, ...stat }) => (
+            <StatCard key={id} {...stat} isReady={isReady} dashed />
+          ))}
+        </div>
       </div>
+      {isReady && checkData > 0 ? (
+        <p className="mt-2 text-muted-foreground text-xs">
+          {checkData} {checkData === 1 ? "person has" : "people have"} a
+          request that was added or left without reaching Attended, so{" "}
+          {checkData === 1 ? "isn’t" : "aren’t"} in these four.
+        </p>
+      ) : null}
 
       <CardFrame className="mt-6">
         <CardFrameHeader>
           <CardFrameTitle>
-            {status === "all" ? "All members" : status}
+            {filter ? filterLabels[filter] : "All members"}
           </CardFrameTitle>
           <CardFrameDescription>
             {result.status === "loading"
@@ -239,7 +280,7 @@ export default function MembersPage() {
                 type="search"
                 name="member-search"
                 aria-label="Search members"
-                placeholder="Search by name, group, role or status"
+                placeholder="Search by name, group, role or stage"
                 value={query}
                 onChange={(event) =>
                   changeFilter(setQuery)(event.target.value)
@@ -307,14 +348,14 @@ export default function MembersPage() {
           </div>
         </div>
 
-        <Table variant="card" className="min-w-[720px]">
+        <Table variant="card" className="min-w-[880px]">
           <TableHeader>
             <TableRow>
+              <TableHead>{people.signedUp.label}</TableHead>
               <TableHead>Name</TableHead>
               <TableHead>Role</TableHead>
-              <TableHead>Group</TableHead>
+              <TableHead>Groups</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>{people.signedUp.label}</TableHead>
               <TableHead>
                 <span className="sr-only">Actions</span>
               </TableHead>
@@ -381,5 +422,39 @@ export default function MembersPage() {
         onOpenChange={setIsSheetOpen}
       />
     </DashboardPage>
+  );
+}
+
+function StatCard({
+  label,
+  count,
+  isReady,
+  isActive,
+  onClick,
+  dashed = false,
+}: {
+  label: string;
+  count: number;
+  isReady: boolean;
+  isActive: boolean;
+  onClick: () => void;
+  dashed?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={isActive}
+      onClick={onClick}
+      className={cn(
+        "min-w-28 rounded-2xl border bg-card p-4 text-left shadow-xs/5 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        dashed && "border-dashed",
+        isActive && "border-primary border-solid bg-accent ring-1 ring-primary",
+      )}
+    >
+      <p className="font-heading text-3xl font-bold text-foreground">
+        {isReady ? count : "-"}
+      </p>
+      <p className="mt-1 text-muted-foreground text-sm">{label}</p>
+    </button>
   );
 }

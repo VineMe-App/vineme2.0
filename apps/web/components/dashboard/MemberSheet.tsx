@@ -14,19 +14,33 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useAdmin } from "@/lib/dashboard/admin-context";
-import { fetchContactPhone, fetchMember } from "@/lib/dashboard/queries";
-import type { Member } from "@/lib/dashboard/types";
 import {
-  memberStatusVariants,
-  requestStatusLabel,
-} from "@/lib/dashboard/utils";
-import { people } from "@/lib/dashboard/terms";
+  fetchContactPhone,
+  fetchMember,
+  fetchMemberHistory,
+} from "@/lib/dashboard/queries";
+import type {
+  FollowUpState,
+  Member,
+  MemberHistory,
+  MemberRequest,
+} from "@/lib/dashboard/types";
+import { requestStatusLabel } from "@/lib/dashboard/utils";
+import { needsHelp, people } from "@/lib/dashboard/terms";
+import { getCardWording } from "@/lib/dashboard/follow-up-wording";
+import { furthestStageLabel } from "@/lib/dashboard/member-status";
+import { HistoryEntry, formatHistoryDate } from "@/components/dashboard/HistoryEntry";
 
 interface MemberSheetProps {
   member: Member | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
+
+type HistoryState =
+  | { status: "loading" }
+  | { status: "ready"; data: MemberHistory }
+  | { status: "error" };
 
 type PhoneState =
   | { status: "loading" }
@@ -104,6 +118,18 @@ function MemberDetails({ member }: { member: Member }) {
 
   const phone = phoneState.status === "ready" ? phoneState.phone : "";
   const [reviewId, setReviewId] = useState<string | null>(null);
+  const [history, setHistory] = useState<HistoryState>({ status: "loading" });
+
+  // Every request and note, loaded when the drawer opens.
+  useEffect(() => {
+    let isMounted = true;
+    fetchMemberHistory(admin, member.id)
+      .then((data) => isMounted && setHistory({ status: "ready", data }))
+      .catch(() => isMounted && setHistory({ status: "error" }));
+    return () => {
+      isMounted = false;
+    };
+  }, [admin, member.id]);
   const closeReview = useCallback(() => setReviewId(null), []);
 
   return (
@@ -131,17 +157,15 @@ function MemberDetails({ member }: { member: Member }) {
             <Badge variant="secondary" size="lg">
               {member.role}
             </Badge>
-            <Badge
-              variant={
-                memberStatusVariants[
-                  member.status as keyof typeof memberStatusVariants
-                ] ?? "outline"
-              }
-              size="lg"
-            >
-              {member.status}
+            <Badge variant="outline" size="lg">
+              {furthestStageLabel(member.furthestStage)}
             </Badge>
-            {member.isNewcomer ? (
+            {member.needsHelp ? (
+              <Badge variant="warning" size="lg">
+                {needsHelp.needsHelp.label}
+              </Badge>
+            ) : null}
+            {member.isNewcomer && member.role !== people.newcomer.label ? (
               <Badge variant="info" size="lg">
                 {people.newcomer.label}
               </Badge>
@@ -173,66 +197,188 @@ function MemberDetails({ member }: { member: Member }) {
             </p>
           </section>
 
-          <section aria-labelledby="member-groups">
-            <h3
-              id="member-groups"
-              className="font-medium text-muted-foreground text-sm"
-            >
-              Groups
-            </h3>
-            {member.memberships.length === 0 ? (
-              <p className="mt-1 text-muted-foreground text-sm">
-                Hasn&apos;t asked to join a group yet.
-              </p>
-            ) : (
-              <ul className="mt-2 space-y-2">
-                {member.memberships.map((membership) => (
-                  <li
-                    key={membership.id}
-                    className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2.5 text-sm"
-                  >
-                    <span className="min-w-0 flex-1 font-medium">
-                      {membership.group}
-                    </span>
-                    {membership.groupClosed ? (
-                      <Badge variant="outline">Group closed</Badge>
-                    ) : null}
-                    {membership.role === "leader" ? (
-                      <Badge variant="secondary">Leader</Badge>
-                    ) : null}
-                    <Badge
-                      variant={
-                        membership.status === "pending"
-                          ? "warning"
-                          : membership.status === "active"
-                            ? "secondary"
-                            : "outline"
-                      }
-                    >
-                      {requestStatusLabel(membership.status, membership.stage)}
-                    </Badge>
-                    {membership.status === "pending" ? (
-                      <Badge
-                        render={
-                          <button
-                            type="button"
-                            onClick={() => setReviewId(membership.id)}
-                            aria-label={`Review the request to ${membership.group}`}
-                          />
-                        }
-                      >
-                        Review
-                      </Badge>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <MemberRequests
+            requestCount={member.requestCount}
+            history={history}
+            onReview={setReviewId}
+          />
         </div>
       </SheetPanel>
 
       <FollowUpReview requestId={reviewId} onClose={closeReview} />
     </>
+  );
+}
+
+/** Pill colour by follow-up state, as on the Follow-ups cards. */
+const followUpBadge: Record<FollowUpState, "error" | "success" | "outline"> = {
+  needs_attention: "error",
+  on_track: "success",
+  needs_first_contact: "outline",
+};
+
+function plural(count: number, one: string, many = `${one}s`) {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+/**
+ * Every request the person has made (archived ones under Past requests), then
+ * everything noted on them, newest first.
+ */
+function MemberRequests({
+  requestCount,
+  history,
+  onReview,
+}: {
+  /** Every request in any service, so we can say how many are out of view. */
+  requestCount: number;
+  history: HistoryState;
+  onReview: (requestId: string) => void;
+}) {
+  if (history.status !== "ready") {
+    return (
+      <section aria-labelledby="member-groups">
+        <h3 id="member-groups" className="font-medium text-muted-foreground text-sm">
+          Groups
+        </h3>
+        <p className="mt-1 text-muted-foreground text-sm">
+          {history.status === "loading"
+            ? "Loading their requests..."
+            : "We could not load their requests. Close and reopen to try again."}
+        </p>
+      </section>
+    );
+  }
+
+  const { requests, notes } = history.data;
+  // Requests to groups in another service aren't in this admin's view.
+  const elsewhere = Math.max(0, requestCount - requests.length);
+  const current = requests.filter((request) => request.status !== "archived");
+  const past = requests.filter((request) => request.status === "archived");
+  const heading =
+    requests.length === 0
+      ? "Groups"
+      : `Groups · ${plural(requests.length, "request")}${
+          past.length ? `, ${past.length} archived` : ""
+        }`;
+
+  return (
+    <>
+      <section aria-labelledby="member-groups">
+        <h3 id="member-groups" className="font-medium text-muted-foreground text-sm">
+          {heading}
+        </h3>
+        {requests.length === 0 ? (
+          <p className="mt-1 text-muted-foreground text-sm">
+            {elsewhere
+              ? `${plural(elsewhere, "request")} to groups in another service, which you can't see here.`
+              : "Hasn't asked to join a group yet."}
+          </p>
+        ) : (
+          <>
+            {current.length ? (
+              <ul className="mt-2 space-y-2">
+                {current.map((request) => (
+                  <RequestRow key={request.id} request={request} onReview={onReview} />
+                ))}
+              </ul>
+            ) : null}
+            {elsewhere ? (
+              <p className="mt-2 text-muted-foreground text-xs">
+                {`Plus ${plural(elsewhere, "request")} to groups in another service, which you can't see here.`}
+              </p>
+            ) : null}
+            {past.length ? (
+              <details className="group mt-3">
+                <summary className="cursor-pointer select-none font-medium text-sm">
+                  Past requests ({past.length})
+                </summary>
+                <ul className="mt-2 space-y-2">
+                  {past.map((request) => (
+                    <RequestRow key={request.id} request={request} onReview={onReview} />
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+          </>
+        )}
+      </section>
+
+      <section aria-labelledby="member-notes">
+        <h3 id="member-notes" className="font-medium text-muted-foreground text-sm">
+          Notes history
+        </h3>
+        {notes.length === 0 ? (
+          <p className="mt-1 text-muted-foreground text-sm">Nothing noted yet.</p>
+        ) : (
+          <ol className="mt-3 space-y-3 border-l pl-4 text-sm">
+            {notes.map((note, index) => (
+              <HistoryEntry
+                key={`${note.at}-${index}`}
+                entry={note}
+                context={note.group}
+              />
+            ))}
+          </ol>
+        )}
+      </section>
+    </>
+  );
+}
+
+function RequestRow({
+  request,
+  onReview,
+}: {
+  request: MemberRequest;
+  onReview: (requestId: string) => void;
+}) {
+  const isPending = request.status === "pending";
+  const badges = (
+    <>
+      {request.groupClosed ? <Badge variant="outline">Group closed</Badge> : null}
+      {request.role === "leader" ? <Badge variant="secondary">Leader</Badge> : null}
+      {isPending ? (
+        <Badge variant={request.followUp ? followUpBadge[request.followUp] : "outline"}>
+          {getCardWording(request)}
+        </Badge>
+      ) : request.status === "archived" ? (
+        <Badge variant="outline">
+          Archived
+          {request.archivedAt ? ` ${formatHistoryDate(request.archivedAt)}` : ""}
+          {request.archiveReason ? ` · ${request.archiveReason}` : ""}
+        </Badge>
+      ) : (
+        <Badge variant={request.status === "active" ? "secondary" : "outline"}>
+          {requestStatusLabel(request.status, request.stage)}
+        </Badge>
+      )}
+    </>
+  );
+
+  if (!isPending) {
+    return (
+      <li className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2.5 text-sm">
+        <span className="min-w-0 flex-1 font-medium">{request.group}</span>
+        {badges}
+      </li>
+    );
+  }
+
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onReview(request.id)}
+        aria-label={`Open the request to ${request.group}`}
+        className="flex w-full flex-wrap items-center gap-2 rounded-lg border px-3 py-2.5 text-left text-sm outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span className="min-w-0 flex-1 font-medium">{request.group}</span>
+        {badges}
+        <span aria-hidden className="text-muted-foreground">
+          ›
+        </span>
+      </button>
+    </li>
   );
 }
