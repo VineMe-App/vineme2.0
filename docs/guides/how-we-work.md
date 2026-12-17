@@ -111,7 +111,7 @@ The number in the branch name moves the card to **In Progress** on the board. Me
 
 Title: `<type>(<scope>): <summary> (#<issue>)`. Body: the PR template, with `Closes #<issue>`.
 
-Five checks must pass before you can merge into `dev`:
+Four checks must pass before you can merge into `dev`:
 
 | Check | Fails when |
 | --- | --- |
@@ -119,7 +119,8 @@ Five checks must pass before you can merge into `dev`:
 | `supabase-gate` | A migration breaks backward compatibility, the database won't reset, RLS is missing, a security migration has no pgTAP test, or a pgTAP or Edge Function test fails |
 | `codeowner-gate` | The PR touches risky paths and Jacob or Tom hasn't approved. It shows red until they approve, then the same check re-runs and turns green on its own |
 | `issue-link` | No `Closes #n` and no issue number in the branch. Tiny docs fixes can use the `no-issue` label |
-| `docs-check` | The PR changes something the docs describe (a migration, Edge Function, env var, CI, `package.json`, or a new or removed screen) but no docs. Update the docs, or say why none changed in the PR's Docs section and add the `docs-not-needed` label |
+
+`docs-check` also runs. It doesn't block the merge, but fix or explain it: it fails when the PR changes something the docs describe (a migration, Edge Function, env var, CI, `package.json`, or a new or removed screen) and no docs. Update the docs, or say why none changed in the PR's Docs section and add the `docs-not-needed` label.
 
 ::: details Everything else that happens on a PR
 - **Risk label:** `risk:high` when any file matches [`.github/CODEOWNERS`](../../.github/CODEOWNERS) (`supabase/`, auth, API routes, `.github/`, security docs, ADRs, `CONTRIBUTING.md`, `AGENTS.md`, skills). Otherwise `risk:standard`.

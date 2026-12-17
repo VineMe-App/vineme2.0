@@ -47,7 +47,7 @@ Execute one GitHub issue end-to-end on a clean branch off `dev`, strictly within
    - Fill out `.github/PULL_REQUEST_TEMPLATE.md`, including its Docs section, and include `Closes #<number>`. Add the `docs-not-needed` label if step 4 found nothing to change.
 
 7. **See the PR through its checks (never merge)**
-   - Required checks on `dev`: `test (20.x)`, `supabase-gate`, `codeowner-gate`, `issue-link` and `docs-check`. If one fails, read its log, fix the cause on the branch and push again. Never weaken a check, test or ruleset to get it green.
+   - Required checks on `dev`: `test (20.x)`, `supabase-gate`, `codeowner-gate` and `issue-link`. `docs-check` isn't required but treat it the same way. If one fails, read its log, fix the cause on the branch and push again. Never weaken a check, test or ruleset to get it green.
    - If `dev` has moved on, rebase with `git fetch origin && git rebase origin/dev` and push with `--force-with-lease`.
    - If the PR is labelled `risk:high`, tell the user it needs approval from `@hugheshallettj` or `@tomoakley` (unless one of them is the author).
    - Tell the user how to test it: for mobile changes, scan the QR code in the Expo bot's comment with the VineMe (Dev) app; for web, open the Vercel preview link. Sign in as a seeded user (🐞 → Users in the dev app). List the steps that cover each acceptance criterion.

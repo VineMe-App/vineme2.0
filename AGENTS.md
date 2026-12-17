@@ -43,7 +43,7 @@ The human version of the whole workflow, from issue to release, is [docs/guides/
 
 - Start with `docs/README.md`. For system context, read `docs/architecture/README.md`, then the relevant `docs/architecture/*.md`.
 - Before proposing a change to architecture, data ownership, auth or RLS, check `docs/decisions/` (ADRs). Don't contradict an accepted ADR without saying so. Draft a new ADR (status Proposed) instead.
-- Before finishing any task, follow the "Update triggers" table in `docs/maintaining-docs.md` and update docs in the same change. Fill in the PR's Docs section with the docs you changed, or why none needed changing. The `docs-check` CI check fails a PR that changes a migration, Edge Function, env var, CI, `package.json` or route but no docs; add the `docs-not-needed` label only when every doc really is still correct.
+- Before finishing any task, follow the "Update triggers" table in `docs/maintaining-docs.md` and update docs in the same change. Fill in the PR's Docs section with the docs you changed, or why none needed changing. The `docs-check` CI check (a warning, not required to merge) fails a PR that changes a migration, Edge Function, env var, CI, `package.json` or route but no docs; treat a red `docs-check` as something to fix, and add the `docs-not-needed` label only when every doc really is still correct.
 - Never create `*_SUMMARY.md`, `final-*.md` or implementation-diary docs. Never edit `docs/archive/`.
 - If you can't confirm a fact from code or config, write `_TODO: confirm …_` rather than guessing.
 
