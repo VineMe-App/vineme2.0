@@ -33,6 +33,6 @@ docker compose up churchsuite mocks                                  # ChurchSui
 ## Deploying
 
 - **Dev project (`iacvrqgbtfnqkfserxmo`):** deployed by CI. The `Supabase Deploy` workflow runs `supabase functions deploy` (every function) on each merge to `dev` that touches `supabase/`.
-- **Production (`knwlfuysipixbwuzvyen`):** deployed by hand, one function at a time: `supabase functions deploy <name> --project-ref knwlfuysipixbwuzvyen`. Never deploy `dev-impersonate-user` to production. _TODO: confirm production's deployed functions match the repo, then add them to the production job in `.github/workflows/supabase-deploy.yml`._
+- **Production (`knwlfuysipixbwuzvyen`):** deployed by hand, one function at a time: `supabase functions deploy <name> --project-ref knwlfuysipixbwuzvyen`. Never deploy `dev-impersonate-user` to production. _TODO: confirm production's deployed functions match the repo, then add them to the `deploy-production` job in `.github/workflows/release.yml`._
 
 Note: `push-notify` is deployed under the name `push-notify-2` (see `config.toml`).

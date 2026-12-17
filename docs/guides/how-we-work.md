@@ -163,19 +163,23 @@ A release is a PR from `dev` into `main`, merged with **Create a merge commit** 
 ```mermaid
 flowchart LR
   M["Merge dev → main"] --> W["💻 Website<br/>live at once"]
-  M --> J["📱 JS-only change<br/>live at once (OTA)"]
-  M --> N["📱 Native change<br/>store build"]
-  N -->|"approve on expo.dev"| S["App Store / Play"]
   M --> P["🗄️ Migrations"]
-  P -->|"approve on GitHub"| DB["Production DB"]
+  P -->|"approve on GitHub<br/>(skipped if none)"| DB["Production DB"]
+  DB --> J["📱 JS-only change<br/>live (OTA)"]
+  DB --> N["📱 Native change<br/>store build"]
+  N -->|"approve on expo.dev"| S["App Store / Play"]
 ```
 
-1. Before approving the database run, open the run's summary: the `plan-production` job lists exactly which migrations will be applied. Approving applies them straight away.
+1. The `Release` workflow runs on GitHub. If there are database changes, open the run's summary first: the `plan-production` job lists exactly which migrations will be applied. Approving applies them straight away, and only then does the mobile release start.
 2. If the release changes an Edge Function, deploy it to production by hand before merging ([how](./edge-functions.md#deploying)).
 3. Store builds still need releasing from the store consoles by someone on those accounts (Olly for Apple).
 
-::: warning Mobile code reaches users before the database changes
-Mobile JavaScript goes live the moment `main` moves, before anyone approves the migrations. Migrations must also keep working for app versions people already have. Follow **Expand → Migrate → Contract**: add first, remove only once old builds have gone. `supabase-gate` blocks the common breaking changes.
+::: warning Migrations must work with the apps people already have
+The mobile release waits for the migrations, but people keep using older app versions for weeks. Follow **Expand → Migrate → Contract**: add first, remove only once old builds have gone. `supabase-gate` blocks the common breaking changes.
+:::
+
+::: tip Don't press "Update branch" on a release PR
+It would merge `main` into `dev`. Release PRs don't need to be up to date.
 :::
 
 ::: details Rolling back
