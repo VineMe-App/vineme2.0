@@ -119,6 +119,7 @@ Five checks must pass before you can merge into `dev`:
 | `supabase-gate` | A migration breaks backward compatibility, the database won't reset, RLS is missing, a security migration has no pgTAP test, or a pgTAP or Edge Function test fails |
 | `codeowner-gate` | The PR touches risky paths and Jacob or Tom hasn't approved. It shows red until they approve, then the same check re-runs and turns green on its own |
 | `issue-link` | No `Closes #n` and no issue number in the branch. Tiny docs fixes can use the `no-issue` label |
+| `reviewer-gate` | Someone under **Reviewers** hasn't reviewed yet, or someone's latest review requests changes. Passes when nobody is requested. It re-runs by itself when reviewers or reviews change |
 | `docs-check` | The PR changes something the docs describe (a migration, Edge Function, env var, CI, `package.json`, or a new or removed screen) but no docs. Update the docs, or say why none changed in the PR's Docs section and add the `docs-not-needed` label |
 
 ::: details Everything else that happens on a PR
@@ -146,7 +147,7 @@ Sign in as an invented person: 🐞 → **Users** in VineMe (Dev), or locally wi
 
 You merge your own PR once it's green by clicking **Merge when ready**. That adds it to the merge queue, which runs the checks once more on your PR combined with the latest `dev` and then squash-merges it. You don't need to press **Update branch** first; only rebase when GitHub says the branch has conflicts. If the queue's checks fail, your PR leaves the queue and nothing merges. A high-risk PR needs Jacob (`@hugheshallettj`) or Tom (`@tomoakley`) to approve first, unless one of them wrote it. Agents never merge.
 
-Want someone else, such as Olly, to look at your PR before it merges? Add them under **Reviewers** on the PR. A message in Slack isn't enough, because whoever merges won't see it. Before you merge any PR, check **Reviewers**: if someone requested there hasn't reviewed yet, wait for them or ask them first. GitHub won't stop you, because standard-risk PRs need no approvals.
+Want someone else, such as Olly, to look at your PR before it merges? Add them under **Reviewers** on the PR. A message in Slack isn't enough. The `reviewer-gate` check then stays red until they've reviewed, and while their latest review asks for changes. If you don't request anyone, nobody needs to review a standard-risk PR. If someone you requested no longer needs to look, remove them from **Reviewers**.
 
 ## 8. What happens after you merge
 
