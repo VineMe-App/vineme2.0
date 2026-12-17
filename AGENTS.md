@@ -43,7 +43,7 @@ The human version of the whole workflow, from issue to release, is [docs/guides/
 
 - Start with `docs/README.md`. For system context, read `docs/architecture/README.md`, then the relevant `docs/architecture/*.md`.
 - Before proposing a change to architecture, data ownership, auth or RLS, check `docs/decisions/` (ADRs). Don't contradict an accepted ADR without saying so. Draft a new ADR (status Proposed) instead.
-- Before finishing any task, follow the "Update triggers" table in `docs/maintaining-docs.md` and update docs in the same change.
+- Before finishing any task, follow the "Update triggers" table in `docs/maintaining-docs.md` and update docs in the same change. Fill in the PR's Docs section with the docs you changed, or why none needed changing. The `docs-check` CI check fails a PR that changes a migration, Edge Function, env var, CI, `package.json` or route but no docs; add the `docs-not-needed` label only when every doc really is still correct.
 - Never create `*_SUMMARY.md`, `final-*.md` or implementation-diary docs. Never edit `docs/archive/`.
 - If you can't confirm a fact from code or config, write `_TODO: confirm …_` rather than guessing.
 
@@ -96,12 +96,14 @@ Treat as **P1**:
 - Personal data (names, emails, phone numbers, notes) written to logs, analytics or Sentry.
 - App code that breaks live mobile builds: a mobile release reads a column, view or RPC that a migration in the same PR renames or removes.
 - A test skipped, deleted or loosened so that CI passes.
+- A change to who can see whom (RLS, contact details, roles) without the matching update to [`docs/security/safeguarding.md`](./docs/security/safeguarding.md), or a new column or table holding personal data without the data map in [`docs/security/data-protection.md`](./docs/security/data-protection.md).
+- A PR with the `docs-not-needed` label, or a Docs section saying "None", that does make a doc wrong.
 
 Treat as **P2**:
 
 - Dashboard or app UI showing invented data, placeholder numbers, or numbers calculated in components when a view already provides them.
 - Hard-coded colours, font sizes, spacing or radii in screens instead of theme tokens ([`DESIGN.md`](./DESIGN.md)).
-- A change that makes a doc wrong without updating it, per the "Update triggers" table in [`docs/maintaining-docs.md`](./docs/maintaining-docs.md) (for example a new personal-data column without the data map in `docs/security/data-protection.md`).
+- Any other change that makes a doc wrong without updating it, per the "Update triggers" table in [`docs/maintaining-docs.md`](./docs/maintaining-docs.md) (for example a new trigger missing from the "Background jobs" table in `docs/architecture/backend.md`). Name the doc and the line that's now wrong.
 - A new external service that receives personal data without an entry in the supplier table.
 
 Don't flag formatting, naming or style preferences, or anything lint and typecheck would catch.

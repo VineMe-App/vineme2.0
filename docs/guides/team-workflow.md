@@ -32,7 +32,7 @@ Match spec ceremony to change risk so lightweight maintenance stays fast while t
 | Sentry crashes, UI regressions, and non-sensitive bugs | **Bug Report** (`bug-report.yml`) | Summary, reproduction steps, expected vs actual output, and 1–3 acceptance checks (never paste real personal data or live exploit detail) |
 | Dependency bumps, docs tweaks, and routine lint/CI chores | **No spec needed** | Open a scoped branch and PR directly following [CONTRIBUTING.md](../../CONTRIBUTING.md) |
 
-- **Small-team AI division of labour:** Humans own intent, trust boundaries, and High-risk (`CODEOWNERS`) review; AI agents implement from the spec, write regression tests, and run `pre-pr-verify` + `security-audit`; deterministic CI (`test (20.x)`, `supabase-gate`, `codeowner-gate`, `issue-link`, CodeQL) enforces the floor. The whole flow is in [How we work](./how-we-work.md).
+- **Small-team AI division of labour:** Humans own intent, trust boundaries, and High-risk (`CODEOWNERS`) review; AI agents implement from the spec, write regression tests, and run `pre-pr-verify` + `security-audit`; deterministic CI (`test (20.x)`, `supabase-gate`, `codeowner-gate`, `issue-link`, `docs-check`, CodeQL) enforces the floor. The whole flow is in [How we work](./how-we-work.md).
 
 ### Labels overview
 
@@ -42,7 +42,7 @@ Match spec ceremony to change risk so lightweight maintenance stays fast while t
 - **Clergy Dashboard page & dev tags:** `overview`, `follow-ups`, `groups`, `members`, `insights`, `settings`, `shared`, `needs-dev`
 - **Triage & sizing:** `needs-triage`, `good first issue`, `urgent`, `size:S` (<1h), `size:M` (2–3h), `size:L` (>1 session)
 - **Automation (bot-managed):** `risk:standard`, `risk:high` (PR-only), `eas-build`, `codex`
-- **PR escape hatch:** `no-issue` lets a PR to `dev` pass the `PR Issue Link` check without a linked issue (small docs or tooling fixes only)
+- **PR escape hatch:** `no-issue` lets a PR to `dev` pass the `PR Issue Link` check without a linked issue (small docs or tooling fixes only); `docs-not-needed` lets a PR pass `docs-check` when every doc is still correct (give the reason in the PR's Docs section)
 
 ---
 
@@ -96,7 +96,7 @@ For the workflow to update the Org-level project automatically:
 1. **Add repo secret `PROJECT_AUTOMATION_TOKEN`:** Create a token (or GitHub App secret) with **Organization Projects (Read & Write)** and **Repository (Read)** access, then save it under **Settings → Secrets and variables → Actions → Repository secrets**. (Until set, the workflow logs a skip message and exits `0`.)
 2. **Confirm exact Status option names on `VineMe 3.0`:** Ensure the `Status` single-select field includes `Disputed / Backlog`, `Todo`, `In Progress`, `Code complete`, `Ready for QA`, `Done + Tested`, and `Blocked`.
 3. **Disable GitHub's built-in `Item closed → Done` workflow on `VineMe 3.0`:** Because `dev` is the default branch, merging `Closes #<n>` closes the issue immediately; disabling that built-in rule prevents GitHub from jumping the card past `Ready for QA`.
-4. **Make `issue-link` a required check:** add the `issue-link` status check to the `dev` branch ruleset (it's listed in `.github/rulesets/dev-branch-ruleset.json`; apply it with `scripts/setup-branch-protection.sh` or in **Settings → Rules → Rulesets**), so a PR without a linked issue can't merge.
+4. **Make `issue-link` a required check:** add the `issue-link` status check to the `dev` branch ruleset (it's listed in `.github/rulesets/dev-branch-ruleset.json`; apply it with `scripts/setup-branch-protection.sh` or in **Settings → Rules → Rulesets**), so a PR without a linked issue can't merge. Do the same for `docs-check`.
 
 ---
 

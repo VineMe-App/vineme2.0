@@ -56,6 +56,19 @@ Agents: check this table before finishing every task.
 | Design change (colours, type, components) | `DESIGN.md` and `design/components/` (see "Changing the design" there); then theme tokens in code |
 | Something already documented is now wrong | Fix it in this PR. If it's out of scope, open an issue labelled `docs` |
 
+## How it's enforced
+
+Every PR shows how the docs were kept up to date:
+
+1. **The skills.** `implement-issue` and `pre-pr-verify` have a docs step: go through the table above against the diff and update every doc it names.
+2. **The PR template.** Its Docs section says which docs changed, or "None, because …". A bare tick isn't enough.
+3. **`docs-check` (CI).** [`.github/workflows/pr-docs.yml`](../.github/workflows/pr-docs.yml) fails a PR to `dev` that changes a migration, Edge Function, `supabase/config.toml`, an `.env*.example`, mobile build config, CI, rulesets, `CODEOWNERS` or a `package.json`, or adds or removes a screen, page or route handler, but changes no markdown. Its job summary lists the docs to check. Rules: [`scripts/check-pr-docs.mjs`](../scripts/check-pr-docs.mjs). It can only tell that *some* doc changed, not the right one.
+4. **Review.** Codex treats safeguarding and data-map drift as P1 and other drift as P2 (see "Review guidelines" in `AGENTS.md`).
+
+If a change really leaves every doc correct (a refactor, a performance fix, a new index), add the `docs-not-needed` label and give the reason in the Docs section. Don't use it to put docs off: if a doc needs fixing and it's out of scope, open an issue labelled `docs` and link it.
+
+If you add a row to the table above that a file path can spot, add a matching rule to `scripts/check-pr-docs.mjs` and its test.
+
 ## Conventions
 
 - **File names:** `kebab-case.md`. Folder index files are `README.md`. ADRs are `NNNN-kebab-title.md`.
