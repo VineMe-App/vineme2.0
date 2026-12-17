@@ -26,7 +26,7 @@ import type { FollowUp } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
 import { stages as stageTerms } from "@/lib/dashboard/terms";
 
-/** Stages in journey order. Colours are an ordinal ramp: darkest = most urgent. */
+/** Stages in journey order, coloured from the chart palette (pale = earliest). */
 const stages: { id: FollowUpStage; label: string; color: string }[] = [
   { id: "not-reached", label: stageTerms.notContacted.label, color: "var(--chart-stage-1)" },
   { id: "reached-out", label: stageTerms.reachedOut.label, color: "var(--chart-stage-2)" },

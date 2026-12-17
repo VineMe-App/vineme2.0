@@ -88,8 +88,10 @@ export function ranks(rows: GroupRow[], column: Column) {
   return result;
 }
 
+/** Four fixed steps, so the difference between cells is easy to see. */
 function shade(share: number) {
-  return `color-mix(in srgb, var(--brand-pink) ${Math.round(share * 28)}%, transparent)`;
+  const step = share >= 0.75 ? 4 : share >= 0.5 ? 3 : share >= 0.25 ? 2 : 1;
+  return `var(--chart-shade-${step})`;
 }
 
 function Cell({

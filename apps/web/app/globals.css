@@ -100,14 +100,27 @@
   --input: color-mix(in srgb, var(--brand-dark) 15%, transparent);
   --ring: var(--brand-pink);
   /*
-   * Chart ramp for ordered stages (pink, dark = most urgent). One hue,
-   * monotone lightness, validated with `validate_palette.js --ordinal`:
-   * light end 2.34:1 on white, every step >= 0.06 OKLCH L apart.
+   * Chart palette (DEV-10). Values come from the colours in DESIGN.md
+   * ("Chart colours"); change them there first, then here. Each colour is the
+   * same in light and dark mode.
+   *
+   * Stages read as an order from pale (Not contacted) to Joyful Flame
+   * (Attended). None is red or green: those mean needs attention and on track.
    */
-  --chart-stage-1: #a60253;
-  --chart-stage-2: #d2056b;
-  --chart-stage-3: #ff0083;
-  --chart-stage-4: #fe7ea7;
+  --chart-stage-1: #d9b8e8;
+  --chart-stage-2: #9a569f;
+  --chart-stage-3: #fe7ea7;
+  --chart-stage-4: #ff0083;
+  --chart-archived: #7d7489;
+  --chart-no-requests: #e6e1ec;
+  --chart-needs-attention: var(--destructive);
+  --chart-on-track: var(--success);
+  --chart-needs-first-contact: #a79fad;
+  /* Table shading by share of the column's top value: <25, <50, <75, >=75%. */
+  --chart-shade-1: #ffebf5;
+  --chart-shade-2: #ffd1e9;
+  --chart-shade-3: #ffb3da;
+  --chart-shade-4: #ff8fc8;
   --sidebar: var(--color-neutral-50);
   --sidebar-foreground: color-mix(in srgb, var(--foreground) 64%, var(--sidebar));
   --sidebar-primary: var(--primary);

@@ -97,6 +97,10 @@ site. coss tokens are mapped onto them inside `.admin-theme`.
 | `--muted-foreground` | brand-dark at 65% | Helper text, descriptions |
 | `--destructive` (+ `-foreground`) | red 500 / 700 | Errors, destructive actions |
 | `--success`, `--warning`, `--info` | emerald / amber / blue | Status badges, alerts |
+| `--chart-stage-1` to `--chart-stage-4` | Lavender, Plum, Soft pink, Joyful Flame | Stages, in order: Not contacted, Reached out, Spoken to, Attended |
+| `--chart-archived`, `--chart-no-requests` | Purple-grey, Pale lilac | Archived and no requests, in every chart |
+| `--chart-needs-attention`, `--chart-on-track`, `--chart-needs-first-contact` | red, emerald, grey lilac | Follow-up state |
+| `--chart-shade-1` to `--chart-shade-4` | four pink steps | Table cells shaded by share of the column's top value |
 
 Rules:
 
@@ -108,7 +112,7 @@ Rules:
 - `.admin-theme *` sets the default border colour to `--border` (coss expects
   this; Tailwind's default is `currentColor`). Keep it in `@layer base`.
 - Dark mode is not supported. The `dark:` variants in coss files are inert.
-- Charts use the brand palette only: `--brand-pink` for the main series (never green), `--brand-dark` for the comparison series, and `--chart-stage-1` to `--chart-stage-4` for ordered stages (darkest pink = most urgent). Status badges still use emerald, amber and blue.
+- Charts use the chart tokens only (values and rules in the root `DESIGN.md`, "Chart colours"). Stages use `--chart-stage-1` to `--chart-stage-4` (pale = earliest), archived uses `--chart-archived`, and a single-measure series uses `--brand-pink` (never green). Red and green in a chart only ever mean needs attention and on track. Status badges still use emerald, amber and blue.
 
 ## Typography
 
