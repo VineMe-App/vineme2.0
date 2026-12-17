@@ -28,9 +28,9 @@ export const axisTick = { fill: "var(--muted-foreground)", fontSize: 12 };
 export const inProgressOpacity = 0.45;
 
 /** Archived, in every chart. */
-export const archivedColor = "var(--brand-dark)";
+export const archivedColor = "var(--chart-archived)";
 /** No requests: a pale neutral, so it reads as "not started". */
-export const noRequestsColor = "color-mix(in srgb, var(--brand-dark) 22%, transparent)";
+export const noRequestsColor = "var(--chart-no-requests)";
 
 export interface Series<K extends string = string> {
   key: K;

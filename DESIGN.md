@@ -50,12 +50,18 @@ colors:
     on-surface-variant: "#675A6D"
     outline: "#807286"
     outline-variant: "#EEDDF3"
-    success: "#006E18"
-    on-success: "#FFFFFF"
-    success-container: "#C9FFBE"
-    on-success-container: "#002203"
-    error: "#BA1A1A"
-    on-error: "#FFFFFF"
+    success: "#00BC7D"
+    success-foreground: "#007A55"
+    success-tint: "#EBFAF5"
+    warning: "#FE9A00"
+    warning-foreground: "#BB4D00"
+    warning-tint: "#FFF7EB"
+    info: "#2B7FFF"
+    info-foreground: "#1447E6"
+    info-tint: "#EEF5FF"
+    error: "#FB2C36"
+    error-foreground: "#C10007"
+    error-tint: "#FFEEEF"
   dark:
     primary: "#FFB1C5"
     on-primary: "#65002F"
@@ -74,13 +80,73 @@ colors:
     on-surface-variant: "#D1C1D7"
     outline: "#9A8CA0"
     outline-variant: "#473B4E"
-    success: "#7DDC78"
-    on-success: "#003908"
-    success-container: "#005310"
-    on-success-container: "#99F991"
-    error: "#FFB4AB"
-    on-error: "#690005"
+    success: "#00D492"
+    success-foreground: "#5EE9B5"
+    success-tint: "#253E44"
+    warning: "#FFB900"
+    warning-foreground: "#FFD230"
+    warning-tint: "#4E3A2D"
+    info: "#51A2FF"
+    info-foreground: "#8EC5FF"
+    info-tint: "#323655"
+    error: "#FF6467"
+    error-foreground: "#FFA2A2"
+    error-tint: "#4E2D3D"
+  chart:
+    stage-1: "#D9B8E8"
+    stage-2: "#9A569F"
+    stage-3: "#FE7EA7"
+    stage-4: "#FF0083"
+    archived: "#7D7489"
+    no-requests: "#E6E1EC"
+    needs-first-contact: "#A79FAD"
+    shade-1: "#FFEBF5"
+    shade-2: "#FFD1E9"
+    shade-3: "#FFB3DA"
+    shade-4: "#FF8FC8"
 ```
+
+### Status colours
+
+Status colours mean status and nothing else. Each has a base (dots, icons,
+bars), a `-foreground` for text, and a `-tint` for badge backgrounds. Dark mode
+moves one step lighter so they stay visible on dark cards.
+
+| Token | Light | Dark | Used for |
+|---|---|---|---|
+| `success` (Emerald) | `#00BC7D` | `#00D492` | Connected, on track |
+| `warning` (Amber) | `#FE9A00` | `#FFB900` | Pending |
+| `info` (Blue) | `#2B7FFF` | `#51A2FF` | Waiting |
+| `error` (Red) | `#FB2C36` | `#FF6467` | Errors, needs attention |
+
+On the web these are `--success`, `--warning`, `--info` and `--destructive`
+(Tailwind 500 and 700 in light mode, 400 and 300 in dark mode).
+
+### Chart colours
+
+Every chart uses the `chart` tokens and nothing else. Each one is the same in
+light and dark mode.
+
+| Token | Name | Value | Used for |
+|---|---|---|---|
+| `stage-1` | Lavender | `#D9B8E8` | Not contacted, not yet connected, pending |
+| `stage-2` | Plum | `#9A569F` | Reached out, needs a data check |
+| `stage-3` | Soft pink | `#FE7EA7` | Spoken to |
+| `stage-4` | Joyful Flame | `#FF0083` | Attended, connected, added, single-measure bars |
+| `archived` | Purple-grey | `#7D7489` | Archived, in every chart, and closed reasons |
+| `no-requests` | Pale lilac | `#E6E1EC` | Signed up but no requests yet |
+| `needs-first-contact` | Grey lilac | `#A79FAD` | Needs first contact (a neutral, neither red nor green) |
+| `shade-1` to `shade-4` | Pink steps | `#FFEBF5` `#FFD1E9` `#FFB3DA` `#FF8FC8` | Table cells shaded by share of the column's top value (<25%, 25–50%, 50–75%, 75% and over), with Deep Faith text |
+
+- The four stages read as an order, from pale (Not contacted) to Joyful Flame
+  (Attended). None is red or green: in charts, red means needs attention
+  (`error`) and green means on track (`success`).
+- On the `#2C2235` dark card every chart colour is at least 3:1. On white,
+  Lavender (1.75:1), Soft pink (2.4:1), Grey lilac (2.6:1) and Pale lilac
+  (1.3:1) are below 3:1, so a chart never relies on colour alone: every chart
+  has a legend, labels or counts, and a table view.
+- Stacked bars keep a 2px gap between segments so neighbouring colours stay
+  apart for colour-blind readers.
 
 ## Typography
 
@@ -287,6 +353,11 @@ can change any of these; update this list when they do.
 5. **Dashboard navigation stays a sticky top bar for now.** A side navigation
    rail (as "Layout & Spacing" describes) is likely later; don't change it
    unless a task asks for it.
+6. **Status colours follow the dashboard** (Dan, December 2026): emerald,
+   amber, blue and red, as in "Status colours", replace the darker Stitch
+   success (`#006E18`) and error (`#BA1A1A`).
+7. **Chart palette** (Dan, December 2026, DEV-10): the six chart colours and
+   four table shades in "Chart colours", the same in light and dark mode.
 
 ## Changing the design
 

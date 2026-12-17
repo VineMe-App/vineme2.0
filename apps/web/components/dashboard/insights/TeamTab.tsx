@@ -65,8 +65,8 @@ import {
 } from "./charts";
 
 const lineColors: Record<InTimeMeasure, string> = {
-  reachedOut: "var(--brand-dark)",
-  spokenTo: "var(--brand-pink)",
+  reachedOut: "var(--chart-stage-2)",
+  spokenTo: "var(--chart-stage-3)",
   attended: "var(--chart-stage-4)",
 };
 
