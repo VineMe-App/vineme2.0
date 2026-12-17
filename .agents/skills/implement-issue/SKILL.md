@@ -31,18 +31,23 @@ Execute one GitHub issue end-to-end on a clean branch off `dev`, strictly within
    - Never fabricate data, fields, or metrics not in the database.
    - If schema, view, or RLS changes are needed, follow the `supabase-migration` skill (`npm run db:migration:new`, `security_invoker = true`, `npm run db:reset`, `npm run db:types`).
 
-4. **Verify before presenting**
+4. **Update the docs in the same branch**
+   - Go through the "Update triggers" table in `docs/maintaining-docs.md` against `git diff --name-status origin/dev...HEAD` and update every doc it names. Fix anything already documented that this change makes wrong.
+   - Draft a Proposed ADR if the change makes a significant technical decision or changes who can see whom.
+   - Write down which docs you changed, or why none needed changing, for the PR's Docs section. Use the `docs-not-needed` label only when every doc really is still correct.
+
+5. **Verify before presenting**
    - Follow the `pre-pr-verify` skill for every touched scope (`apps/web`, `apps/mobile`, `packages/shared`, `supabase/`).
    - Provide concise manual or browser verification steps tied directly to the issue's acceptance criteria.
 
-5. **Commit and open PR (only when approved)**
+6. **Commit and open PR (only when approved)**
    - Confirm with the user before committing, pushing, or opening a PR.
    - Target `dev` (merged via **Squash and merge**).
    - Format the PR title as `<type>(<scope>): <concise summary> (#<number>)`.
-   - Fill out `.github/PULL_REQUEST_TEMPLATE.md` and include `Closes #<number>`.
+   - Fill out `.github/PULL_REQUEST_TEMPLATE.md`, including its Docs section, and include `Closes #<number>`. Add the `docs-not-needed` label if step 4 found nothing to change.
 
-6. **See the PR through its checks (never merge)**
-   - Required checks on `dev`: `test (20.x)`, `supabase-gate`, `codeowner-gate` and `issue-link`. If one fails, read its log, fix the cause on the branch and push again. Never weaken a check, test or ruleset to get it green.
+7. **See the PR through its checks (never merge)**
+   - Required checks on `dev`: `test (20.x)`, `supabase-gate`, `codeowner-gate`, `issue-link` and `docs-check`. If one fails, read its log, fix the cause on the branch and push again. Never weaken a check, test or ruleset to get it green.
    - If `dev` has moved on, rebase with `git fetch origin && git rebase origin/dev` and push with `--force-with-lease`.
    - If the PR is labelled `risk:high`, tell the user it needs approval from `@hugheshallettj` or `@tomoakley` (unless one of them is the author).
    - Tell the user how to test it: for mobile changes, scan the QR code in the Expo bot's comment with the VineMe (Dev) app; for web, open the Vercel preview link. Sign in as a seeded user (🐞 → Users in the dev app). List the steps that cover each acceptance criterion.

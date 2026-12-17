@@ -22,6 +22,8 @@
 /scripts/project-triage.test.mjs @hugheshallettj @tomoakley
 /scripts/codeowner-gate.mjs @hugheshallettj @tomoakley
 /scripts/codeowner-gate.test.mjs @hugheshallettj @tomoakley
+/scripts/check-pr-docs.mjs @hugheshallettj @tomoakley
+/scripts/check-pr-docs.test.mjs @hugheshallettj @tomoakley
 
 # Auth, permissions, server API routes, and Supabase client wiring
 /apps/web/lib/supabase/ @hugheshallettj @tomoakley

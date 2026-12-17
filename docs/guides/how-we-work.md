@@ -111,7 +111,7 @@ The number in the branch name moves the card to **In Progress** on the board. Me
 
 Title: `<type>(<scope>): <summary> (#<issue>)`. Body: the PR template, with `Closes #<issue>`.
 
-Four checks must pass before you can merge into `dev`:
+Five checks must pass before you can merge into `dev`:
 
 | Check | Fails when |
 | --- | --- |
@@ -119,6 +119,7 @@ Four checks must pass before you can merge into `dev`:
 | `supabase-gate` | A migration breaks backward compatibility, the database won't reset, RLS is missing, a security migration has no pgTAP test, or a pgTAP or Edge Function test fails |
 | `codeowner-gate` | The PR touches risky paths and Jacob or Tom hasn't approved. It shows red until they approve, then the same check re-runs and turns green on its own |
 | `issue-link` | No `Closes #n` and no issue number in the branch. Tiny docs fixes can use the `no-issue` label |
+| `docs-check` | The PR changes something the docs describe (a migration, Edge Function, env var, CI, `package.json`, or a new or removed screen) but no docs. Update the docs, or say why none changed in the PR's Docs section and add the `docs-not-needed` label |
 
 ::: details Everything else that happens on a PR
 - **Risk label:** `risk:high` when any file matches [`.github/CODEOWNERS`](../../.github/CODEOWNERS) (`supabase/`, auth, API routes, `.github/`, security docs, ADRs, `CONTRIBUTING.md`, `AGENTS.md`, skills). Otherwise `risk:standard`.
@@ -201,6 +202,7 @@ No SQL in the dashboard, no `supabase db push`, no migrations through an agent's
 | --- | --- |
 | GitHub refuses your branch | Rename it to `<type>/<issue>-<slug>` (§4) |
 | `issue-link` fails | Add `Closes #n` to the PR description |
+| `docs-check` fails | Its job summary lists the docs to check. Update them, or add `docs-not-needed` and give the reason in the PR's Docs section ([Maintaining the docs](../maintaining-docs.md#update-triggers-if-you-change-x-update-y)) |
 | "Branch out of date" | Rebase on `origin/dev`, push with `--force-with-lease` |
 | No Expo comment or QR code won't load | [Test a PR on your phone › If it doesn't work](./test-a-pr-on-your-phone.md#if-it-doesn-t-work) |
 | Sentry alert in `#sentry-alerts` | [Team workflow › Slack, GitHub and Sentry](./team-workflow.md#_4-slack-github-and-sentry) |

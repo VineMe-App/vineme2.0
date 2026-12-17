@@ -36,6 +36,7 @@ export const NOT_FOR_NEW_ISSUES = [
   'eas-build',
   'codex',
   'no-issue',
+  'docs-not-needed',
   'wontfix',
 ];
 /** Types that don't need a size: the work is a choice or an answer, not a build. */

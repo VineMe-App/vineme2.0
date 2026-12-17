@@ -1,0 +1,49 @@
+name: PR Docs
+
+# Fails a PR to dev that changes something the docs describe (migrations,
+# Edge Functions, env vars, CI, dependencies, new routes) but changes no docs.
+# Rules: scripts/check-pr-docs.mjs, which mirrors the "Update triggers" table
+# in docs/maintaining-docs.md.
+# Escape hatch: the `docs-not-needed` label, with the reason in the PR's Docs section.
+# In the dev merge queue (merge_group) the check passes straight away: a PR
+# can only join the queue once this check is green on the PR itself.
+
+on:
+  pull_request:
+    branches: [dev]
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+  merge_group:
+
+concurrency:
+  group: pr-docs-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  docs-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge queue
+        if: github.event_name == 'merge_group'
+        run: echo "Docs were checked on the PR before it joined the merge queue."
+
+      - name: Checkout the PR merged with dev
+        if: github.event_name != 'merge_group'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Setup Node.js
+        if: github.event_name != 'merge_group'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+
+      - name: Check docs changed with the code
+        if: github.event_name != 'merge_group'
+        run: |
+          set -euo pipefail
+          # HEAD is GitHub's merge of the PR into dev; HEAD^1 is dev.
+          git diff --name-status --no-renames HEAD^1 HEAD | node scripts/check-pr-docs.mjs

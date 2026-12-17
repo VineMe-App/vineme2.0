@@ -33,6 +33,10 @@
 ## How to test
 <!-- Steps a reviewer can follow: scan the Expo QR code in VineMe (Dev) or open the Vercel preview, sign in as a seeded user (🐞 → Users), then check each acceptance criterion. -->
 
-## Documentation
-- [ ] Docs updated per the "Update triggers" table in `docs/maintaining-docs.md`, or none affected
-- [ ] ADR added in `docs/decisions/` if this makes a significant technical decision
+## Docs
+<!-- Required. Go through the "Update triggers" table in docs/maintaining-docs.md against this diff, then write one of:
+     Updated: docs/architecture/backend.md (Edge Functions table), docs/security/data-protection.md (data map)
+     None, because: <why every doc is still correct>. Also add the docs-not-needed label if the docs-check fails. -->
+Updated:
+
+- [ ] ADR added in `docs/decisions/` (status Proposed) if this makes a significant technical decision

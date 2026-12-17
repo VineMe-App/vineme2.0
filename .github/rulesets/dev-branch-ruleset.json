@@ -54,6 +54,10 @@
           {
             "context": "issue-link",
             "integration_id": 15368
+          },
+          {
+            "context": "docs-check",
+            "integration_id": 15368
           }
         ]
       }
