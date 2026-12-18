@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { ReferralService } from '../referrals';
 import { supabase } from '../supabase';
-import * as notifications from '../notifications';
 
 jest.mock('../supabase', () => ({
   supabase: {
@@ -20,8 +19,13 @@ jest.mock('../notifications', () => ({
 describe('ReferralService Edge Function response handling', () => {
   const mockFrom = supabase.from as jest.MockedFunction<any>;
   const mockInvoke = supabase.functions.invoke as jest.MockedFunction<any>;
-  const mockNotifyLeaders =
-    notifications.triggerNewGroupReferralReceivedNotification as jest.MockedFunction<any>;
+  // The client-side notifier no longer exists (leaders are notified server-side);
+  // the mock stays so the test still proves nothing tries to call it.
+  const mockNotifyLeaders = (
+    jest.requireMock('../notifications') as {
+      triggerNewGroupReferralReceivedNotification: jest.MockedFunction<any>;
+    }
+  ).triggerNewGroupReferralReceivedNotification;
 
   let service: ReferralService;
 

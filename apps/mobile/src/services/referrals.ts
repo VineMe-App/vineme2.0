@@ -1,6 +1,5 @@
 import { supabase } from './supabase';
 import { authService } from './auth';
-import { triggerReferralAcceptedNotification } from './notifications';
 import type {
   GroupReferralWithDetails,
   GeneralReferralWithDetails,

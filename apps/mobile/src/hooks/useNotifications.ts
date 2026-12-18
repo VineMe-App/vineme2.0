@@ -35,6 +35,7 @@ import {
 } from '../services/notifications';
 import { useAuthStore } from '../stores/auth';
 import { supabase } from '../services/supabase';
+import { validateActionUrl } from '../utils/notificationFormatting';
 import type {
   Notification,
   NotificationQueryOptions,
@@ -1016,8 +1017,11 @@ const getDefaultNotificationTarget = (notification: Notification): string => {
   }
 };
 
-const resolveNotificationTarget = (notification: Notification): string => {
+export const resolveNotificationTarget = (
+  notification: Notification
+): string => {
   if (notification.action_url) {
+    let candidate = notification.action_url;
     if (
       notification.type === 'friend_request_received' ||
       notification.type === 'friend_request_accepted'
@@ -1029,13 +1033,17 @@ const resolveNotificationTarget = (notification: Notification): string => {
           : notification.data.acceptedByUserId
       );
       if (resolved) {
-        return resolved;
+        candidate = resolved;
       }
     }
-    return notification.action_url;
+
+    if (validateActionUrl(candidate).isValid) {
+      return candidate;
+    }
   }
 
-  return getDefaultNotificationTarget(notification);
+  const fallback = getDefaultNotificationTarget(notification);
+  return validateActionUrl(fallback).isValid ? fallback : '/(tabs)';
 };
 
 export const useNotificationNavigation = () => {
