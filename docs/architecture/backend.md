@@ -132,6 +132,7 @@ Per-function settings (`verify_jwt`, entrypoint, import map) live in `supabase/c
 | ChurchSuite contact sync | `AFTER INSERT/UPDATE OF church_id ON users` trigger | on change | `create-churchsuite-contact` |
 | Push on new notification | Database webhook on `notifications` insert (commented out in the initial migration, so it's configured in the Supabase dashboard; confirm it there) | on insert | `push-notify-2` |
 | Default notification settings | `AFTER INSERT ON users` trigger | on insert | SQL only |
+| Events immutable columns guard | `BEFORE UPDATE ON events` trigger (`trg_events_guard_immutable_columns`) | on update | SQL only |
 
 Local helpers: `npm run cron:status`, `npm run cron:disable`, `npm run cron:enable`.
 
