@@ -36,6 +36,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { AuthLoadingAnimation } from '@/components/auth/AuthLoadingAnimation';
 import { Input } from '@/components/ui/Input';
+import { AppVersionInfo } from '@/components/ui/AppVersionInfo';
 // Admin dashboard summary moved to /admin route
 
 export default function ProfileScreen() {
@@ -507,6 +508,8 @@ export default function ProfileScreen() {
             style={styles.deleteButton}
           />
         </View>
+
+        <AppVersionInfo />
 
         {/* Bottom spacing to ensure content is visible above navbar */}
         <View style={styles.bottomSpacing} />

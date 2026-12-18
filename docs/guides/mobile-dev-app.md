@@ -17,6 +17,8 @@ It talks to the dev Supabase project (dummy data only), not production.
 
 There is also **"VineMe (Preview)"** (`com.pilotlight.vineme.preview`). It looks and behaves like the live app, with no developer launcher and no QR codes, and always runs whatever is on `dev` (updated over the air on each merge). Use it for demos, church staff and other testers who aren't developers. It also uses the dev database. Install it the same way: Android APK from the build page of the latest "Dev preview" workflow run on expo.dev, iOS from TestFlight (App Store Connect → VineMe (Preview)).
 
+To see which code a phone is running, scroll to the bottom of the **Profile** tab: it shows the version, the update channel and either the short update ID or "built-in" (the code the build shipped with). An over-the-air update downloads when the app opens and applies the next time it opens, so close and reopen the app twice after a merge.
+
 | App | Runs | Use it for |
 | --- | --- | --- |
 | VineMe (Dev) | Any PR, by QR code, or your laptop's code | Developers trying work in progress |
