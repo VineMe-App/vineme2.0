@@ -9,7 +9,7 @@ Last verified against code: 2026-11-22
 | Question | Today | Where |
 | --- | --- | --- |
 | Who sees a requester's contact details? | The group's leaders, as soon as the request is sent. The app warns first. | [ADR-0006](../decisions/0006-join-requests-share-contact-details-by-notice.md), `GroupDetail.tsx` |
-| Who sees members' contact details otherwise? | Church admins, through `get_user_contact_admin` | [backend.md](../architecture/backend.md#access-control) |
+| Who sees members' contact details otherwise? | Church admins, through `get_user_contact_admin`, authorised against the service-role-managed `public.church_admins` table | [backend.md](../architecture/backend.md#access-control), [ADR-0026](../decisions/0026-church-admins-tenant-scope-table.md) |
 | Are requests vetted before reaching leaders? | No. Requests go straight to leaders. | [groups & join requests](../features/groups-and-join-requests/README.md#not-built-yet) |
 | Vulnerable people | `users.is_vulnerable`, from the ChurchSuite tag, synced daily | [ADR-0005](../decisions/0005-churchsuite-source-of-truth-for-vulnerable-flag.md) |
 | Under-18s | No age or date of birth is stored, so the app can't check age. | `users` table |

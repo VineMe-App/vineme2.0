@@ -156,6 +156,7 @@ const sidebar = [
       { text: '0023 OTA updates and EAS Workflows', link: '/decisions/0023-ota-updates-and-eas-workflows' },
       { text: '0024 DESIGN.md as design source of truth', link: '/decisions/0024-design-md-from-stitch' },
       { text: '0025 Run every test in CI', link: '/decisions/0025-run-every-test-in-ci' },
+      { text: '0026 Church admin tenant scope', link: '/decisions/0026-church-admins-tenant-scope-table' },
     ] },
     ],
   },

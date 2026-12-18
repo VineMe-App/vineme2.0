@@ -28,6 +28,8 @@ erDiagram
   churches ||--o{ services : has
   churches ||--o{ groups : has
   churches ||--o{ users : "belongs to"
+  users ||--o{ church_admins : "administers"
+  churches ||--o{ church_admins : "managed by"
   services ||--o{ groups : "meets at"
   groups ||--o{ group_memberships : has
   users ||--o{ group_memberships : "requests / joins"
@@ -62,7 +64,7 @@ Journey status changes are recorded in `group_membership_notes` with `note_type 
 
 ## Access control
 
-- **RLS everywhere.** Policies scope rows to the caller's church and role.
+- **RLS everywhere.** Policies scope rows to the caller's church and role. Church-admin tenant scope is stored in the service-role-managed `public.church_admins` table and checked via `is_church_admin_of(uuid)` / `is_service_admin_of(uuid)` rather than editable columns on `public.users` ([ADR-0026](../decisions/0026-church-admins-tenant-scope-table.md)).
 - **Views** use `security_invoker = true` so RLS applies as the caller. See [ADR-0004](../decisions/0004-rls-and-security-invoker-views.md).
 - **RPCs** (`SECURITY DEFINER`) are used where a client needs a controlled, checked operation. The ones called from app code:
 
