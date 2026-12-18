@@ -102,10 +102,14 @@ colors:
     archived: "#8C6E89"
     no-requests: "#DDAADE"
     needs-first-contact: "#A79FAD"
-    shade-1: "#FFEBF5"
-    shade-2: "#FFD1E9"
-    shade-3: "#FFB3DA"
-    shade-4: "#FF8FC8"
+    shade-1: "#FFEAF1"
+    shade-2: "#FFCBDC"
+    shade-3: "#FFA4C2"
+    shade-4: "#FF75A3"
+    shade-1-dark: "#4C2E46"
+    shade-2-dark: "#6B3B56"
+    shade-3-dark: "#8B4767"
+    shade-4-dark: "#AB5477"
 ```
 
 ### Status colours
@@ -127,8 +131,8 @@ On the web these are `--success`, `--warning`, `--info` and `--destructive`
 ### Chart colours
 
 Every chart uses the `chart` tokens and nothing else. Each one is the same in
-light and dark mode, except `stage-1`, which changes to `stage-1-dark` on dark
-cards. Joyful Flame (`#FF0083`) stays the brand accent but is not a chart
+light and dark mode, except `stage-1` and the table shades, which have `-dark`
+values for dark cards and rows. Joyful Flame (`#FF0083`) stays the brand accent but is not a chart
 colour: it marks things people can act on.
 
 | Token | Name | Value | Used for |
@@ -142,7 +146,8 @@ colour: it marks things people can act on.
 | `archived` | Mauve grey | `#8C6E89` | Archived, in every chart, and closed reasons |
 | `no-requests` | Lavender | `#DDAADE` | Signed up but no requests yet |
 | `needs-first-contact` | Grey lilac | `#A79FAD` | Needs first contact (a neutral, neither red nor green) |
-| `shade-1` to `shade-4` | Pink steps | `#FFEBF5` `#FFD1E9` `#FFB3DA` `#FF8FC8` | Table cells shaded by share of the column's top value (<25%, 25–50%, 50–75%, 75% and over), with Deep Faith text |
+| `shade-1` to `shade-4` | Pink steps | `#FFEAF1` `#FFCBDC` `#FFA4C2` `#FF75A3` | Table cells shaded by share of the column's top value (<25%, 25–50%, 50–75%, 75% and over), with Deep Faith text |
+| `shade-1-dark` to `shade-4-dark` | Plum pink steps | `#4C2E46` `#6B3B56` `#8B4767` `#AB5477` | The same cells in dark mode, with white text |
 
 - Still waiting has the strongest contrast in both modes, so the people who
   need a first contact stand out. No stage is red or green: in charts, red
@@ -155,6 +160,18 @@ colour: it marks things people can act on.
   `no-requests` in one chart.
 - Stacked bars keep a 2px gap between segments so neighbouring colours stay
   apart for colour-blind readers.
+
+### Showing a stage outside a chart
+
+- A stage badge is white with a thin border, dark text and an 8px dot in the
+  stage colour. Never fill the badge with the stage colour: white and dark text
+  are both hard to read on some of them.
+- A heading for a stage has the same dot in front of it. Counts beside it stay
+  one colour.
+- Always write the stage's name next to the dot. The dot is never the only clue.
+- Circles mean status. Use another shape for anything else, such as a note.
+- On a filled stage circle (the steps a leader ticks in the app), use white text
+  on Blackberry and Plum, and Deep Faith text on Orchid and Soft pink.
 
 ## Typography
 
@@ -367,7 +384,8 @@ can change any of these; update this list when they do.
 7. **Chart palette** (Dan, December 2026, DEV-10): the chart colours and
    four table shades in "Chart colours". Joyful Flame is no longer a chart
    colour, because it clashed with buttons. Only the still waiting colour
-   changes between light and dark mode.
+   and the table shades change between light and dark mode. Stages outside
+   charts are shown as a dot beside dark text.
 
 ## Changing the design
 

@@ -28,7 +28,7 @@ export type PendingChartView = "stage" | "follow-up";
 
 type Series = { id: string; label: string; color: string };
 
-/** Stages in journey order, coloured from the chart palette (pale = earliest). */
+/** Stages in journey order, coloured from the chart palette. */
 const stageSeries: Series[] = [
   { id: "not-reached", label: stageTerms.notContacted.label, color: "var(--chart-stage-1)" },
   { id: "reached-out", label: stageTerms.reachedOut.label, color: "var(--chart-stage-2)" },

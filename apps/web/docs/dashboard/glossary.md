@@ -180,11 +180,12 @@ This answers a different question from needs attention. Needs attention asks "is
 | Needs attention | Red | `--chart-needs-attention` (`--destructive`) |
 | On track | Green (emerald) | `--chart-on-track` (`--success`) |
 | Needs first contact | Grey lilac `#A79FAD`, neither red nor green | `--chart-needs-first-contact` |
-| Not contacted | Lavender `#D9B8E8` | `--chart-stage-1` |
-| Reached out | Plum `#9A569F` | `--chart-stage-2` |
-| Spoken to | Soft pink `#FE7EA7` | `--chart-stage-3` |
-| Attended | Joyful Flame `#FF0083` | `--chart-stage-4` |
-| Archived | Purple-grey `#7D7489` | `--chart-archived` |
-| No requests | Pale lilac `#E6E1EC` | `--chart-no-requests` |
+| Not contacted | Blackberry `#41223D`, or Blush `#FFE8EA` on dark | `--chart-stage-1`, `--chart-stage-1-on-dark` |
+| Reached out | Plum `#A4519C` | `--chart-stage-2` |
+| Spoken to | Orchid `#D989D8` | `--chart-stage-3` |
+| Attended | Soft pink `#FF75A3` | `--chart-stage-4` |
+| Left | Raspberry `#B1105B` | `--chart-left` |
+| Archived | Mauve grey `#8C6E89` | `--chart-archived` |
+| No requests | Lavender `#DDAADE` | `--chart-no-requests` |
 
-The chart palette (DEV-10) is set in the root `DESIGN.md` ("Chart colours") and stored as tokens in `.admin-theme` in `app/globals.css`. Each colour is the same in light and dark mode. Never hard-code a chart colour.
+The chart palette (DEV-10) is set in the root `DESIGN.md` ("Chart colours") and stored as tokens in `.admin-theme` in `app/globals.css`. Only Not contacted changes between light and dark. Never hard-code a chart colour.
