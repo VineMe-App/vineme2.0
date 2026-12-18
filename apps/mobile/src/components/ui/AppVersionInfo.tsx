@@ -35,7 +35,6 @@ export function AppVersionInfo() {
         variant="caption"
         color="tertiary"
         style={styles.text}
-        accessibilityLabel="App version"
         selectable
       >
         {getAppVersionLabel()}
