@@ -2,7 +2,7 @@
 
 > **Summary.** One Supabase project serves both apps. Most reads and writes go straight from the client through PostgREST, protected by RLS. Privileged work (deleting auth users, creating referred users, anything with ChurchSuite or SendGrid secrets) runs in Edge Functions. Background jobs are `pg_cron` schedules and Postgres triggers that call Edge Functions over `pg_net`.
 
-Last verified against code: 2026-11-21
+Last verified against code: 2026-12-18
 
 ## Layout
 
@@ -70,7 +70,6 @@ Journey status changes are recorded in `group_membership_notes` with `note_type 
 | --- | --- | --- |
 | `get_auth_context` | mobile | Resolve the signed-in user's church and roles |
 | `get_user_contact_admin` | mobile, web | Admin-only read of a member's contact details |
-| `app_create_notification` | mobile | Insert a notification for another user |
 | `delete_my_account` | mobile | Self-service account deletion |
 | `link_orphaned_user` | mobile | Re-link an auth user to a profile |
 | `is_feature_flag_enabled` | mobile | supaflag feature flags (`useFeatureFlag`) |
@@ -132,6 +131,7 @@ Per-function settings (`verify_jwt`, entrypoint, import map) live in `supabase/c
 | ChurchSuite contact sync | `AFTER INSERT/UPDATE OF church_id ON users` trigger | on change | `create-churchsuite-contact` |
 | Push on new notification | Database webhook on `notifications` insert (commented out in the initial migration, so it's configured in the Supabase dashboard; confirm it there) | on insert | `push-notify-2` |
 | Default notification settings | `AFTER INSERT ON users` trigger | on insert | SQL only |
+| In-app notification triggers | `AFTER INSERT/UPDATE/DELETE` triggers on `friendships`, `groups`, `users`, `group_memberships` (`trg_notify_on_*`) | on change | SQL only (`public.notifications`) |
 
 Local helpers: `npm run cron:status`, `npm run cron:disable`, `npm run cron:enable`.
 

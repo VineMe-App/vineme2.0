@@ -1,9 +1,5 @@
 import { supabase } from './supabase';
 import { authService } from './auth';
-import {
-  triggerNewGroupReferralReceivedNotification,
-  triggerReferralAcceptedNotification,
-} from './notifications';
 import type {
   GroupReferralWithDetails,
   GeneralReferralWithDetails,
@@ -295,50 +291,6 @@ export class ReferralService {
 
       const userId = accountResult.userId;
       const warnings = this.formatWarnings(accountResult.warnings);
-
-      // Trigger referral recieved notification to group leaders
-      try {
-        const { data: referredUser } = await supabase
-          .from('users')
-          .select('id, first_name, last_name')
-          .eq('id', userId)
-          .single();
-
-        const { data: referrerUserData } = await supabase
-          .from('users')
-          .select('first_name, last_name')
-          .eq('id', data.referrerId)
-          .single();
-
-        const { data: allLeaders } = await supabase
-          .from('group_memberships')
-          .select('user_id')
-          .eq('group_id', data.groupId)
-          .eq('role', 'leader')
-          .eq('status', 'active');
-
-        if (allLeaders?.length) {
-          const allLeaderUserIds: string[] = allLeaders.map(
-            ({ user_id }) => user_id
-          );
-          await triggerNewGroupReferralReceivedNotification({
-            groupId: data.groupId!,
-            leaderIds: allLeaderUserIds,
-            referrerId: data.referrerId,
-            referrerName:
-              getFullName(referrerUserData) ||
-              referrerUserData?.first_name ||
-              'a member',
-            referredUserId: userId,
-            referredUserName:
-              getFullName(referredUser) ||
-              data.firstName ||
-              data.email.split('@')[0],
-          });
-        }
-      } catch (e) {
-        if (__DEV__) console.warn('Referral accepted notification failed', e);
-      }
 
       return {
         success: true,
