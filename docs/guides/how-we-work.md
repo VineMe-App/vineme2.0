@@ -186,6 +186,10 @@ The mobile release waits for the migrations, but people keep using older app ver
 It would merge `main` into `dev`. Release PRs don't need to be up to date.
 :::
 
+::: details GitHub says the release PR has conflicts
+GitHub's conflict check doesn't follow renamed files, so it can report a conflict that git on your machine merges cleanly. Cut a `release/<yyyy-mm-dd>` branch from `dev`, merge `origin/main` into it, push, and open the release PR from that branch instead. [Details](./deployment.md#_3-deploying-web-apps-web).
+:::
+
 ::: details Rolling back
 A bad mobile update: republish the previous update to the `production` channel (`eas update:republish`) or merge a fix. No store review needed. Tags, hotfixes and everything else: [Deployment and releases](./deployment.md).
 :::

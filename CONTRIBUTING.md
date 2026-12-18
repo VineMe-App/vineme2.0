@@ -62,7 +62,7 @@ Agreed at the team meeting on 21 November 2026 (last updated 24 November 2026):
 We use a **two-branch** workflow:
 
 - **`dev`** — Default integration branch for all active development. Feature and fix branches start from `dev` and merge back into `dev`. Preview/staging web builds deploy from `dev`.
-- **`main`** — Production release branch (live website & App Store / Play Store releases). Only updated via release PRs from `dev` → `main`.
+- **`main`** — Production release branch (live website & App Store / Play Store releases). Only updated via release PRs from `dev` → `main` (merge commit). If GitHub reports a false conflict on that PR, open it from a `release/<yyyy-mm-dd>` branch cut from `dev` with `origin/main` merged in instead ([deployment.md §3](./docs/guides/deployment.md#_3-deploying-web-apps-web)).
 
 > [!IMPORTANT]
 > Never commit directly to `dev` or `main`. All changes go through Pull Requests.
@@ -97,6 +97,7 @@ Always branch off `dev` using lowercase **kebab-case** in the following format:
 | `chore` | Tooling, dependency updates, repo maintenance, cleanup |
 | `docs` | Documentation updates only |
 | `refactor` | Code restructuring with no behaviour change |
+| `release` | Release PRs into `main` only (`release/<yyyy-mm-dd>`, cut from `dev`); never merged back into `dev` |
 
 ### Examples
 - `feat/15-data-1-request-view`
