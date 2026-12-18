@@ -19,6 +19,11 @@ import type {
   InsightsData,
   InTimeResult,
 } from "@/lib/dashboard/types";
+import {
+  compareByAttention,
+  getFollowUpCounts,
+} from "@/lib/dashboard/follow-up-utils";
+import { startOfPeriod } from "@/lib/dashboard/insights-filters";
 import { outcomes, people, stageTerm } from "@/lib/dashboard/terms";
 
 const DAY_MS = 864e5;
@@ -431,49 +436,105 @@ export async function fetchMemberHistory(
   return { requests, notes };
 }
 
+/** How many people the Overview's "Most open requests" table lists. */
+const MOST_OPEN = 5;
+
 export async function fetchOverview(
   admin: AdminContextValue,
 ): Promise<OverviewData> {
   const { supabase, churchId } = admin;
   const count = { count: "exact", head: true } as const;
+  const countPeople = () =>
+    inScope(supabase.from("dashboard_people").select("person_id", count), admin);
+  const countRequests = () =>
+    inScope(
+      supabase.from("dashboard_requests").select("request_id", count),
+      admin,
+    );
+  const countGroups = () =>
+    supabase
+      .from("groups")
+      .select("id", count)
+      .eq("church_id", churchId)
+      .eq("status", "approved");
+  const monday = startOfPeriod(new Date(), "week").toISOString();
 
-  const [totalPeople, pendingFollowUps, groupsAtCapacity, recent] =
-    await Promise.all([
-      inScope(supabase.from("dashboard_people").select("person_id", count), admin),
-      inScope(
-        supabase.from("dashboard_requests").select("request_id", count),
-        admin,
-      ).eq("status", "pending"),
-      supabase
-        .from("groups")
-        .select("id", count)
-        .eq("church_id", churchId)
-        .eq("status", "approved")
-        .eq("at_capacity", true),
-      inScope(supabase.from("dashboard_people").select(personColumns), admin)
-        .order("signed_up_at", { ascending: false })
-        .order("person_id", { ascending: true })
-        .limit(5),
-    ]);
-  check(totalPeople, pendingFollowUps, groupsAtCapacity, recent);
+  const [
+    totalPeople,
+    needsHelp,
+    signUps,
+    pending,
+    needAttention,
+    newRequests,
+    resolved,
+    groups,
+    groupsAtCapacity,
+    mostOpen,
+  ] = await Promise.all([
+    countPeople(),
+    countPeople().eq("needs_help", true),
+    countPeople().gte("signed_up_at", monday),
+    countRequests().eq("status", "pending"),
+    countRequests().eq("follow_up", "needs_attention"),
+    countRequests().gte("requested_at", monday),
+    // Resolved is added or archived; Attended is still pending.
+    countRequests().or(`added_at.gte.${monday},archived_at.gte.${monday}`),
+    countGroups(),
+    countGroups().eq("at_capacity", true),
+    inScope(supabase.from("dashboard_people").select(personColumns), admin)
+      .gt("pending_requests", 0)
+      .order("pending_requests", { ascending: false })
+      .order("needs_attention_requests", { ascending: false })
+      .order("person_name", { ascending: true })
+      .order("person_id", { ascending: true })
+      .limit(MOST_OPEN),
+  ]);
+  check(
+    totalPeople,
+    needsHelp,
+    signUps,
+    pending,
+    needAttention,
+    newRequests,
+    resolved,
+    groups,
+    groupsAtCapacity,
+    mostOpen,
+  );
 
-  const newest = (recent.data ?? []) as unknown as PersonRow[];
+  const rows = (mostOpen.data ?? []) as unknown as PersonRow[];
   const details = await fetchMemberDetails(
     admin,
-    newest.map((row) => row.person_id),
+    rows.map((row) => row.person_id),
   );
 
   return {
     totalPeople: totalPeople.count ?? 0,
-    pendingFollowUps: pendingFollowUps.count ?? 0,
+    needsHelp: needsHelp.count ?? 0,
+    pendingRequests: pending.count ?? 0,
+    needAttention: needAttention.count ?? 0,
+    groups: groups.count ?? 0,
     groupsAtCapacity: groupsAtCapacity.count ?? 0,
-    members: newest.map((row) => toMember(row, details.get(row.person_id))),
+    thisWeek: {
+      newRequests: newRequests.count ?? 0,
+      resolved: resolved.count ?? 0,
+      signUps: signUps.count ?? 0,
+    },
+    mostOpen: rows.map((row) => toMember(row, details.get(row.person_id))),
   };
 }
 
 type GroupRequestRow = Pick<
   RequestRow,
-  "group_id" | "person_name" | "person_avatar_url" | "role" | "status"
+  | "request_id"
+  | "person_id"
+  | "group_id"
+  | "person_name"
+  | "person_avatar_url"
+  | "role"
+  | "status"
+  | "stage"
+  | "follow_up"
 >;
 
 /**
@@ -483,13 +544,13 @@ type GroupRequestRow = Pick<
 async function fetchGroupRequests(
   admin: AdminContextValue,
 ): Promise<Map<string, GroupRequestRow[]>> {
-  const rows = await fetchAllRows<GroupRequestRow & { request_id: string }>(
+  const rows = await fetchAllRows<GroupRequestRow>(
     (from, to, includeCount) =>
       inScope(
         admin.supabase
           .from("dashboard_requests")
           .select(
-            "request_id, group_id, person_name, person_avatar_url, role, status",
+            "request_id, person_id, group_id, person_name, person_avatar_url, role, status, stage, follow_up",
             includeCount ? { count: "exact" } : undefined,
           ),
         admin,
@@ -527,6 +588,7 @@ type GroupRow = {
     member: Maybe<{
       name: string | null;
       first_name: string | null;
+      avatar_url: string | null;
     }>;
   }[];
 };
@@ -536,7 +598,7 @@ export async function fetchGroups(admin: AdminContextValue): Promise<Group[]> {
     admin.supabase
       .from("groups")
       .select(
-        "id, title, description, image_url, whatsapp_link, meeting_day, meeting_time, at_capacity, status, location, group_memberships(member:users!group_memberships_user_id_fkey(name, first_name))",
+        "id, title, description, image_url, whatsapp_link, meeting_day, meeting_time, at_capacity, status, location, group_memberships(member:users!group_memberships_user_id_fkey(name, first_name, avatar_url))",
       )
       .eq("church_id", admin.churchId)
       .in("status", ["approved", "closed"])
@@ -552,10 +614,15 @@ export async function fetchGroups(admin: AdminContextValue): Promise<Group[]> {
       const leaders = (group.group_memberships ?? [])
         .map((m) => {
           const name = one(m.member)?.name || "Unnamed";
-          return { name, firstName: one(m.member)?.first_name?.trim() || name };
+          return {
+            name,
+            firstName: one(m.member)?.first_name?.trim() || name,
+            avatarUrl: one(m.member)?.avatar_url || null,
+          };
         })
         .sort((a, b) => a.name.localeCompare(b.name));
       const requests = requestsByGroup.get(group.id) ?? [];
+      const pending = requests.filter((m) => m.status === "pending");
       const time = group.meeting_time?.slice(0, 5);
 
       return {
@@ -567,15 +634,20 @@ export async function fetchGroups(admin: AdminContextValue): Promise<Group[]> {
         address: group.location?.address ?? "",
         people: requests
           .map((m) => ({
+            id: m.request_id,
+            userId: m.person_id,
             name: m.person_name || "Unnamed",
             avatarUrl: m.person_avatar_url || null,
             role: m.role,
             status: m.status,
+            stage: m.stage ?? 0,
+            followUp: m.status === "pending" ? m.follow_up : null,
           }))
           .sort(
             (a, b) =>
               Number(b.role === "leader") - Number(a.role === "leader") ||
               Number(a.status === "pending") - Number(b.status === "pending") ||
+              (a.status === "pending" ? a.stage - b.stage : 0) ||
               a.name.localeCompare(b.name),
           ),
         area: group.location?.name ?? group.location?.address ?? "No location",
@@ -587,12 +659,25 @@ export async function fetchGroups(admin: AdminContextValue): Promise<Group[]> {
         members: requests.filter((m) => m.status === "active").length,
         atCapacity: group.at_capacity,
         status: group.status,
-        pendingFollowUps: requests.filter((m) => m.status === "pending").length,
+        pendingRequests: pending.length,
+        followUpCounts: getFollowUpCounts(
+          pending.map((m) => ({ followUp: m.follow_up })),
+        ),
         latitude: mapCoordinate(group.location?.coordinates?.latitude),
         longitude: mapCoordinate(group.location?.coordinates?.longitude),
       };
     })
-    .sort((a, b) => b.pendingFollowUps - a.pendingFollowUps);
+    .sort((a, b) => compareByAttention(attentionOrder(a), attentionOrder(b)));
+}
+
+function attentionOrder(group: Group) {
+  return {
+    name: group.name,
+    pending: group.pendingRequests,
+    needAttention:
+      group.followUpCounts.find(({ state }) => state === "needs_attention")
+        ?.count ?? 0,
+  };
 }
 
 /** Max membership UUIDs per PostgREST `.in()` filter to stay well under URL limits. */

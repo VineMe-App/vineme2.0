@@ -1,9 +1,14 @@
 "use client";
 
-import { PersonAvatar } from "@/components/dashboard/PersonAvatar";
-import { CalendarIcon, MapPinIcon } from "lucide-react";
+import { CalendarIcon, ChevronRightIcon, MapPinIcon } from "lucide-react";
 import Link from "next/link";
+import { type ReactNode, useCallback, useState } from "react";
+import { FollowUpCounts } from "@/components/dashboard/FollowUpCounts";
+import { FollowUpReview } from "@/components/dashboard/FollowUpReview";
 import { GroupImage } from "@/components/dashboard/GroupImage";
+import { MemberSheetById } from "@/components/dashboard/MemberSheet";
+import { PersonAvatar } from "@/components/dashboard/PersonAvatar";
+import { StageBadge } from "@/components/dashboard/StageBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,7 +20,7 @@ import {
   SheetPopup,
   SheetTitle,
 } from "@/components/ui/sheet";
-import type { Group } from "@/lib/dashboard/types";
+import type { Group, GroupPerson } from "@/lib/dashboard/types";
 import { ledByLabel } from "@/lib/dashboard/utils";
 import { groupTerms, requestStatuses } from "@/lib/dashboard/terms";
 
@@ -42,6 +47,10 @@ function GroupDetails({ group }: { group: Group }) {
   const pendingPeople = group.people.filter(
     (person) => person.status === "pending",
   );
+  const [memberId, setMemberId] = useState<string | null>(null);
+  const [requestId, setRequestId] = useState<string | null>(null);
+  const closeMember = useCallback(() => setMemberId(null), []);
+  const closeRequest = useCallback(() => setRequestId(null), []);
 
   return (
     <>
@@ -54,31 +63,57 @@ function GroupDetails({ group }: { group: Group }) {
 
       <SheetPanel>
         <div className="space-y-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="secondary" size="lg" className="h-auto min-w-0 shrink whitespace-normal py-0.5 text-left sm:h-auto">
+              {ledByLabel(group.leaders.map((leader) => leader.name))}
+            </Badge>
+            <Badge variant="outline" size="lg">
+              {group.status === "closed"
+                ? groupTerms.closed.label
+                : group.atCapacity
+                  ? groupTerms.atCapacity.label
+                  : groupTerms.takingNewMembers.label}
+            </Badge>
+          </div>
+
+          {pendingPeople.length > 0 ? (
+            <PeopleSection
+              id="group-pending"
+              title={`${requestStatuses.pending.label} requests (${pendingPeople.length})`}
+              aside={
+                <FollowUpCounts
+                  counts={group.followUpCounts}
+                  onLight
+                  className="gap-x-4"
+                />
+              }
+              people={pendingPeople}
+              openLabel="Open the request from"
+              onOpen={(person) => setRequestId(person.id)}
+              renderBadge={(person) => <StageBadge stage={person.stage} />}
+            />
+          ) : null}
+
+          <PeopleSection
+            id="group-members"
+            title={`Members (${activePeople.length})`}
+            people={activePeople}
+            emptyText="No active members yet."
+            openLabel="Open member details for"
+            onOpen={(person) => setMemberId(person.userId)}
+            renderBadge={(person) =>
+              person.role === "leader" ? (
+                <Badge variant="secondary">Leader</Badge>
+              ) : null
+            }
+          />
+
           <GroupImage
             src={group.imageUrl}
             alt={group.name}
             sizes="(min-width: 640px) 512px, 100vw"
           />
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="secondary" size="lg" className="h-auto min-w-0 shrink whitespace-normal py-0.5 text-left sm:h-auto">
-              {ledByLabel(group.leaders.map((leader) => leader.name))}
-            </Badge>
-            {group.atCapacity ? (
-              <Badge variant="error" size="lg">
-                {groupTerms.atCapacity.label}
-              </Badge>
-            ) : (
-              <Badge variant="success" size="lg">
-                {groupTerms.takingNewMembers.label}
-              </Badge>
-            )}
-            {group.pendingFollowUps > 0 ? (
-              <Badge variant="warning" size="lg">
-                {group.pendingFollowUps} to follow up
-              </Badge>
-            ) : null}
-          </div>
 
           <section aria-labelledby="group-about">
             <h3
@@ -123,26 +158,11 @@ function GroupDetails({ group }: { group: Group }) {
               </li>
             </ul>
           </section>
-
-          <PeopleSection
-            id="group-members"
-            title={`Members (${activePeople.length})`}
-            people={activePeople}
-            emptyText="No active members yet."
-          />
-
-          {pendingPeople.length > 0 ? (
-            <PeopleSection
-              id="group-pending"
-              title={`${requestStatuses.pending.label} requests (${pendingPeople.length})`}
-              people={pendingPeople}
-            />
-          ) : null}
         </div>
       </SheetPanel>
 
       <SheetFooter className="flex-col sm:flex-col">
-        {group.pendingFollowUps > 0 ? (
+        {group.pendingRequests > 0 ? (
           <Button
             size="xl"
             className="w-full"
@@ -176,6 +196,16 @@ function GroupDetails({ group }: { group: Group }) {
           See stats
         </Button>
       </SheetFooter>
+
+      <MemberSheetById userId={memberId} onClose={closeMember} />
+      <FollowUpReview
+        requestId={requestId}
+        onClose={closeRequest}
+        onOpenPerson={(userId) => {
+          setRequestId(null);
+          setMemberId(userId);
+        }}
+      />
     </>
   );
 }
@@ -183,38 +213,60 @@ function GroupDetails({ group }: { group: Group }) {
 function PeopleSection({
   id,
   title,
+  aside,
   people,
   emptyText,
+  openLabel,
+  onOpen,
+  renderBadge,
 }: {
   id: string;
   title: string;
-  people: Group["people"];
+  /** Shown at the other end of the heading. */
+  aside?: ReactNode;
+  people: GroupPerson[];
   emptyText?: string;
+  /** Read out before each name, to say what the row opens. */
+  openLabel: string;
+  onOpen: (person: GroupPerson) => void;
+  renderBadge: (person: GroupPerson) => ReactNode;
 }) {
   return (
     <section aria-labelledby={id}>
-      <h3 id={id} className="font-medium text-muted-foreground text-sm">
-        {title}
-      </h3>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h3 id={id} className="font-medium text-muted-foreground text-sm">
+          {title}
+        </h3>
+        {aside}
+      </div>
       {people.length === 0 ? (
         <p className="mt-2 text-muted-foreground text-sm">{emptyText}</p>
       ) : (
-        <ul className="mt-2 space-y-2">
-          {people.map((person, index) => (
-            <li
-              key={`${person.name}-${index}`}
-              className="flex items-center gap-3 text-sm"
-            >
-              <PersonAvatar
-                name={person.name}
-                src={person.avatarUrl}
-                className="size-8"
-                fallbackClassName="text-xs"
-              />
-              <span className="flex-1 font-medium">{person.name}</span>
-              {person.role === "leader" ? (
-                <Badge variant="secondary">Leader</Badge>
-              ) : null}
+        <ul className="-mx-2 mt-1">
+          {people.map((person) => (
+            <li key={person.id}>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => onOpen(person)}
+                className="flex w-full cursor-pointer items-center gap-3 rounded-lg p-2 text-left text-sm outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <PersonAvatar
+                  name={person.name}
+                  src={person.avatarUrl}
+                  className="size-8"
+                  fallbackClassName="text-xs"
+                />
+                <span className="min-w-0 flex-1 font-medium">
+                  <span className="sr-only">{openLabel} </span>
+                  {person.name}
+                </span>
+                {renderBadge(person)}
+                <ChevronRightIcon
+                  aria-hidden
+                  className="size-4 shrink-0 text-muted-foreground"
+                />
+              </button>
             </li>
           ))}
         </ul>

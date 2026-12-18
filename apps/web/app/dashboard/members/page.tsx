@@ -388,7 +388,6 @@ function Members() {
                   key={member.id}
                   member={member}
                   onSelect={handleSelect}
-                  showJoined
                   isNew={member.isNew}
                 />
               ))
