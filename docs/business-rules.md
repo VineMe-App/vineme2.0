@@ -34,6 +34,13 @@ Last verified against code: 2026-11-21
 | --- | --- | --- |
 | The vulnerable flag is owned by ChurchSuite. | `sync-churchsuite-vulnerable-tags` | [ADR-0005](./decisions/0005-churchsuite-source-of-truth-for-vulnerable-flag.md) |
 
+## Analytics
+
+| Rule | Enforced in | Notes |
+| --- | --- | --- |
+| No product analytics until the person agrees. | Mobile `providers/AnalyticsProvider.tsx` and `services/analytics.ts`; web `components/analytics/AnalyticsConsent.tsx` and `lib/analytics/client.ts` | [ADR-0027](./decisions/0027-posthog-product-analytics.md) |
+| Analytics never carries names, contact details, church, service, group or safeguarding data. People are identified by user ID and role only. | Mobile `ANALYTICS_EVENTS` allow-list in `utils/analytics.ts`; web `lib/analytics/sanitize.ts` | Add new events to the allow-list first |
+
 Open safeguarding questions (who sees contact details and when, vetting, under-18s) are in [security/safeguarding.md](./security/safeguarding.md).
 
 ## Mobile code rules (from the original app spec, still followed)

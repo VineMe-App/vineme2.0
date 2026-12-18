@@ -14,9 +14,21 @@ Every variable, and where to set it per environment: [guides/environment-setup.m
 | **Expo Push** | Push notifications | `push-notify` | none (Expo push tokens in `user_push_tokens`) |
 | **Sentry** | Error monitoring | mobile (`@sentry/react-native`), web (`@sentry/nextjs`) | DSN in app config |
 | **Vercel Analytics** | Web analytics | `apps/web` | — |
+| **PostHog** (EU cloud) | Product analytics, only after consent | mobile (`posthog-react-native`, `services/analytics.ts`), web (`posthog-js`, `lib/analytics/`) | `EXPO_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_KEY` (public project key) |
 | **Google Maps** | Maps in the mobile app | mobile (`react-native-maps`, config plugin) | `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` (public, restrict by app ID) |
 | **Mapbox** | Address and place search | mobile `services/location.ts` | `EXPO_PUBLIC_MAPBOX_TOKEN` (optional, public token) |
 | **Metabase** | Legacy reporting; being retired in favour of the dashboard | external | — |
+
+## PostHog (product analytics)
+
+Rules and reasons: [ADR-0027](../decisions/0027-posthog-product-analytics.md).
+
+- Nothing starts or is stored until the person says yes. Mobile asks once after onboarding (`providers/AnalyticsProvider.tsx`); the web shows a banner (`components/analytics/AnalyticsConsent.tsx`).
+- People are identified by Supabase user ID and `role` only. No names, contact details, church, service, group or safeguarding data.
+- Mobile sends app lifecycle events and screen views (route patterns, no IDs). Custom events must be added to `ANALYTICS_EVENTS` in `utils/analytics.ts` with their allowed properties.
+- Web sends page views and page leaves with query strings and fragments removed (`lib/analytics/sanitize.ts`). The dashboard identifies admins in `AdminGate`.
+- Autocapture, session replay, heatmaps, surveys and PostHog error tracking are off. Errors stay in Sentry.
+- No key, no analytics: without the env var nothing loads and no prompt shows.
 
 ## ChurchSuite
 

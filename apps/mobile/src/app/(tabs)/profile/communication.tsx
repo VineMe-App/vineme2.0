@@ -42,6 +42,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authService } from '@/services/auth';
 import { supabase } from '@/services/supabase';
+import { useAnalyticsConsentStore } from '@/stores/analyticsConsent';
 
 export default function CommunicationAndSecurityScreen() {
   const {
@@ -56,6 +57,12 @@ export default function CommunicationAndSecurityScreen() {
   const userId = user?.id || authUserProfile?.id;
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
+  const {
+    consent: analyticsConsent,
+    isConfigured: analyticsConfigured,
+    setConsent: setAnalyticsConsent,
+  } = useAnalyticsConsentStore();
+  const analyticsAllowed = analyticsConsent === 'granted';
   const navigation = useNavigation();
   const params = useLocalSearchParams();
 
@@ -756,6 +763,46 @@ export default function CommunicationAndSecurityScreen() {
             )}
           </View>
         </Card>
+
+        {/* Usage data (PostHog), only shown when analytics is set up */}
+        {analyticsConfigured && (
+          <Card style={styles.card} shadow="none">
+            <Text style={styles.cardTitle}>Usage Data</Text>
+            <View style={styles.settingItem}>
+              <TouchableOpacity
+                style={styles.checkboxRow}
+                onPress={() =>
+                  void setAnalyticsConsent(
+                    analyticsAllowed ? 'denied' : 'granted'
+                  )
+                }
+                activeOpacity={0.85}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: analyticsAllowed }}
+              >
+                <View style={styles.checkboxContainer}>
+                  <Text style={styles.checkboxLabel}>
+                    Share anonymous usage data to help improve VineMe
+                  </Text>
+                  <View
+                    style={[
+                      styles.checkbox,
+                      analyticsAllowed && styles.checkboxChecked,
+                    ]}
+                  >
+                    {analyticsAllowed && (
+                      <Text style={styles.checkmark}>✓</Text>
+                    )}
+                  </View>
+                </View>
+              </TouchableOpacity>
+            </View>
+            <Text variant="bodySmall" color="secondary">
+              This shows us which screens people use. It never includes your
+              name, contact details, church or groups.
+            </Text>
+          </Card>
+        )}
 
         {/* Policies Section */}
         <Card style={styles.card} shadow="none">
