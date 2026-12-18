@@ -18,7 +18,7 @@ Rules, enforced in code:
 
 1. **Consent first.** The SDK isn't started, and stores nothing, until the person says yes. Mobile asks once after onboarding (`AnalyticsProvider`) and has a switch under Profile → Communication & Security. The web shows a banner with equally easy "No thanks" and "Allow analytics" buttons, and "Analytics settings" in the footer and the dashboard profile reopens it.
 2. **No personal data.** People are identified by their Supabase user ID and a `role` property only (`superadmin`, `church_admin`, `group_leader`, `member`). Never names, phone numbers, emails, free text, church, service or group names or IDs, or safeguarding fields.
-3. **Explicit events only.** Autocapture, session replay, heatmaps, surveys and PostHog error tracking are off. Mobile screen names come from Expo Router route patterns (`group/[id]`), so IDs never get through. Web URLs lose their query string and fragment, and referrers are cut to their origin (`apps/web/lib/analytics/sanitize.ts`). Custom mobile events must be declared with their allowed properties in `ANALYTICS_EVENTS` (`apps/mobile/src/utils/analytics.ts`).
+3. **Explicit events only.** Autocapture, session replay, surveys and PostHog error tracking are off. Web heatmaps (click and scroll positions, no page content) are on for public pages and dropped for `/dashboard` pages before sending. Mobile screen names come from Expo Router route patterns (`group/[id]`), so IDs never get through. Web URLs lose their query string and fragment, and referrers are cut to their origin (`apps/web/lib/analytics/sanitize.ts`). Custom mobile events must be declared with their allowed properties in `ANALYTICS_EVENTS` (`apps/mobile/src/utils/analytics.ts`).
 4. **IP addresses are discarded** (PostHog project setting "Discard client IP data").
 5. **Off without a key.** If `EXPO_PUBLIC_POSTHOG_KEY` / `NEXT_PUBLIC_POSTHOG_KEY` isn't set, analytics is off and no prompt appears. Only production sets the key for now, so dev and preview data never mixes with live data.
 6. On mobile, signing out forgets the choice and stops tracking, so the next person on that device is asked for themselves.
@@ -27,7 +27,7 @@ Rules, enforced in code:
 
 | Option | Pros | Cons |
 | --- | --- | --- |
-| PostHog EU cloud (chosen) | EU hosting; product analytics, feature flags and a data warehouse (EAS build data) in one place; generous free tier | Another supplier to record and delete data from |
+| PostHog EU cloud (chosen) | EU hosting; product analytics, website heatmaps, feature flags and a data warehouse (EAS build data) in one place; generous free tier | Another supplier to record and delete data from |
 | Mixpanel | Mature event analytics | US-first; no feature flags; another supplier anyway |
 | Sentry | Already a supplier | Not built for product analytics |
 | Vercel Analytics only | Already on the website, cookieless | Web only, page counts only |

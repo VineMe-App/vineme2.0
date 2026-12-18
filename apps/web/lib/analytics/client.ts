@@ -6,7 +6,8 @@
  *
  * - PostHog isn't loaded, and stores nothing, until the visitor says yes.
  * - Dashboard users are identified by their Supabase user ID and role only.
- * - No autocapture, session replay, heatmaps or surveys.
+ * - No autocapture, session replay or surveys. Heatmaps (click and scroll
+ *   positions only) on public pages; never on the dashboard.
  */
 import type { PostHog } from "posthog-js";
 import { sanitizeEvent } from "./sanitize";
@@ -63,7 +64,7 @@ async function startClient(): Promise<PostHog | null> {
       disable_session_recording: true,
       disable_surveys: true,
       disable_product_tours: true,
-      capture_heatmaps: false,
+      capture_heatmaps: true,
       capture_dead_clicks: false,
       capture_exceptions: false,
       capture_performance: false,
@@ -72,7 +73,7 @@ async function startClient(): Promise<PostHog | null> {
       mask_all_element_attributes: true,
       disable_external_dependency_loading: true,
       advanced_disable_flags: true,
-      before_send: (event) => (event ? sanitizeEvent(event) : event),
+      before_send: (event) => (event ? sanitizeEvent(event) : null),
     });
     posthog.opt_in_capturing();
     client = posthog;

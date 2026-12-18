@@ -27,7 +27,8 @@ Rules and reasons: [ADR-0027](../decisions/0027-posthog-product-analytics.md).
 - People are identified by Supabase user ID and `role` only. No names, contact details, church, service, group or safeguarding data.
 - Mobile sends app lifecycle events and screen views (route patterns, no IDs). Custom events must be added to `ANALYTICS_EVENTS` in `utils/analytics.ts` with their allowed properties.
 - Web sends page views and page leaves with query strings and fragments removed (`lib/analytics/sanitize.ts`). The dashboard identifies admins in `AdminGate`.
-- Autocapture, session replay, heatmaps, surveys and PostHog error tracking are off. Errors stay in Sentry.
+- Web heatmaps (where people click and how far they scroll) are on for public pages. Heatmap data for `/dashboard` pages is dropped before it's sent, and URLs are cleaned the same way.
+- Autocapture, session replay, surveys and PostHog error tracking are off. Errors stay in Sentry.
 - No key, no analytics: without the env var nothing loads and no prompt shows.
 
 ## ChurchSuite

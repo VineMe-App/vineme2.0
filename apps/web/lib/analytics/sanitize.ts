@@ -40,10 +40,50 @@ function sanitizeBag(bag: PropertyBag | undefined): void {
   }
 }
 
+/** Heatmaps are only kept for public pages, never the Clergy Dashboard. */
+export function isDashboardUrl(value: string): boolean {
+  try {
+    const { pathname } = new URL(value);
+    return pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+  } catch {
+    return value.startsWith("/dashboard");
+  }
+}
+
+/**
+ * `$heatmap_data` is keyed by page URL. Clean each URL and drop dashboard
+ * pages. Returns null when nothing is left to send.
+ */
+export function sanitizeHeatmapData(
+  data: Record<string, unknown>,
+): Record<string, unknown> | null {
+  const result: Record<string, unknown[]> = {};
+  for (const [url, points] of Object.entries(data)) {
+    if (isDashboardUrl(url) || !Array.isArray(points)) continue;
+    const clean = String(stripQueryAndHash(url));
+    result[clean] = [...(result[clean] ?? []), ...points];
+  }
+  return Object.keys(result).length > 0 ? result : null;
+}
+
 /** Works on the shape PostHog passes to `before_send`. */
 export function sanitizeEvent<
-  T extends { properties?: PropertyBag; $set?: PropertyBag; $set_once?: PropertyBag },
->(event: T): T {
+  T extends {
+    event?: string;
+    properties?: PropertyBag;
+    $set?: PropertyBag;
+    $set_once?: PropertyBag;
+  },
+>(event: T): T | null {
+  if (event.event === "$$heatmap" && event.properties) {
+    const data = event.properties.$heatmap_data;
+    const clean =
+      data && typeof data === "object"
+        ? sanitizeHeatmapData(data as Record<string, unknown>)
+        : null;
+    if (!clean) return null;
+    event.properties.$heatmap_data = clean;
+  }
   sanitizeBag(event.properties);
   sanitizeBag(event.properties?.$set as PropertyBag | undefined);
   sanitizeBag(event.properties?.$set_once as PropertyBag | undefined);

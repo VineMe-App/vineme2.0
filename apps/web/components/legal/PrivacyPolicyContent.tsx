@@ -279,11 +279,12 @@ export default function PrivacyPolicyContent() {
         <strong>PostHog Inc.</strong>
         <br />
         PostHog provides product analytics for our app and website. Only if you
-        agree, it receives your user ID, your role in VineMe and which screens or
-        pages you visit, so we can see how VineMe is used and improve it. It never
-        receives your name, contact details, church, groups or any notes about
-        you, and IP addresses are discarded. Data is hosted in the European Union.
-        You can turn this off at any time in the app (Profile, Communication &amp;
+        agree, it receives your user ID, your role in VineMe, which screens or
+        pages you visit and where you click on our public web pages, so we can
+        see how VineMe is used and improve it. It never receives your name,
+        contact details, church, groups or any notes about you, and IP
+        addresses are discarded. Data is hosted in the European Union. You can
+        turn this off at any time in the app (Profile, Communication &amp;
         Security) or on the website (Analytics settings). They do not access or
         use this data for their own purposes.
       </LegalP>

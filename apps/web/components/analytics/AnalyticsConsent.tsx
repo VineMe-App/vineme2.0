@@ -52,8 +52,8 @@ export function AnalyticsConsent() {
         <div className="space-y-2">
           <p className="font-bold">Help us improve VineMe?</p>
           <p className="text-sm text-neutral-600">
-            We&apos;d like to count which pages people visit, using PostHog
-            (hosted in the EU). It never includes your name, contact details
+            We&apos;d like to see which pages people visit and where they click,
+            using PostHog (hosted in the EU). It never includes your name, contact details
             or church. Nothing is collected unless you allow it, and you can
             change your mind any time from &quot;Analytics settings&quot;. Read our{" "}
             <Link href="/legal/privacy-policy" className="underline">

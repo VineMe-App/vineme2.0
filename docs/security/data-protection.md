@@ -37,7 +37,7 @@ Each one needs a data processing agreement. _TODO: record whether each is in pla
 | Twilio | Phone numbers (SMS sign-in codes) |
 | Expo Push | Push tokens and notification text |
 | Sentry | Error reports, which can include personal data |
-| PostHog (EU cloud) | Only after consent: Supabase user ID, role (member, group leader, church admin, superadmin), screens and pages visited, device and app version. No names, contact details, church, group or safeguarding data; IP addresses discarded ([ADR-0027](../decisions/0027-posthog-product-analytics.md)) |
+| PostHog (EU cloud) | Only after consent: Supabase user ID, role (member, group leader, church admin, superadmin), screens and pages visited, click and scroll positions on public web pages (heatmaps), device and app version. No names, contact details, church, group or safeguarding data; IP addresses discarded ([ADR-0027](../decisions/0027-posthog-product-analytics.md)) |
 | ChurchSuite | Contacts and tags |
 | Metabase | Read access to the database while it's still in use. It's being retired |
 | Mapbox | Address and place search text typed in the mobile app |
