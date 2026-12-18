@@ -8,22 +8,27 @@ const VERIFY_EMAIL_HTML_PATH = path.resolve(
   '../public/auth/verify-email.html'
 );
 
-function loadVerifyEmailHtml(): { html: string; script: string } {
+function loadVerifyEmailHtml(): { bodyNodes: Node[]; script: string } {
   const html = fs.readFileSync(VERIFY_EMAIL_HTML_PATH, 'utf8');
-  const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
-  if (!scriptMatch) {
+  const parsedDoc = new DOMParser().parseFromString(html, 'text/html');
+  const scriptEl = parsedDoc.querySelector('script');
+  if (!scriptEl?.textContent) {
     throw new Error('Expected an inline <script> tag in verify-email.html');
   }
-  return { html, script: scriptMatch[1] };
+  const script = scriptEl.textContent;
+  scriptEl.remove();
+  const bodyNodes = Array.from(parsedDoc.body.childNodes).map((node) =>
+    document.importNode(node, true)
+  );
+  return { bodyNodes, script };
 }
 
 function runVerifyEmailScript(urlSuffix: string): {
   assignedHrefs: string[];
   script: string;
 } {
-  const { html, script } = loadVerifyEmailHtml();
-  const bodyMatch = html.match(/<body>([\s\S]*?)<script>/);
-  document.body.innerHTML = bodyMatch ? bodyMatch[1] : '';
+  const { bodyNodes, script } = loadVerifyEmailHtml();
+  document.body.replaceChildren(...bodyNodes);
 
   const parsed = new URL(
     urlSuffix,
