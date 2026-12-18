@@ -404,7 +404,7 @@ function GroupsView() {
               </div>
             </div>
             {showMap ? (
-              <div className="relative order-1 h-[calc(100dvh-var(--dashboard-nav-height,3.75rem)-8rem)] shrink-0 lg:h-full lg:min-h-0">
+              <div className="relative order-1 h-[35dvh] min-h-56 shrink-0 lg:h-full lg:min-h-0">
                 <div className="h-full lg:absolute lg:inset-0">
                   {mappedGroups.length === 0 ? (
                     <div className="flex size-full items-center justify-center rounded-2xl border bg-muted px-6 text-center text-muted-foreground text-sm">
