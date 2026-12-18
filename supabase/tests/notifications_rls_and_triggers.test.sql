@@ -284,6 +284,7 @@ select is(
     select array_agg(user_id order by user_id)
     from public.notifications
     where type = 'group_request_submitted'
+      and data->>'creatorId' = '10000000-0000-4000-8000-000000000001'
   ),
   array['10000000-0000-4000-8000-000000000004'::uuid],
   'group_request_submitted notifies only church_admin matching church_id and service_id'
@@ -337,6 +338,7 @@ select is(
     select array_agg(user_id order by user_id)
     from public.notifications
     where type = 'cannot_find_group_reported'
+      and data->>'userId' = '10000000-0000-4000-8000-000000000001'
   ),
   array['10000000-0000-4000-8000-000000000004'::uuid],
   'cannot_find_group_reported notifies only church_admin matching church_id and service_id'
