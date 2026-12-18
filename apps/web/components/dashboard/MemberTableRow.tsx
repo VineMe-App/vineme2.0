@@ -1,13 +1,10 @@
+import { ChevronRightIcon } from "lucide-react";
+import { IconAction } from "@/components/dashboard/IconAction";
 import { PersonAvatar } from "@/components/dashboard/PersonAvatar";
+import { FurthestStageBadge } from "@/components/dashboard/StageBadge";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
-import {
-  furthestStageLabel,
-  groupsLabel,
-  morePendingLabel,
-} from "@/lib/dashboard/member-status";
-import { needsAttentionAfter, needsHelp, people } from "@/lib/dashboard/terms";
+import { needsHelp, people } from "@/lib/dashboard/terms";
 import type { Member } from "@/lib/dashboard/types";
 
 interface MemberTableRowProps {
@@ -25,8 +22,6 @@ export function MemberTableRow({
   showJoined = false,
   isNew = false,
 }: MemberTableRowProps) {
-  const more = morePendingLabel(member);
-
   return (
     <TableRow
       className="cursor-pointer hover:bg-accent/50"
@@ -55,47 +50,39 @@ export function MemberTableRow({
           {member.role}
         </Badge>
       </TableCell>
-      <TableCell
-        className="max-w-56 truncate text-sm"
-        title={member.groups.join(", ") || undefined}
-      >
-        <span className={member.groups.length ? undefined : "text-muted-foreground"}>
-          {groupsLabel(member.groups)}
-        </span>
+      <TableCell title={member.groups.join(", ") || undefined}>
+        <Count value={member.groups.length} />
+      </TableCell>
+      <TableCell>
+        <Count value={member.pendingRequests} />
       </TableCell>
       <TableCell>
         <div className="flex flex-wrap items-center gap-1.5">
-          <Badge variant="outline" size="lg">
-            {furthestStageLabel(member.furthestStage)}
-          </Badge>
-          {more ? (
-            <span className="text-muted-foreground text-xs">{more}</span>
-          ) : null}
-          {member.needsAttentionCount ? (
-            <span className="flex items-center gap-1 font-medium text-destructive text-xs">
-              {more ? (
-                <span aria-hidden className="font-normal text-muted-foreground">
-                  ·
-                </span>
-              ) : null}
-              <span aria-hidden className="size-2 shrink-0 rounded-full bg-destructive" />
-              {member.needsAttentionCount} {needsAttentionAfter(member.needsAttentionCount)}
-            </span>
-          ) : null}
+          <FurthestStageBadge stage={member.furthestStage} />
           {member.needsHelp ? (
-            <Badge variant="warning">{needsHelp.needsHelp.label}</Badge>
+            <Badge variant="warning" size="lg">
+              {needsHelp.needsHelp.label}
+            </Badge>
           ) : null}
         </div>
       </TableCell>
       <TableCell className="text-right">
-        <Button
-          size="sm"
-          aria-label={`View ${member.name}`}
+        <IconAction
+          size="row"
+          tooltip="View"
+          label={`View ${member.name}`}
           aria-haspopup="dialog"
         >
-          View
-        </Button>
+          <ChevronRightIcon aria-hidden />
+        </IconAction>
       </TableCell>
     </TableRow>
+  );
+}
+
+/** A count, faded when it's 0 so the rows with something in them stand out. */
+function Count({ value }: { value: number }) {
+  return (
+    <span className={value ? "font-medium" : "text-muted-foreground"}>{value}</span>
   );
 }
