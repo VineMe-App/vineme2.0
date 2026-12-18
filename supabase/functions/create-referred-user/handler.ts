@@ -634,8 +634,12 @@ export async function handleCreateReferredUser(
       { status: 200 }
     );
   } catch (e) {
-    return new Response(JSON.stringify({ ok: false, error: String(e) }), {
-      status: 200,
-    });
+    console.error('create-referred-user failed', e);
+    return new Response(
+      JSON.stringify({ ok: false, error: 'Internal server error' }),
+      {
+        status: 200,
+      }
+    );
   }
 }
