@@ -63,6 +63,7 @@ Journey status changes are recorded in `group_membership_notes` with `note_type 
 ## Access control
 
 - **RLS everywhere.** Policies scope rows to the caller's church and role.
+- **Protected-column triggers.** `BEFORE UPDATE` triggers on `users`, `groups`, `group_memberships`, and `friendships` block direct `anon`/`authenticated` changes to sensitive columns (such as `roles`, `status`, `role`, `group_id`, and `user_id`) unless the caller has the required role, while allowing `service_role`, `postgres`, and `SECURITY DEFINER` functions through.
 - **Views** use `security_invoker = true` so RLS applies as the caller. See [ADR-0004](../decisions/0004-rls-and-security-invoker-views.md).
 - **RPCs** (`SECURITY DEFINER`) are used where a client needs a controlled, checked operation. The ones called from app code:
 
