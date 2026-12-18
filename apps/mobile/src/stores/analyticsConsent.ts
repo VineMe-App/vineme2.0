@@ -27,8 +27,15 @@ export const useAnalyticsConsentStore = create<AnalyticsConsentState>(
       set({ consent, isLoaded: true });
     },
     setConsent: async (consent) => {
-      set({ consent });
-      await setAnalyticsConsent(consent);
+      if (consent === 'granted') {
+        // Start the client first, so effects that react to "granted" can
+        // identify the user and record the current screen.
+        await setAnalyticsConsent(consent);
+        set({ consent });
+      } else {
+        set({ consent });
+        await setAnalyticsConsent(consent);
+      }
     },
     clear: async () => {
       set({ consent: null });

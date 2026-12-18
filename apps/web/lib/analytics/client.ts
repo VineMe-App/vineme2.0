@@ -49,6 +49,11 @@ async function startClient(): Promise<PostHog | null> {
   if (client) return client;
   if (loading) return loading;
   loading = import("posthog-js").then(({ default: posthog }) => {
+    // The visitor may have said no while the SDK was loading.
+    if (readConsent() !== "granted") {
+      loading = null;
+      return null;
+    }
     posthog.init(POSTHOG_KEY, {
       api_host: POSTHOG_HOST,
       person_profiles: "identified_only",
