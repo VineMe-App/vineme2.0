@@ -62,7 +62,7 @@ Journey status changes are recorded in `group_membership_notes` with `note_type 
 
 ## Access control
 
-- **RLS everywhere.** Policies scope rows to the caller's church and role. Direct client `UPDATE`s to immutable columns on `group_memberships` (`id`, `group_id`, `user_id`, and `created_at` outside self-rejoin) are blocked by `trg_group_memberships_guard_protected_columns`.
+- **RLS everywhere.** Policies scope rows to the caller's church and role. On `group_memberships`, `trg_group_memberships_guard_protected_columns` stops direct client `UPDATE`s to `id`, `group_id` and `user_id`, allows `created_at` to change only on a self-rejoin, and lets only group leaders, church admins and superadmins change `role` (anyone can step themselves down to `member`). `trg_groups_guard_protected_columns` does the same for `groups.status` and `created_by`.
 - **Views** use `security_invoker = true` so RLS applies as the caller. See [ADR-0004](../decisions/0004-rls-and-security-invoker-views.md).
 - **RPCs** (`SECURITY DEFINER`) are used where a client needs a controlled, checked operation. The ones called from app code:
 

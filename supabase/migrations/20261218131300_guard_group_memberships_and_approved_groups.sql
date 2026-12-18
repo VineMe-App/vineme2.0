@@ -7,8 +7,10 @@
 --    42501), while allowing the existing mobile self-rejoin transition
 --    (old.user_id = auth.uid(), old.status in ('inactive', 'archived'),
 --    new.status = 'pending') to refresh created_at so live mobile builds keep
---    working. Service role, postgres, and SECURITY DEFINER functions pass
---    through via the current_user check.
+--    working. Role changes are limited to group leaders, church admins,
+--    superadmins and self step-downs to 'member'. Service role, postgres, and
+--    SECURITY DEFINER functions pass through via the current_user check. The
+--    function is shared with the rejoin-hardening migration (see below).
 -- 2. public.get_user_contact_admin(uuid): require groups.status = 'approved'
 --    in the group-leader authorisation branch.
 -- 3. public.can_view_user(uuid): require groups.status = 'approved' in the
@@ -21,16 +23,29 @@
 begin;
 
 -- ---------------------------------------------------------------------------
--- 1. public.group_memberships: BEFORE UPDATE immutability trigger
+-- group_memberships: BEFORE UPDATE protected-column guard trigger
 -- ---------------------------------------------------------------------------
+-- This function is defined identically in
+-- 20261218131100_harden_rejoin_and_group_images_policies.sql and
+-- 20261218131300_guard_group_memberships_and_approved_groups.sql, so the result
+-- is the same whichever of the two migrations is applied last.
+--
+-- Rules for direct anon/authenticated clients:
+--   * id, group_id and user_id never change.
+--   * created_at only changes when a user rejoins their own inactive or
+--     archived membership (live mobile builds refresh it so the request shows
+--     at the top of the leader's list).
+--   * role only changes when the caller is an active leader of the group, a
+--     church admin for the group, a superadmin, or is stepping themselves down
+--     to 'member' (leaveGroup in apps/mobile/src/services/groups.ts).
+-- Service role, postgres and SECURITY DEFINER functions (current_user = owner)
+-- pass through.
 create or replace function public.guard_group_memberships_protected_columns()
 returns trigger
 language plpgsql
 set search_path = public
 as $$
 begin
-  -- Only direct client requests are restricted. Service role, postgres, and
-  -- SECURITY DEFINER functions (current_user = owner) pass through.
   if current_user not in ('anon', 'authenticated') then
     return new;
   end if;
@@ -51,16 +66,24 @@ begin
   end if;
 
   if new.created_at is distinct from old.created_at then
-    -- Live mobile builds (joinRequests.ts / groups.ts) refresh created_at when
-    -- a user rejoins their own inactive or archived membership so the new
-    -- request surfaces at the top of the leader's pending list. Block all
-    -- other client modifications to created_at.
     if not (
       old.user_id = auth.uid()
       and old.status in ('inactive', 'archived')
       and new.status = 'pending'
     ) then
       raise exception 'group_memberships created_at cannot be changed from the client'
+        using errcode = '42501';
+    end if;
+  end if;
+
+  if new.role is distinct from old.role then
+    if not (
+      public.is_group_leader(old.group_id, auth.uid())
+      or public.is_church_admin_for_group(old.group_id, auth.uid())
+      or public.fn_current_user_has_role('superadmin')
+      or (old.user_id = auth.uid() and new.role = 'member')
+    ) then
+      raise exception 'group_memberships role cannot be changed from the client'
         using errcode = '42501';
     end if;
   end if;
