@@ -38,11 +38,16 @@ function run(dir, input, env) {
   });
 }
 
-const files = 'supabase/migrations/a.sql\nsupabase/migrations/b.sql\nsupabase/tests/x.sql\n';
+const files =
+  'supabase/migrations/a.sql\nsupabase/migrations/b.sql\nsupabase/tests/x.sql\n';
 
 test('on main, drops migrations identical on dev and keeps the rest', () => {
   const { dir, dev, head } = setupRepo();
-  const out = run(dir, files, { TARGET_BRANCH: 'main', HEAD_REF: head, DEV_REF: dev });
+  const out = run(dir, files, {
+    TARGET_BRANCH: 'main',
+    HEAD_REF: head,
+    DEV_REF: dev,
+  });
   assert.equal(out, 'supabase/migrations/b.sql\nsupabase/tests/x.sql\n');
 });
 
@@ -51,12 +56,20 @@ test('on main, keeps a migration that changed after it reached dev', () => {
   writeFileSync(join(dir, 'supabase/migrations/a.sql'), 'select 3;\n');
   git(dir, 'commit', '-q', '-am', 'edit a');
   const head = git(dir, 'rev-parse', 'HEAD');
-  const out = run(dir, 'supabase/migrations/a.sql\n', { TARGET_BRANCH: 'main', HEAD_REF: head, DEV_REF: dev });
+  const out = run(dir, 'supabase/migrations/a.sql\n', {
+    TARGET_BRANCH: 'main',
+    HEAD_REF: head,
+    DEV_REF: dev,
+  });
   assert.equal(out, 'supabase/migrations/a.sql\n');
 });
 
 test('other target branches pass everything through', () => {
   const { dir, dev, head } = setupRepo();
-  const out = run(dir, files, { TARGET_BRANCH: 'dev', HEAD_REF: head, DEV_REF: dev });
+  const out = run(dir, files, {
+    TARGET_BRANCH: 'dev',
+    HEAD_REF: head,
+    DEV_REF: dev,
+  });
   assert.equal(out, files);
 });
