@@ -3,6 +3,7 @@ import {
   deriveAnalyticsRole,
   pickAllowedProperties,
   screenNameFromSegments,
+  scrubAutocaptureElements,
 } from '../analytics';
 
 describe('deriveAnalyticsRole', () => {
@@ -50,5 +51,26 @@ describe('pickAllowedProperties', () => {
 
   it('handles no properties', () => {
     expect(pickAllowedProperties(['source'])).toEqual({});
+  });
+});
+
+describe('scrubAutocaptureElements', () => {
+  it('replaces IDs and drops element text', () => {
+    expect(
+      scrubAutocaptureElements([
+        {
+          tag_name: 'NotificationItem',
+          attr__testID:
+            'notification-item-0b6e1c2a-1d2e-4f3a-9b8c-7d6e5f4a3b2c',
+          $el_text: 'Someone sent you a request',
+        },
+      ])
+    ).toEqual([
+      { tag_name: 'NotificationItem', attr__testID: 'notification-item-:id' },
+    ]);
+  });
+
+  it('leaves non-arrays alone', () => {
+    expect(scrubAutocaptureElements(undefined)).toBeUndefined();
   });
 });

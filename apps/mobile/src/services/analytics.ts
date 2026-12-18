@@ -10,6 +10,7 @@ import PostHog from 'posthog-react-native';
 import {
   ANALYTICS_EVENTS,
   pickAllowedProperties,
+  scrubAutocaptureElements,
   type AnalyticsEventName,
   type AnalyticsPropertyValue,
   type AnalyticsRole,
@@ -37,6 +38,14 @@ function startClient(): PostHog | null {
     enableSessionReplay: false,
     disableSurveys: true,
     preloadFeatureFlags: false,
+    before_send: (event) => {
+      if (event?.event === '$autocapture' && event.properties) {
+        event.properties.$elements = scrubAutocaptureElements(
+          event.properties.$elements
+        ) as typeof event.properties.$elements;
+      }
+      return event;
+    },
   });
   // An earlier "no" is stored by the SDK as an opt-out, so opt back in.
   void client.optIn();
@@ -54,6 +63,30 @@ async function stopClient() {
   } catch {
     // Turning analytics off must never break the app.
   }
+}
+
+export function getAnalyticsClient(): PostHog | null {
+  return client;
+}
+
+let disabledClient: PostHog | null = null;
+
+/**
+ * A client that never sends or stores anything, for PostHogProvider to hold
+ * before consent. Swapping clients doesn't remount the app.
+ */
+export function getDisabledAnalyticsClient(): PostHog {
+  if (!disabledClient) {
+    disabledClient = new PostHog(POSTHOG_KEY || 'disabled', {
+      host: POSTHOG_HOST,
+      disabled: true,
+      persistence: 'memory',
+      captureAppLifecycleEvents: false,
+      disableSurveys: true,
+      preloadFeatureFlags: false,
+    });
+  }
+  return disabledClient;
 }
 
 export async function getStoredConsent(): Promise<AnalyticsConsent | null> {

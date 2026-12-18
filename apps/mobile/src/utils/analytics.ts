@@ -65,3 +65,30 @@ export function screenNameFromSegments(segments: readonly string[]): string {
   );
   return parts.length === 0 ? 'home' : parts.join('/');
 }
+
+/**
+ * Props kept when a tap is autocaptured. Never add `children` or
+ * `accessibilityLabel`: they hold on-screen text such as people's names.
+ */
+export const TOUCH_PROPS_TO_CAPTURE = ['testID', 'ph-label'] as const;
+
+const UUID_PATTERN =
+  /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+
+/**
+ * Some testIDs include a record's ID (`notification-item-<uuid>`). Replace
+ * IDs in autocaptured elements so taps can't be tied to a record.
+ */
+export function scrubAutocaptureElements(elements: unknown): unknown {
+  if (!Array.isArray(elements)) return elements;
+  return elements.map((element) => {
+    if (!element || typeof element !== 'object') return element;
+    const clean: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(element)) {
+      if (key === '$el_text') continue;
+      clean[key] =
+        typeof value === 'string' ? value.replace(UUID_PATTERN, ':id') : value;
+    }
+    return clean;
+  });
+}

@@ -1,23 +1,33 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
+import { PostHogProvider } from 'posthog-react-native';
 import { useSegments } from 'expo-router';
 import { useAuthStore } from '@/stores/auth';
 import { useAnalyticsConsentStore } from '@/stores/analyticsConsent';
 import { useUserGroupMemberships } from '@/hooks/useUsers';
-import { identifyAnalyticsUser, trackScreen } from '@/services/analytics';
-import { deriveAnalyticsRole, screenNameFromSegments } from '@/utils/analytics';
+import {
+  getDisabledAnalyticsClient,
+  identifyAnalyticsUser,
+  trackScreen,
+} from '@/services/analytics';
+import {
+  TOUCH_PROPS_TO_CAPTURE,
+  deriveAnalyticsRole,
+  screenNameFromSegments,
+} from '@/utils/analytics';
 
 export const ANALYTICS_PROMPT_TITLE = 'Help us improve VineMe?';
 export const ANALYTICS_PROMPT_MESSAGE =
-  'Can we collect anonymous usage data, such as which screens you open? It never includes your name, contact details, church or groups. You can change this any time from your profile, under Communication & Security.';
+  'Can we collect anonymous usage data, such as which screens you open and which buttons you tap? It never includes your name, contact details, church or groups. You can change this any time from your profile, under Communication & Security.';
 
 /**
  * Starts PostHog after consent, asks once after onboarding, identifies the
- * signed-in user by ID and role, and records screen views.
+ * signed-in user by ID and role, and records screen views and taps (component
+ * name and testID only, never text).
  */
 export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
   const { user, userProfile } = useAuthStore();
-  const { consent, isLoaded, isConfigured, load, setConsent, clear } =
+  const { consent, isLoaded, isConfigured, load, setConsent, clear, client } =
     useAnalyticsConsentStore();
   const segments: readonly string[] = useSegments();
   const promptShownRef = useRef(false);
@@ -87,5 +97,27 @@ export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
     if (tracking) trackScreen(screenName);
   }, [tracking, screenName]);
 
-  return <>{children}</>;
+  const autocapture = useMemo(
+    () => ({
+      captureScreens: false,
+      captureTouches: tracking && client !== null,
+      propsToCapture: [...TOUCH_PROPS_TO_CAPTURE],
+    }),
+    [tracking, client]
+  );
+
+  // Always rendered, so turning analytics on or off never remounts the app.
+  return (
+    <PostHogProvider
+      client={client ?? getDisabledAnalyticsClient()}
+      autocapture={autocapture}
+      style={styles.root}
+    >
+      {children}
+    </PostHogProvider>
+  );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+});

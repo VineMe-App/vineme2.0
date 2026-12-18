@@ -798,8 +798,8 @@ export default function CommunicationAndSecurityScreen() {
               </TouchableOpacity>
             </View>
             <Text variant="bodySmall" color="secondary">
-              This shows us which screens people use. It never includes your
-              name, contact details, church or groups.
+              This shows us which screens and buttons people use. It never
+              includes your name, contact details, church or groups.
             </Text>
           </Card>
         )}
