@@ -17,7 +17,14 @@ export interface FollowUpHistoryEntry {
   /** ISO timestamp. */
   at: string;
   kind: "requested" | "stage" | "note" | "status";
+  /** What happened, or the note itself when `kind` is "note". */
   text: string;
+  /** Anything written alongside it, e.g. the note on a stage change. */
+  detail?: string;
+  /** The stage it left the request at, for "requested" (0) and "stage". */
+  stage?: number;
+  /** How the request ended, for the "status" lines that end it. */
+  result?: "added" | "left" | "archived";
   /** Who made it, when `group_membership_notes.created_by_user_id` names someone we can see. */
   by?: string;
 }

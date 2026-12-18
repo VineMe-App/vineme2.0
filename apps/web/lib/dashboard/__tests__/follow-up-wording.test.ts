@@ -33,19 +33,19 @@ describe("getCardWording", () => {
     );
   });
 
-  it("says when the stage was reached", () => {
+  it("says when it was last updated", () => {
     expect(getCardWording({ ...base, stage: 1, stageAt: "2026-12-17T08:00:00Z" }, now)).toBe(
-      "Reached out today",
+      "Updated today",
     );
     expect(getCardWording({ ...base, stage: 2, stageAt: "2026-12-16T08:00:00Z" }, now)).toBe(
-      "Spoken to yesterday",
+      "Updated yesterday",
     );
     expect(getCardWording({ ...base, stage: 3, stageAt: "2026-12-14T08:00:00Z" }, now)).toBe(
-      "Attended 3 days ago",
+      "Updated 3 days ago",
     );
   });
 
-  it("adds a later update that reset the clock", () => {
+  it("uses a later update that reset the clock", () => {
     expect(
       getCardWording(
         {
@@ -56,10 +56,10 @@ describe("getCardWording", () => {
         },
         now,
       ),
-    ).toBe("Reached out 12 days ago, updated 3 days ago");
+    ).toBe("Updated 3 days ago");
   });
 
-  it("doesn't repeat an update on the same day as the stage", () => {
+  it("counts an update on the same day as the stage once", () => {
     expect(
       getCardWording(
         {
@@ -70,11 +70,11 @@ describe("getCardWording", () => {
         },
         now,
       ),
-    ).toBe("Reached out 3 days ago");
+    ).toBe("Updated 3 days ago");
   });
 
   it("is honest when the stage date wasn't recorded", () => {
-    expect(getCardWording({ ...base, stage: 2 }, now)).toBe("Spoken to, date not recorded");
+    expect(getCardWording({ ...base, stage: 2 }, now)).toBe("Date not recorded");
   });
 });
 

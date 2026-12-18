@@ -120,13 +120,12 @@ Every pending request is in one of three follow-up states, which add up to all p
 
 `reference/follow-ups.sql` holds the agreed logic, in its `follow_up` column.
 
-**Card wording.** Cards say what happened and when, in plain words, and never count days past a limit:
+**Card wording.** Each card has a badge with the stage, then says how long it has been in plain words. It never counts days past a limit:
 
 - Not contacted: "No contact in 5 days", counted from the request ("Requested today" on the first day)
-- Reached out: "Reached out today", "Reached out yesterday", "Reached out 3 days ago"
-- Spoken to and Attended: the same pattern
+- Reached out, Spoken to and Attended: "Updated today", "Updated yesterday", "Updated 3 days ago"
 
-The time comes from the stage date. If a later note or contact has reset the clock, the card adds it: "Reached out 12 days ago, updated 3 days ago". Cards don't say when the next contact is due; the page shows each stage's limit instead.
+"Updated" counts from the stage date, or from a later note or contact if that has reset the clock. If neither was recorded, the card says "Date not recorded". Cards don't say when the next contact is due; the guide on the page shows each stage's limit instead.
 
 ## Measures on Insights
 

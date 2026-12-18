@@ -546,15 +546,21 @@ type NoteRow = {
 function historyEntry(note: NoteRow): FollowUpHistoryEntry | null {
   const by = one(note.creator)?.name?.trim() || undefined;
   const at = note.created_at;
-  const withText = (text: string) =>
-    note.note_text ? `${text}: “${note.note_text}”` : text;
+  const detail = note.note_text || undefined;
 
   switch (note.note_type) {
     case "journey_status_change": {
       const to = stageTerm(note.new_journey_status).label;
       const back =
         (note.new_journey_status ?? 0) < (note.previous_journey_status ?? 0);
-      return { at, by, kind: "stage", text: withText(back ? `Moved back to ${to}` : `Moved to ${to}`) };
+      return {
+        at,
+        by,
+        kind: "stage",
+        stage: note.new_journey_status ?? 0,
+        text: back ? `Moved back to ${to}` : to,
+        detail,
+      };
     }
     case "manual":
       return note.note_text ? { at, by, kind: "note", text: note.note_text } : null;
@@ -563,12 +569,14 @@ function historyEntry(note: NoteRow): FollowUpHistoryEntry | null {
         at,
         by,
         kind: "status",
-        text: withText(note.reason ? `Archived (${note.reason})` : "Archived"),
+        result: "archived",
+        text: note.reason ? `Archived (${note.reason})` : "Archived",
+        detail,
       };
     case "request_approved":
-      return { at, by, kind: "status", text: "Added to the group" };
+      return { at, by, kind: "status", result: "added", text: "Added to the group" };
     case "member_left":
-      return { at, by, kind: "status", text: "Left the group" };
+      return { at, by, kind: "status", result: "left", text: "Left the group" };
     case "role_change":
       return note.new_role
         ? { at, by, kind: "status", text: `Role changed to ${note.new_role}` }
@@ -635,6 +643,7 @@ function toFollowUp(row: RequestRow, notes: NoteRow[], now: number): FollowUp {
       {
         at: row.requested_at,
         kind: "requested" as const,
+        stage: 0,
         text: "Requested to join",
       },
       ...history
@@ -660,9 +669,8 @@ function toFollowUp(row: RequestRow, notes: NoteRow[], now: number): FollowUp {
       ? formatDay(lastJourneyNote.created_at)
       : undefined,
     lastUpdateNote: lastJourneyNote?.note_text ?? undefined,
-    notes: history
-      .filter((note) => note.note_type === "manual" && note.note_text)
-      .map((note) => note.note_text as string),
+    // Only notes added on screen this visit. Saved notes are in `history`.
+    notes: [],
     outcome: "active" as const,
   };
 }

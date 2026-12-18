@@ -1,22 +1,26 @@
 "use client";
 
+import { ChevronRightIcon, UserPlusIcon } from "lucide-react";
+import { FollowUpCounts } from "@/components/dashboard/FollowUpCounts";
+import { IconAction } from "@/components/dashboard/IconAction";
 import { PersonAvatar } from "@/components/dashboard/PersonAvatar";
+import { StageBadge, StageDot } from "@/components/dashboard/StageBadge";
 import {
   AccordionItem,
   AccordionPanel,
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   compareByUrgency,
+  type FollowUpCount,
+  getFollowUpCounts,
   getFollowUpStage,
+  stageNumbers,
   type FollowUpStage,
 } from "@/lib/dashboard/follow-up-utils";
 import { getCardWording } from "@/lib/dashboard/follow-up-wording";
 import type { FollowUp } from "@/lib/dashboard/types";
-import { cn } from "@/lib/utils";
-import { followUpStates, needsAttentionAfter } from "@/lib/dashboard/terms";
 
 export type StageVariant = "followUp" | "attended";
 
@@ -43,69 +47,26 @@ function formatRequested(person: FollowUp) {
 }
 
 const accordionBar =
-  "items-center rounded-none bg-brand-dark px-5 py-4 text-base text-white hover:bg-brand-dark/95 focus-visible:ring-offset-2 [&_svg]:size-5 [&_svg]:opacity-100";
+  "items-center rounded-none bg-brand-dark px-5 py-4 text-base text-white hover:bg-brand-dark/95 data-panel-open:bg-[color-mix(in_srgb,var(--brand-dark)_93%,white)] focus-visible:ring-offset-2 [&_svg]:size-5 [&_svg]:opacity-100";
 
 function CountPill({ count }: { count: number }) {
   return (
     <span
       aria-hidden
-      className="flex size-7 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground text-sm"
+      className="flex size-7 items-center justify-center rounded-full bg-white font-semibold text-brand-dark text-sm"
     >
       {count}
     </span>
   );
 }
 
-/**
- * One stacked bar of overdue vs on track, for a dark accordion header. The
- * caption carries the numbers so colour is never the only signal.
- */
-function SlaBar({ overdue, onTrack }: { overdue: number; onTrack: number }) {
-  const segments = [
-    {
-      label: needsAttentionAfter(overdue),
-      count: overdue,
-      color: "var(--destructive)",
-    },
-    {
-      label: followUpStates.onTrack.label.toLowerCase(),
-      count: onTrack,
-      color: "var(--success)",
-    },
-  ].filter((segment) => segment.count > 0);
-  const summary = segments
-    .map((segment) => `${segment.count} ${segment.label}`)
-    .join(", ");
-
-  return (
-    <span className="hidden shrink-0 flex-col items-end gap-1.5 sm:flex">
-      <span
-        role="img"
-        aria-label={summary}
-        className="flex h-2.5 w-36 gap-0.5"
-      >
-        {segments.map((segment, index) => (
-          <span
-            key={segment.label}
-            className={cn(
-              index === 0 && "rounded-l-full",
-              index === segments.length - 1 && "rounded-r-full",
-            )}
-            style={{
-              flexGrow: segment.count,
-              flexBasis: 0,
-              background: segment.color,
-            }}
-          />
-        ))}
-      </span>
-      <span aria-hidden className="font-normal text-white/70 text-xs">
-        {segments.length === 0
-          ? "Nobody waiting"
-          : segments.map((segment) => `${segment.count} ${segment.label}`).join(" · ")}
-      </span>
-    </span>
-  );
+/** What a screen reader says for a bar: its name, its total, then each state. */
+function barLabel(name: string, total: number, counts: FollowUpCount[]) {
+  return [
+    name,
+    `${total} ${total === 1 ? "person" : "people"}`,
+    ...counts.map(({ count, label }) => `${count} ${label}`),
+  ].join(", ");
 }
 
 /** The person cards for one set of people, as in the mobile requests tab. */
@@ -130,7 +91,7 @@ export function FollowUpCards({
   }
 
   return (
-    <ul className="grid gap-3 md:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
       {people.map((person) => (
         <li
           key={person.id}
@@ -140,11 +101,11 @@ export function FollowUpCards({
           <PersonAvatar
             name={person.name}
             src={person.avatarUrl}
-            className="size-14 ring-2 ring-border"
+            className="size-14"
             fallbackClassName="text-base"
           />
           <div className="min-w-0 flex-1">
-            <p className="truncate font-bold text-foreground">{person.name}</p>
+            <p className="truncate font-semibold text-foreground text-sm">{person.name}</p>
             <p className="text-muted-foreground text-sm">
               Requested at {formatRequested(person)}
             </p>
@@ -153,32 +114,33 @@ export function FollowUpCards({
                 {person.group}
               </p>
             ) : null}
-            <div className="mt-1.5">
-              <Badge variant={followUpBadge[person.followUp]}>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              <StageBadge stage={stageNumbers[getFollowUpStage(person)]} />
+              <Badge variant={followUpBadge[person.followUp]} className="px-1.5">
                 {getCardWording(person)}
               </Badge>
             </div>
           </div>
-          <div className="flex shrink-0 flex-col gap-2">
-            <Button
-              size="sm"
-              aria-label={`Review ${person.name}`}
-              aria-haspopup="dialog"
-            >
-              View
-            </Button>
+          <div className="flex shrink-0 gap-2">
             {variant === "attended" ? (
-              <Button
-                size="sm"
-                variant="outline"
+              <IconAction
+                tooltip="Add to group"
+                label={`Add ${person.name} to ${person.group}`}
                 onClick={(event) => {
                   event.stopPropagation();
                   onAddToGroup(person.id);
                 }}
               >
-                Add to group
-              </Button>
+                <UserPlusIcon aria-hidden />
+              </IconAction>
             ) : null}
+            <IconAction
+              tooltip="View"
+              label={`View ${person.name}`}
+              aria-haspopup="dialog"
+            >
+              <ChevronRightIcon aria-hidden />
+            </IconAction>
           </div>
         </li>
       ))}
@@ -188,31 +150,38 @@ export function FollowUpCards({
 
 /** One stage of the follow-up journey, as a dark accordion bar of person cards. */
 export function FollowUpSection({
-  value,
+  stage,
   title,
   people,
   variant,
   onSelect,
   onAddToGroup,
 }: Actions & {
-  /** Accordion value, one per stage. */
-  value: string;
+  /** Also the accordion value. */
+  stage: FollowUpStage;
   title: string;
   people: FollowUp[];
   variant: StageVariant;
 }) {
+  const counts = getFollowUpCounts(people);
+
   return (
     <AccordionItem
-      value={value}
+      value={stage}
       className="overflow-hidden rounded-2xl border-0 bg-muted"
     >
       <AccordionTrigger
         className={accordionBar}
-        aria-label={`${title}, ${people.length} ${
-          people.length === 1 ? "person" : "people"
-        }`}
+        aria-label={barLabel(title, people.length, counts)}
       >
-        <span className="flex-1 font-heading text-lg font-bold">{title}</span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2.5 font-heading text-lg font-semibold">
+            <StageDot stage={stageNumbers[stage]} onDark className="size-3" />
+            {title}
+          </span>
+          <FollowUpCounts counts={counts} className="mt-1 sm:hidden" />
+        </span>
+        <FollowUpCounts counts={counts} className="hidden sm:flex" />
         <CountPill count={people.length} />
       </AccordionTrigger>
 
@@ -242,7 +211,7 @@ export function FollowUpLeaderSection({
   people: FollowUp[];
   stages: StageMeta[];
 }) {
-  const overdue = people.filter((person) => person.overdueDays).length;
+  const counts = getFollowUpCounts(people);
   const groups = [...new Set(people.map((person) => person.group))].sort();
 
   return (
@@ -252,19 +221,18 @@ export function FollowUpLeaderSection({
     >
       <AccordionTrigger
         className={accordionBar}
-        aria-label={`${leader}, ${people.length} ${
-          people.length === 1 ? "person" : "people"
-        }${overdue ? `, ${overdue} ${needsAttentionAfter(overdue)}` : ""}`}
+        aria-label={barLabel(leader, people.length, counts)}
       >
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-heading text-lg font-bold">
+          <span className="block truncate font-heading text-lg font-semibold">
             {leader}
           </span>
           <span className="block truncate font-normal text-sm text-white/70">
             {groups.join(" · ")}
           </span>
+          <FollowUpCounts counts={counts} className="mt-1 sm:hidden" />
         </span>
-        <SlaBar overdue={overdue} onTrack={people.length - overdue} />
+        <FollowUpCounts counts={counts} className="hidden sm:flex" />
         <CountPill count={people.length} />
       </AccordionTrigger>
 
@@ -277,9 +245,10 @@ export function FollowUpLeaderSection({
 
           return (
             <section key={stage.id} aria-label={stage.title}>
-              <h3 className="mb-3 flex items-center gap-2 border-b pb-2 font-heading font-bold text-foreground text-lg">
+              <h3 className="mb-3 flex items-center gap-2 border-input border-b pb-2 font-heading font-semibold text-foreground text-lg">
+                <StageDot stage={stageNumbers[stage.id]} className="mr-0.5 size-3" />
                 {stage.title}
-                <span className="rounded-full bg-primary/10 px-2 py-0.5 font-bold text-[color-mix(in_srgb,var(--primary)_70%,black)] text-xs">
+                <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-card px-1.5 text-xs">
                   {stagePeople.length}
                 </span>
               </h3>

@@ -5,6 +5,7 @@ import { ContactBlock } from "@/components/dashboard/ContactBlock";
 import { FollowUpReview } from "@/components/dashboard/FollowUpReview";
 import { PersonAvatar } from "@/components/dashboard/PersonAvatar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetDescription,
@@ -215,6 +216,8 @@ function MemberDetails({ member }: { member: Member }) {
             rows={[
               {
                 key: member.id,
+                name: member.name,
+                avatarUrl: member.avatarUrl,
                 phone,
                 state: phoneState.status === "loading" ? "loading" : phoneState.status === "error" ? "error" : "ready",
               },
