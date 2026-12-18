@@ -5,13 +5,10 @@
 --    require role = 'member' in WITH CHECK, matching "Users can request to
 --    join a group" on INSERT so inactive/archived members cannot self-promote
 --    to leader when rejoining.
--- 2. group_memberships BEFORE UPDATE trigger:
---    reject direct anon/authenticated client changes to user_id or group_id
---    unless the caller is a church admin for old.group_id or a superadmin, and
---    reject changes to role unless the caller is an active leader of
---    old.group_id, a church admin for old.group_id, or a superadmin (SQLSTATE
---    42501). Privileged callers (postgres, service_role, and SECURITY DEFINER
---    functions) pass through via current_user check.
+-- 2. group_memberships BEFORE UPDATE trigger: stop direct client changes to
+--    id, group_id and user_id, limit created_at and role changes (SQLSTATE
+--    42501). Shared with the approved-groups migration; see the comment on the
+--    function below.
 -- 3. storage.objects:
 --    drop the three legacy "Group leaders can {upload,update,delete} group
 --    images" policies that checked gm.role = 'leader' without requiring
@@ -41,36 +38,55 @@ create policy "Users can rejoin their own membership" on public.group_membership
   );
 
 -- ---------------------------------------------------------------------------
--- 2. group_memberships: BEFORE UPDATE protected-column guard trigger
+-- group_memberships: BEFORE UPDATE protected-column guard trigger
 -- ---------------------------------------------------------------------------
+-- This function is defined identically in
+-- 20261218131100_harden_rejoin_and_group_images_policies.sql and
+-- 20261218131300_guard_group_memberships_and_approved_groups.sql, so the result
+-- is the same whichever of the two migrations is applied last.
+--
+-- Rules for direct anon/authenticated clients:
+--   * id, group_id and user_id never change.
+--   * created_at only changes when a user rejoins their own inactive or
+--     archived membership (live mobile builds refresh it so the request shows
+--     at the top of the leader's list).
+--   * role only changes when the caller is an active leader of the group, a
+--     church admin for the group, a superadmin, or is stepping themselves down
+--     to 'member' (leaveGroup in apps/mobile/src/services/groups.ts).
+-- Service role, postgres and SECURITY DEFINER functions (current_user = owner)
+-- pass through.
 create or replace function public.guard_group_memberships_protected_columns()
 returns trigger
 language plpgsql
 set search_path = public
 as $$
 begin
-  -- Only direct client requests are restricted. Service role, postgres, and
-  -- SECURITY DEFINER functions (current_user = owner) pass through.
   if current_user not in ('anon', 'authenticated') then
     return new;
   end if;
 
-  if new.user_id is distinct from old.user_id then
-    if not (
-      public.is_church_admin_for_group(old.group_id, auth.uid())
-      or public.fn_current_user_has_role('superadmin')
-    ) then
-      raise exception 'group membership user_id cannot be changed from the client'
-        using errcode = '42501';
-    end if;
+  if new.id is distinct from old.id then
+    raise exception 'group_memberships id cannot be changed from the client'
+      using errcode = '42501';
   end if;
 
   if new.group_id is distinct from old.group_id then
+    raise exception 'group_memberships group_id cannot be changed from the client'
+      using errcode = '42501';
+  end if;
+
+  if new.user_id is distinct from old.user_id then
+    raise exception 'group_memberships user_id cannot be changed from the client'
+      using errcode = '42501';
+  end if;
+
+  if new.created_at is distinct from old.created_at then
     if not (
-      public.is_church_admin_for_group(old.group_id, auth.uid())
-      or public.fn_current_user_has_role('superadmin')
+      old.user_id = auth.uid()
+      and old.status in ('inactive', 'archived')
+      and new.status = 'pending'
     ) then
-      raise exception 'group membership group_id cannot be changed from the client'
+      raise exception 'group_memberships created_at cannot be changed from the client'
         using errcode = '42501';
     end if;
   end if;
@@ -80,8 +96,9 @@ begin
       public.is_group_leader(old.group_id, auth.uid())
       or public.is_church_admin_for_group(old.group_id, auth.uid())
       or public.fn_current_user_has_role('superadmin')
+      or (old.user_id = auth.uid() and new.role = 'member')
     ) then
-      raise exception 'group membership role cannot be changed from the client'
+      raise exception 'group_memberships role cannot be changed from the client'
         using errcode = '42501';
     end if;
   end if;

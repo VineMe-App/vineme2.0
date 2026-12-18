@@ -165,7 +165,7 @@ select throws_ok(
     set status = 'pending', role = 'leader'
     where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1'$$,
   '42501',
-  'group membership role cannot be changed from the client',
+  'group_memberships role cannot be changed from the client',
   'Inactive member receives SQLSTATE 42501 when rejoining with role = leader'
 );
 
@@ -174,7 +174,7 @@ select throws_ok(
     set status = 'pending', role = 'leader'
     where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2'$$,
   '42501',
-  'group membership role cannot be changed from the client',
+  'group_memberships role cannot be changed from the client',
   'Archived member receives SQLSTATE 42501 when rejoining with role = leader'
 );
 
@@ -183,7 +183,7 @@ select throws_ok(
     set status = 'pending', group_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3'
     where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1'$$,
   '42501',
-  'group membership group_id cannot be changed from the client',
+  'group_memberships group_id cannot be changed from the client',
   'Inactive member receives SQLSTATE 42501 when changing group_id on rejoin'
 );
 
@@ -192,7 +192,7 @@ select throws_ok(
     set status = 'pending', user_id = '04530ab5-1284-8d4d-b30b-7769622fc108'
     where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1'$$,
   '42501',
-  'group membership user_id cannot be changed from the client',
+  'group_memberships user_id cannot be changed from the client',
   'Inactive member receives SQLSTATE 42501 when changing user_id on rejoin'
 );
 
@@ -248,7 +248,7 @@ select throws_ok(
     set group_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2'
     where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1'$$,
   '42501',
-  'group membership group_id cannot be changed from the client',
+  'group_memberships group_id cannot be changed from the client',
   'Active group leader receives SQLSTATE 42501 when attempting to change group_id'
 );
 
@@ -257,7 +257,7 @@ select throws_ok(
     set user_id = '04530ab5-1284-8d4d-b30b-7769622fc108'
     where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1'$$,
   '42501',
-  'group membership user_id cannot be changed from the client',
+  'group_memberships user_id cannot be changed from the client',
   'Active group leader receives SQLSTATE 42501 when attempting to change user_id'
 );
 
@@ -299,7 +299,7 @@ select throws_ok(
     set status = 'pending', role = 'leader'
     where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4'$$,
   '42501',
-  'group membership role cannot be changed from the client',
+  'group_memberships role cannot be changed from the client',
   'Cross-church admin cannot escalate role on another church group membership'
 );
 
@@ -308,11 +308,13 @@ select throws_ok(
     set status = 'pending', group_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3'
     where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4'$$,
   '42501',
-  'group membership group_id cannot be changed from the client',
+  'group_memberships group_id cannot be changed from the client',
   'Cross-church admin cannot reassign group_id of another church group membership'
 );
 
--- Same-church admin (Alex Admin, St Aidan's) can update role and group_id
+-- Same-church admin (Alex Admin, St Aidan's) can update role, but group_id
+-- never changes from the client (move someone by ending one membership and
+-- starting another).
 select set_config('request.jwt.claims', '{"sub":"fd301790-a3ec-8024-b4f5-782d83de2b65","role":"authenticated"}', true);
 
 select lives_ok(
@@ -322,21 +324,25 @@ select lives_ok(
   'Same-church admin can update membership role'
 );
 
-select lives_ok(
+select throws_ok(
   $$update public.group_memberships
     set role = 'member', group_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2'
     where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4'$$,
-  'Same-church admin can update membership group_id within their church'
+  '42501',
+  'group_memberships group_id cannot be changed from the client',
+  'Same-church admin cannot change membership group_id from the client'
 );
 
--- Superadmin (Sam Super) passes protected-column trigger on group_id change during rejoin
+-- Superadmin (Sam Super) can rejoin their own membership but not move it to another group
 select set_config('request.jwt.claims', '{"sub":"11d030a5-5234-8c15-ba15-37370c59a9a3","role":"authenticated"}', true);
 
-select lives_ok(
+select throws_ok(
   $$update public.group_memberships
     set status = 'pending', group_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2'
     where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb5'$$,
-  'Superadmin passes protected-column trigger when changing group_id'
+  '42501',
+  'group_memberships group_id cannot be changed from the client',
+  'Superadmin cannot change group_id from the client either'
 );
 
 -- service_role passes through without restriction
