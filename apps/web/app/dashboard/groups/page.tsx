@@ -193,7 +193,6 @@ function GroupsView() {
 
   return (
     <DashboardPage
-      wide
       className={cn(
         showMap &&
           "lg:h-[calc(100dvh-var(--dashboard-nav-height,3.75rem))] lg:overflow-hidden",
