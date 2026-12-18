@@ -168,9 +168,9 @@ The audit (AUD-1) answers five data questions the work depends on: whether churc
 
 **Groups**
 
-- A count, filters (taking new members, at capacity) and search by group, leader, member or anyone who's asked to join. Searching for a person narrows the cards to their groups.
+- A count, filters (has space, at capacity) and search by group, leader, member or anyone who's asked to join. Searching for a person narrows the cards to their groups.
 - Cards show every leader, no pet tags, and a short area instead of a full address.
-- The badge shows how many requests need attention, and the groups needing the most come first. The Follow-ups group leader view uses the same order.
+- Dot counts show how many requests need attention, are on track or need first contact, and the groups needing the most come first. The Follow-ups group leader view uses the same order.
 - An Active / Closed switch, with pending approval to follow.
 - In the drawer, members open their own drawer, and "See stats" opens Insights for that group.
 

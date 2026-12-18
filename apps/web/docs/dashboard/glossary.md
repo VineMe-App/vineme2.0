@@ -165,11 +165,11 @@ This answers a different question from needs attention. Needs attention asks "is
 
 | Term | Meaning |
 | --- | --- |
-| At capacity / Taking new members | From `groups.at_capacity`, set by the leader. |
-| Closed groups | A group is closed when `groups.status = 'closed'`. Left out of every group count and filter, including the total, At capacity and Taking new members. A closed group never counts as at capacity, whatever its `at_capacity` flag says. They only appear in the Closed view (GRP-3). |
+| At capacity / Has space | From `groups.at_capacity`, set by the leader. |
+| Closed groups | A group is closed when `groups.status = 'closed'`. Left out of every group count and filter, including the total, At capacity and Has space. A closed group never counts as at capacity, whatever its `at_capacity` flag says. They only appear in the Closed view (GRP-3). |
 | Group status | Stored in `groups.status`: `approved` (shown as Active), `closed`, `pending` or `denied`. `pending` (awaiting approval) is the default for a new group, so pending approval already exists in the data; DEV-3 builds the approval flow. |
 | Leaders | Every active leader of the group, not just the first. |
-| Badge | On a group card: how many of its requests need attention, in red. If none do but some are pending, the pending count in a neutral colour. Groups are listed with the most needing attention first, on Groups and on Follow-ups. |
+| Follow-up counts | On a group card: how many of its pending requests need attention, are on track or need first contact, each with a coloured dot. Empty states are left out, and a group with nobody waiting shows nothing. Groups are listed with the most needing attention first, then the most pending, on Groups and on Follow-ups. |
 | Members (of a group) | People in the group now: active memberships, leaders included. |
 
 ## Colours

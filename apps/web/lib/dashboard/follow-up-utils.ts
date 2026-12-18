@@ -1,5 +1,6 @@
 import type {
   FollowUp,
+  FollowUpCount,
   FollowUpState,
   FollowUpStep,
 } from "@/lib/dashboard/types";
@@ -34,16 +35,9 @@ export const stageNumbers: Record<FollowUpStage, number> = {
   attended: 3,
 };
 
-export interface FollowUpCount {
-  state: FollowUpState;
-  count: number;
-  /** The words that follow the number, e.g. "need attention". */
-  label: string;
-}
-
 /** How many people are in each follow-up state, leaving out the empty ones. */
 export function getFollowUpCounts(
-  people: Pick<FollowUp, "followUp">[],
+  people: { followUp: FollowUpState | null }[],
 ): FollowUpCount[] {
   return (["needs_attention", "on_track", "needs_first_contact"] as const)
     .map((state) => {
@@ -51,6 +45,25 @@ export function getFollowUpCounts(
       return { state, count, label: followUpStateAfter(state, count) };
     })
     .filter(({ count }) => count > 0);
+}
+
+/**
+ * Most needing attention first, then most pending, then A to Z. Groups and the
+ * leader view on Follow-ups both use it, so they list groups in one order.
+ */
+export function compareByAttention(a: AttentionOrder, b: AttentionOrder): number {
+  return (
+    b.needAttention - a.needAttention ||
+    b.pending - a.pending ||
+    a.name.localeCompare(b.name)
+  );
+}
+
+interface AttentionOrder {
+  needAttention: number;
+  pending: number;
+  /** The group's name. */
+  name: string;
 }
 
 /** Longest overdue first, then longest waiting. */

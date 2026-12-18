@@ -10,8 +10,6 @@ import type { Member } from "@/lib/dashboard/types";
 interface MemberTableRowProps {
   member: Member;
   onSelect: (id: string) => void;
-  /** Show Signed up as the first column, with the full date. */
-  showJoined?: boolean;
   /** Joined recently: shows a soft "New" tag beside the name. */
   isNew?: boolean;
 }
@@ -19,7 +17,6 @@ interface MemberTableRowProps {
 export function MemberTableRow({
   member,
   onSelect,
-  showJoined = false,
   isNew = false,
 }: MemberTableRowProps) {
   return (
@@ -27,11 +24,9 @@ export function MemberTableRow({
       className="cursor-pointer hover:bg-accent/50"
       onClick={() => onSelect(member.id)}
     >
-      {showJoined ? (
-        <TableCell className="whitespace-nowrap text-muted-foreground">
-          {member.joinedOn}
-        </TableCell>
-      ) : null}
+      <TableCell className="whitespace-nowrap text-muted-foreground">
+        {member.joinedOn}
+      </TableCell>
       <TableCell>
         <div className="flex items-center gap-3">
           <PersonAvatar name={member.name} src={member.avatarUrl} />

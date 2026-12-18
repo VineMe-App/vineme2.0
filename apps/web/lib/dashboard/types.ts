@@ -6,6 +6,14 @@ export type FollowUpState =
   | "on_track"
   | "needs_attention";
 
+/** How many people are in one follow-up state, with the words that follow the number. */
+export interface FollowUpCount {
+  state: FollowUpState;
+  count: number;
+  /** For example "need attention". */
+  label: string;
+}
+
 /** One line in a request's history: the request, a stage change, a note or a status change. */
 export interface FollowUpHistoryEntry {
   /** ISO timestamp. */
@@ -67,10 +75,16 @@ export interface FollowUp {
 }
 
 export interface GroupPerson {
+  /** The request (group membership) id. */
+  id: string;
+  userId: string;
   name: string;
   avatarUrl: string | null;
   role: string;
   status: string;
+  stage: number;
+  /** A pending request's follow-up state. */
+  followUp: FollowUpState | null;
 }
 
 export interface Group {
@@ -84,12 +98,14 @@ export interface Group {
   area: string;
   meets: string;
   /** The group's active leaders, A to Z by full name. */
-  leaders: { name: string; firstName: string }[];
+  leaders: { name: string; avatarUrl: string | null }[];
   members: number;
   atCapacity: boolean;
   /** Pending approval and denied groups are left out. */
   status: "approved" | "closed";
-  pendingFollowUps: number;
+  /** Pending requests by follow-up state, leaving out the empty ones. */
+  followUpCounts: FollowUpCount[];
+  pendingRequests: number;
   latitude: number | null;
   longitude: number | null;
 }
@@ -169,9 +185,15 @@ export interface MemberHistory {
 
 export interface OverviewData {
   totalPeople: number;
-  pendingFollowUps: number;
+  needsHelp: number;
+  pendingRequests: number;
+  needAttention: number;
+  groups: number;
   groupsAtCapacity: number;
-  members: Member[];
+  /** Counts since the start of this week (Monday). */
+  thisWeek: { newRequests: number; resolved: number; signUps: number };
+  /** The people with the most open requests, most first. */
+  mostOpen: Member[];
 }
 
 /** A person's outcome, from `dashboard_people.outcome`. */
