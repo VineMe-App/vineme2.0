@@ -38,7 +38,16 @@ Env var locations per environment: [environment-setup.md](./environment-setup.md
 
 - Previews use the **VineMe Dev Database** project (`iacvrqgbtfnqkfserxmo`), which holds only [dummy data](./dummy-data.md). It is in its own free Supabase organisation, so access to it gives no access to production.
 - **Expo:** the `preview` and `development` EAS environments set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` to the dev project. Production values are scoped to the `production` environment only. Each profile in `eas.json` names its `environment` explicitly. The `development` environment was checked on 7 Dec 2026 from a build log. _TODO: confirm `preview`._
-- **Vercel:** Preview environment variables point at the dev project. Production Supabase credentials stay under Production only.
+- **Vercel** (`vineme-website`, set up 18 Dec 2026, issue #518):
+
+  | Variable | Production | Preview and Development |
+  | --- | --- | --- |
+  | `NEXT_PUBLIC_SUPABASE_URL` | production project | dev project `iacvrqgbtfnqkfserxmo` |
+  | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | production anon key | dev project's publishable key (`sb_publishable_…`, not secret) |
+  | `SUPABASE_SERVICE_ROLE_KEY` | production (sensitive) | not set |
+  | `SENDGRID_API_KEY`, `CONTACT_FROM_EMAIL`, `CONTACT_NOTIFY_EMAILS` | set (sensitive) | not set |
+
+  Previews have no service role key or SendGrid key, so the contact form (`/api/contact`) doesn't send from a preview link. That's deliberate: a preview can't bypass RLS or email real people.
 - The Supabase GitHub branching integration on production is connected. Opening a PR creates a preview branch on the production organisation (billed per branch hour), built from the repo's migrations and `seed.sql`. Production's migration history was repaired on 8 Dec 2026 to match the repo (see §5), so its persistent `main` branch may still show the old "migrations failed" status until it is next rebuilt. On 7 Dec 2026 the preview branches for PRs #456-#458 ran all migrations, `seed.sql` and the Edge Functions successfully, with a "service health check failed" warning.
 - The `Supabase Deploy` workflow (`.github/workflows/supabase-deploy.yml`) applies migrations and deploys Edge Functions to the dev project on every merge to `dev` that touches `supabase/` (see §5).
 
