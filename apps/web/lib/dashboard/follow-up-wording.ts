@@ -1,5 +1,4 @@
 import type { FollowUp } from "@/lib/dashboard/types";
-import { stageTerm } from "@/lib/dashboard/terms";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -35,34 +34,23 @@ function ago(days: number): string {
 }
 
 /**
- * A card's plain phrase, as the glossary's "Card wording" sets out: what
- * happened and when, never days past a limit.
+ * A card's plain phrase, as the glossary's "Card wording" sets out. The stage
+ * has its own badge, so this only says how long it has been: never days past a
+ * limit.
  */
 export function getCardWording(
   person: Pick<FollowUp, "stage" | "requestedAt" | "stageAt" | "lastActionAt">,
   now: number | Date = Date.now(),
 ): string {
-  const stage = person.stage ?? 0;
-
-  if (stage <= 0) {
+  if ((person.stage ?? 0) <= 0) {
     const days = ukDaysBetween(person.requestedAt, now);
     if (days <= 0) return "Requested today";
     return `No contact in ${days} ${days === 1 ? "day" : "days"}`;
   }
 
-  const label = stageTerm(stage).label;
-  const updated =
-    person.lastActionAt &&
-    (!person.stageAt || ukDay(person.lastActionAt) > ukDay(person.stageAt))
-      ? `updated ${ago(ukDaysBetween(person.lastActionAt, now))}`
-      : null;
-
-  if (!person.stageAt) {
-    return updated
-      ? `${label}, date not recorded, ${updated}`
-      : `${label}, date not recorded`;
-  }
-
-  const phrase = `${label} ${ago(ukDaysBetween(person.stageAt, now))}`;
-  return updated ? `${phrase}, ${updated}` : phrase;
+  const updates = [person.stageAt, person.lastActionAt]
+    .filter((at): at is string => Boolean(at))
+    .map((at) => Date.parse(at));
+  if (updates.length === 0) return "Date not recorded";
+  return `Updated ${ago(ukDaysBetween(Math.max(...updates), now))}`;
 }

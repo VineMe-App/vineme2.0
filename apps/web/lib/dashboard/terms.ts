@@ -113,6 +113,17 @@ export function needsAttentionAfter(count: number): string {
   return needsAttentionLabel(count).toLowerCase();
 }
 
+/** A follow-up state in words after its count: "2 need first contact", "1 on track". */
+export function followUpStateAfter(
+  state: "needs_attention" | "on_track" | "needs_first_contact",
+  count: number,
+): string {
+  if (state === "needs_attention") return needsAttentionAfter(count);
+  if (state === "on_track") return followUpStates.onTrack.label.toLowerCase();
+  const label = followUpStates.needsFirstContact.label.toLowerCase();
+  return count === 1 ? label : label.replace(/^needs\b/, "need");
+}
+
 /** Where each person who has requested has got to, decided by their best request. */
 export const outcomes = {
   connected: {

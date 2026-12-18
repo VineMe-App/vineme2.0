@@ -1,8 +1,9 @@
 "use client";
 
+import { PlusIcon } from "lucide-react";
+import { HistoryEntry } from "@/components/dashboard/HistoryEntry";
 import { PersonAvatar } from "@/components/dashboard/PersonAvatar";
 import { useEffect, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -31,40 +32,20 @@ import { ContactBlock, type ContactRow } from "@/components/dashboard/ContactBlo
 import { useAdmin } from "@/lib/dashboard/admin-context";
 import { ARCHIVE_REASONS } from "@/lib/dashboard/archive-reasons";
 import { fetchContactPhone } from "@/lib/dashboard/queries";
-import type {
-  FollowUp,
-  FollowUpHistoryEntry,
-  FollowUpStep,
-} from "@/lib/dashboard/types";
+import type { FollowUp, FollowUpStep } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
 import { stages } from "@/lib/dashboard/terms";
 
-const steps: { id: FollowUpStep; label: string; historyLabel: string }[] = [
-  { id: "reachedOut", label: stages.reachedOut.label, historyLabel: stages.reachedOut.label },
-  { id: "invited", label: stages.spokenTo.label, historyLabel: stages.spokenTo.label },
-  { id: "attended", label: stages.attended.label, historyLabel: stages.attended.label },
+const steps: { id: FollowUpStep; label: string }[] = [
+  { id: "reachedOut", label: stages.reachedOut.label },
+  { id: "invited", label: stages.spokenTo.label },
+  { id: "attended", label: stages.attended.label },
 ];
 
 const archiveReasons = ARCHIVE_REASONS.map((reason) => ({
   label: reason,
   value: reason,
 }));
-
-const historyKinds: Record<FollowUpHistoryEntry["kind"], { label: string; dot: string }> = {
-  requested: { label: "Request", dot: "bg-muted-foreground" },
-  stage: { label: "Stage", dot: "bg-primary" },
-  note: { label: "Note", dot: "bg-info" },
-  status: { label: "Status", dot: "bg-foreground" },
-};
-
-function formatHistoryDate(at: string) {
-  return new Date(at).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "Europe/London",
-  });
-}
 
 interface FollowUpSheetProps {
   person: FollowUp | null;
@@ -113,15 +94,20 @@ function FollowUpEditor({
   const contactRows: ContactRow[] = [
     {
       key: person.userId,
+      name: person.name,
+      avatarUrl: person.avatarUrl,
       phone: person.phone,
       state: person.phoneLookedUp ? "ready" : "loading",
     },
-    ...(person.leaders ?? []).map((leader) => ({
-      key: leader.id,
-      label: `Leader: ${leader.name}`,
-      ...(leaderPhones[leader.id] ?? { phone: "", state: "loading" as const }),
-    })),
   ];
+  const leaderRows: ContactRow[] = (person.leaders ?? []).map((leader) => ({
+    key: leader.id,
+    name: leader.name,
+    ...(leaderPhones[leader.id] ?? { phone: "", state: "loading" as const }),
+  }));
+  const referral = person.referredBy
+    ? `Referred by ${person.referredBy}${person.referralNote ? `: “${person.referralNote}”` : ""}`
+    : undefined;
 
   const handleAddNote = () => {
     const trimmed = note.trim();
@@ -163,6 +149,13 @@ function FollowUpEditor({
       <SheetPanel>
         <div className="space-y-6">
           <ContactBlock headingId="sheet-contact" rows={contactRows} />
+          {leaderRows.length > 0 ? (
+            <ContactBlock
+              headingId="sheet-leaders"
+              heading={leaderRows.length === 1 ? "Leader" : "Leaders"}
+              rows={leaderRows}
+            />
+          ) : null}
 
           <section aria-labelledby="sheet-progress">
             <h3
@@ -181,7 +174,7 @@ function FollowUpEditor({
                     <label
                       className={cn(
                         "flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm",
-                        isNext && "border-primary/40 bg-primary/5",
+                        isNext && "border-primary bg-primary/10",
                       )}
                     >
                       <Checkbox
@@ -196,7 +189,9 @@ function FollowUpEditor({
                           {date}
                         </span>
                       ) : isNext ? (
-                        <Badge variant="warning">Next step</Badge>
+                        <span className="font-medium text-warning-foreground text-xs">
+                          Next step
+                        </span>
                       ) : (
                         <span className="text-muted-foreground text-xs">–</span>
                       )}
@@ -217,47 +212,23 @@ function FollowUpEditor({
             >
               History
             </h3>
-            <ol className="mt-3 space-y-3 border-l pl-4 text-sm">
-              {person.referredBy ? (
-                <li className="relative">
-                  <span aria-hidden className="absolute top-1.5 -left-[21px] size-2.5 rounded-full bg-muted-foreground" />
-                  Referred by {person.referredBy}
-                  {person.referralNote ? ` · “${person.referralNote}”` : ""}
-                </li>
-              ) : null}
-              {(person.history ?? []).map((entry, index) => {
-                const kind = historyKinds[entry.kind];
-                return (
-                  <li key={`${entry.at}-${index}`} className="relative">
-                    <span
-                      aria-hidden
-                      className={cn("absolute top-1.5 -left-[21px] size-2.5 rounded-full", kind.dot)}
-                    />
-                    <p className="text-muted-foreground text-xs">
-                      <span className="font-medium text-foreground">{kind.label}</span>
-                      {" · "}
-                      {formatHistoryDate(entry.at)}
-                      {entry.by ? ` · by ${entry.by}` : ""}
-                    </p>
-                    <p
-                      className={cn(
-                        "mt-0.5",
-                        entry.kind === "note" && "rounded-lg bg-muted px-3 py-2",
-                      )}
-                    >
-                      {entry.text}
-                    </p>
-                  </li>
-                );
-              })}
+            <ol className="mt-2 space-y-3.5">
+              {(person.history ?? []).map((entry, index) => (
+                <HistoryEntry
+                  key={`${entry.at}-${index}`}
+                  entry={
+                    entry.kind === "requested"
+                      ? { ...entry, detail: referral }
+                      : entry
+                  }
+                />
+              ))}
               {person.notes.map((entry, index) => (
-                <li key={`new-${entry}-${index}`} className="relative">
-                  <span aria-hidden className="absolute top-1.5 -left-[21px] size-2.5 rounded-full bg-info" />
-                  <p className="text-muted-foreground text-xs">
-                    <span className="font-medium text-foreground">Note</span> · Today · not saved yet
-                  </p>
-                  <p className="mt-0.5 rounded-lg bg-muted px-3 py-2">{entry}</p>
-                </li>
+                <HistoryEntry
+                  key={`new-${entry}-${index}`}
+                  entry={{ kind: "note", text: entry }}
+                  when="Today · not saved yet"
+                />
               ))}
             </ol>
           </section>
@@ -297,6 +268,7 @@ function FollowUpEditor({
           disabled={!canAddToGroup}
           onClick={() => onAddToGroup(person.id)}
         >
+          <PlusIcon aria-hidden />
           Add to group
         </Button>
         {!canAddToGroup ? (

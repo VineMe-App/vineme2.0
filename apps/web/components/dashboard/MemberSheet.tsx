@@ -153,6 +153,8 @@ function MemberDetails({ member }: { member: Member }) {
             rows={[
               {
                 key: member.id,
+                name: member.name,
+                avatarUrl: member.avatarUrl,
                 phone,
                 state: phoneState.status === "loading" ? "loading" : phoneState.status === "error" ? "error" : "ready",
               },

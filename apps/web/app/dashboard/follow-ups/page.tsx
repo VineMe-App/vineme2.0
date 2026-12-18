@@ -12,7 +12,7 @@ import {
 } from "@/components/dashboard/FollowUpSection";
 import { FollowUpSheet } from "@/components/dashboard/FollowUpSheet";
 import { MemberSheetById } from "@/components/dashboard/MemberSheet";
-import { Card, CardPanel } from "@/components/ui/card";
+import { StageBadge } from "@/components/dashboard/StageBadge";
 import {
   addFollowUpNote,
   compareByUrgency,
@@ -249,17 +249,6 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
           <p className="mt-2 text-muted-foreground">
             {[admin.churchName, admin.serviceName].filter(Boolean).join(" · ")}
           </p>
-          <p className="mt-3 max-w-2xl text-sm">
-            Every pending request is in one of three states:{" "}
-            {followUpStates.needsFirstContact.label},{" "}
-            {followUpStates.onTrack.label} or{" "}
-            {followUpStates.needsAttention.label}. Which one depends on how
-            long it has waited at its stage. Time limits:{" "}
-            {stageLimits
-              .map((limit) => `${limit.stage} ${limit.days} days`)
-              .join(" · ")}
-            .
-          </p>
           <div className="mt-2">
             <HowThisWorks />
           </div>
@@ -333,7 +322,7 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
           {stages.map((section) => (
             <FollowUpSection
               key={section.id}
-              value={section.id}
+              stage={section.id}
               title={section.title}
               variant={section.variant}
               people={byStage(section.id)}
@@ -389,8 +378,9 @@ const toneDot = {
 } as const;
 
 /**
- * The total, and how it splits into the three follow-up states, so it ties
- * back to Overview. Attended, not yet added sits apart: it's a different job.
+ * The total, then the three follow-up states that add up to it in one tray, so
+ * it ties back to Overview. Attended, not yet added sits apart: it's a
+ * different job.
  */
 function FollowUpTotals({
   total,
@@ -402,64 +392,64 @@ function FollowUpTotals({
   attendedNotAdded: number;
 }) {
   return (
-    <div className="mt-6 flex flex-wrap items-stretch gap-3">
-      <Card>
-        <CardPanel className="px-4 py-3">
-          <p className="font-heading text-2xl font-bold">{total}</p>
-          <p className="mt-1 text-muted-foreground text-xs">
-            {total === 1 ? "Pending request" : "Pending requests"}
-          </p>
-        </CardPanel>
-      </Card>
-      <span aria-hidden className="self-center text-muted-foreground">
-        =
-      </span>
-      {states.map((state, index) => (
-        <div key={state.label} className="flex items-stretch gap-3">
-          {index > 0 ? (
-            <span aria-hidden className="self-center text-muted-foreground">
-              +
-            </span>
-          ) : null}
-          <Card>
-            <CardPanel className="px-4 py-3">
-              <p className="font-heading text-2xl font-bold">{state.count}</p>
-              <p className="mt-1 flex items-center gap-1.5 text-muted-foreground text-xs">
-                <span aria-hidden className={cn("size-2 rounded-full", toneDot[state.tone])} />
-                {state.label}
-              </p>
-            </CardPanel>
-          </Card>
-        </div>
-      ))}
-      <Card className="border-dashed sm:ml-auto">
-        <CardPanel className="px-4 py-3">
-          <p className="font-heading text-2xl font-bold">{attendedNotAdded}</p>
-          <p className="mt-1 text-muted-foreground text-xs">
-            {followUpStates.attendedNotAdded.label}
-          </p>
-        </CardPanel>
-      </Card>
+    <div className="mt-6 grid items-center gap-3 lg:grid-cols-[1fr_minmax(0,3.2fr)_1fr] lg:gap-8 xl:gap-12">
+      <TotalCard
+        count={total}
+        label={total === 1 ? "Pending request" : "Pending requests"}
+      />
+      <div className="grid gap-2 rounded-3xl bg-muted p-2 sm:grid-cols-3">
+        {states.map((state) => (
+          <TotalCard key={state.label} {...state} />
+        ))}
+      </div>
+      <TotalCard
+        count={attendedNotAdded}
+        label={followUpStates.attendedNotAdded.label}
+      />
     </div>
   );
 }
 
-/** What the three states mean, what counts as pending and what resets the clock. */
+function TotalCard({
+  count,
+  label,
+  tone,
+}: {
+  count: number;
+  label: string;
+  tone?: keyof typeof toneDot;
+}) {
+  return (
+    <div className="rounded-2xl border bg-card px-4 py-3">
+      <p className="font-heading text-2xl font-bold">{count}</p>
+      <p className="mt-2 flex items-center gap-2 text-muted-foreground text-xs">
+        {tone ? (
+          <span
+            aria-hidden
+            className={cn("size-2 shrink-0 rounded-full", toneDot[tone])}
+          />
+        ) : null}
+        {label}
+      </p>
+    </div>
+  );
+}
+
+/** What the three states mean, each stage's limit and what resets the clock. */
 function HowThisWorks() {
   return (
     <Popover>
       <PopoverTrigger render={<Button variant="outline" size="sm" />}>
         <InfoIcon aria-hidden />
-        How this works
+        View guide
       </PopoverTrigger>
       <PopoverPopup align="start" className="w-[min(30rem,calc(100vw-2rem))]">
         <PopoverTitle className="text-base">How this works</PopoverTitle>
-        <p className="mt-1 text-muted-foreground text-sm">
-          A pending request is someone who has asked to join a group and
-          hasn&rsquo;t been added or archived yet. So {stageTerms.attended.label}{" "}
-          still counts until the leader adds them.
+        <p className="mt-3 text-muted-foreground text-sm">
+          Every pending request is in one of three states. Which one depends on
+          how long it has waited at its stage.
         </p>
-        <dl className="mt-3 space-y-2 text-sm">
+        <dl className="mt-3.5 space-y-3.5 text-sm">
           {(
             [
               [followUpStates.needsFirstContact, "neutral"],
@@ -476,13 +466,32 @@ function HowThisWorks() {
             </div>
           ))}
         </dl>
-        <p className="mt-3 text-muted-foreground text-sm">
+        <section
+          aria-labelledby="guide-limits"
+          className="mt-3.5 rounded-xl bg-muted p-3 text-sm"
+        >
+          <h3 id="guide-limits" className="font-semibold">
+            Time limits
+          </h3>
+          <ul className="mt-2 space-y-2">
+            {stageLimits.map((limit, stage) => (
+              <li
+                key={limit.stage}
+                className="flex items-center justify-between gap-3"
+              >
+                <StageBadge stage={stage} label={limit.stage} />
+                <span className="font-medium">{limit.days} days</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <p className="mt-3.5 text-muted-foreground text-sm">
           {stageTerms.notContacted.label}{" "}counts from the request, and only
           first contact stops it. After that, the clock restarts whenever the
           stage moves forward, the request&rsquo;s status changes or a leader adds a
           note.
         </p>
-        <p className="mt-3 text-muted-foreground text-sm">
+        <p className="mt-3.5 text-muted-foreground text-sm">
           Ticking stages, adding notes, adding to a group and archiving here
           aren&rsquo;t saved yet.
         </p>
