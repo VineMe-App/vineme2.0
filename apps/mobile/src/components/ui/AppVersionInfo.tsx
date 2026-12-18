@@ -31,12 +31,7 @@ export function AppVersionInfo() {
 
   return (
     <View style={[styles.container, { marginTop: theme.spacing[4] }]}>
-      <Text
-        variant="caption"
-        color="tertiary"
-        style={styles.text}
-        selectable
-      >
+      <Text variant="caption" color="tertiary" style={styles.text} selectable>
         {getAppVersionLabel()}
       </Text>
     </View>
