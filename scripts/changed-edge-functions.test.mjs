@@ -71,3 +71,11 @@ test('unrelated changes list nothing', () => {
     []
   );
 });
+
+test('a config.toml change counts for every function', () => {
+  assert.deepEqual(changedFunctions(fns, ['supabase/config.toml']), [
+    'create-referred-user',
+    'export-groups-csv',
+    'push-notify-2',
+  ]);
+});

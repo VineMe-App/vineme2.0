@@ -7,7 +7,8 @@
 // Names come from supabase/config.toml ([functions.<name>] with its entrypoint
 // folder) plus any folder under supabase/functions/ that no config entry points
 // at. So the push-notify folder deploys as push-notify-2, its name on production.
-// A change under supabase/functions/_shared/ counts for every function.
+// A change under supabase/functions/_shared/ or to supabase/config.toml counts
+// for every function.
 // dev-impersonate-user is never listed: it must never run on production.
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -61,7 +62,12 @@ export function changedFunctions(
   { all = false } = {}
 ) {
   const files = changedFiles.filter(Boolean);
-  const shared = files.some((f) => f.startsWith('supabase/functions/_shared/'));
+  // _shared code and config.toml (verify_jwt, entrypoints, import maps) affect every function.
+  const shared = files.some(
+    (f) =>
+      f.startsWith('supabase/functions/_shared/') ||
+      f === 'supabase/config.toml'
+  );
   return functions
     .filter(
       (fn) =>
