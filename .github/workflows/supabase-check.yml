@@ -46,7 +46,7 @@ jobs:
             CHANGED_FILES="$(git diff --name-only "${BEFORE_SHA}..${GITHUB_SHA}" 2>/dev/null || echo "supabase/fallback")"
           fi
 
-          if printf '%s\n' "$CHANGED_FILES" | grep -qE '^(supabase/|scripts/check-db-security\.sql$|scripts/check-migration-compat\.mjs$|\.github/workflows/supabase-check\.yml$)'; then
+          if printf '%s\n' "$CHANGED_FILES" | grep -qE '^(supabase/|scripts/check-db-security\.sql$|scripts/check-migration-compat\.mjs$|scripts/skip-migrations-on-dev\.sh$|\.github/workflows/supabase-check\.yml$)'; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "Supabase-related files changed; running full DB security check."
           else
@@ -77,6 +77,7 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BEFORE_SHA: ${{ github.event.before || github.event.merge_group.base_sha }}
           COMMIT_SHA: ${{ github.sha }}
+          TARGET_BRANCH: ${{ github.event.pull_request.base.ref || github.ref_name }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "pull_request" ]; then
@@ -90,6 +91,10 @@ jobs:
             echo "Skipping migration diff check on initial branch push without prior base SHA."
             exit 0
           fi
+
+          # On main, skip migrations that are identical on dev (checked on their PR into dev).
+          CHANGED_MIGRATIONS=$(printf '%s\n' "$CHANGED_MIGRATIONS" \
+            | HEAD_REF="${PR_HEAD_SHA:-$COMMIT_SHA}" bash scripts/skip-migrations-on-dev.sh)
 
           if [ -z "$CHANGED_MIGRATIONS" ]; then
             echo "No added or modified SQL migrations to check."
@@ -105,10 +110,12 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TARGET_BRANCH: ${{ github.event.pull_request.base.ref }}
         run: |
           set -euo pipefail
-          git diff --name-only --diff-filter=AM "${BASE_SHA}...${PR_HEAD_SHA}" -- 'supabase/migrations/*.sql' 'supabase/tests/' \
-            | node scripts/check-migration-tests.mjs
+          CHANGED=$(git diff --name-only --diff-filter=AM "${BASE_SHA}...${PR_HEAD_SHA}" -- 'supabase/migrations/*.sql' 'supabase/tests/' \
+            | HEAD_REF="$PR_HEAD_SHA" bash scripts/skip-migrations-on-dev.sh)
+          printf '%s\n' "$CHANGED" | node scripts/check-migration-tests.mjs
 
       - name: Setup Deno
         uses: denoland/setup-deno@v2
