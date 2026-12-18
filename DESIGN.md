@@ -96,7 +96,7 @@ colors:
     stage-1: "#41223D"
     stage-1-dark: "#FFE8EA"
     stage-2: "#A4519C"
-    stage-3: "#D59CEE"
+    stage-3: "#D989D8"
     stage-4: "#FF75A3"
     left: "#B1105B"
     archived: "#8C6E89"
@@ -136,11 +136,11 @@ colour: it marks things people can act on.
 | `stage-1` | Blackberry | `#41223D` | Still waiting, light mode: not contacted, not yet connected, pending |
 | `stage-1-dark` | Blush | `#FFE8EA` | Still waiting, dark mode |
 | `stage-2` | Plum | `#A4519C` | Reached out, needs a data check |
-| `stage-3` | Wisteria | `#D59CEE` | Spoken to |
+| `stage-3` | Orchid | `#D989D8` | Spoken to |
 | `stage-4` | Soft pink | `#FF75A3` | Attended, connected, added, single-measure bars |
 | `left` | Raspberry | `#B1105B` | Joined a group, then left it |
 | `archived` | Mauve grey | `#8C6E89` | Archived, in every chart, and closed reasons |
-| `no-requests` | Orchid | `#DDAADE` | Signed up but no requests yet |
+| `no-requests` | Lavender | `#DDAADE` | Signed up but no requests yet |
 | `needs-first-contact` | Grey lilac | `#A79FAD` | Needs first contact (a neutral, neither red nor green) |
 | `shade-1` to `shade-4` | Pink steps | `#FFEBF5` `#FFD1E9` `#FFB3DA` `#FF8FC8` | Table cells shaded by share of the column's top value (<25%, 25–50%, 50–75%, 75% and over), with Deep Faith text |
 
@@ -148,10 +148,10 @@ colour: it marks things people can act on.
   need a first contact stand out. No stage is red or green: in charts, red
   means needs attention (`error`) and green means on track (`success`).
 - On the `#2C2235` dark card every chart colour is at least 3:1 except
-  Raspberry (2.2:1). On white, Wisteria (2.1:1), Soft pink (2.5:1), Orchid
+  Raspberry (2.2:1). On white, Orchid (2.5:1), Soft pink (2.5:1), Lavender
   (1.9:1) and Grey lilac (2.6:1) are below 3:1. So a chart never relies on
   colour alone: every chart has a legend, labels or counts, and a table view.
-- Wisteria and Orchid look almost the same. Never use `stage-3` and
+- Orchid and Lavender look very similar. Never use `stage-3` and
   `no-requests` in one chart.
 - Stacked bars keep a 2px gap between segments so neighbouring colours stay
   apart for colour-blind readers.
