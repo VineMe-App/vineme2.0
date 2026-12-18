@@ -46,7 +46,7 @@ Variables starting `EXPO_PUBLIC_` are bundled into the app, so **anyone with the
 | `EXPO_PUBLIC_ENABLE_PUSH` | Optional | `true` lets Android fetch a push token even without `google-services.json` | — |
 | `APP_VARIANT` | Build | `development` builds "VineMe (Dev)" (`com.pilotlight.vineme.dev`); `preview` builds "VineMe (Preview)" (`com.pilotlight.vineme.preview`); unset builds the live app. Set by the EAS profiles | — |
 | `USE_EXPO_GO` | Optional | `true` drops native config that Expo Go can't use | — |
-| `GOOGLE_SERVICES_JSON_2` | Android push | Path to `google-services.json`, provided as an EAS file variable | Firebase console. _TODO: confirm it's set in EAS_ |
+| `GOOGLE_SERVICES_JSON_2` | Android push | Path to `google-services.json`, provided as an EAS file variable | Firebase console, project "Vineme" (`vineme-chtf3v`). Set in all three EAS environments (checked 18 Dec 2026). The file must hold a client for every package name (`com.pilotlight.vineme`, `.dev`, `.preview`). EAS file variables are limited to 4 KiB and can't be edited in place: delete and recreate the variable, and minify the JSON first if the download is bigger |
 | `DEBUG_GOOGLE_MAPS_PLUGIN` | Optional | `true` logs what the Maps config plugin does | — |
 
 ## Web app

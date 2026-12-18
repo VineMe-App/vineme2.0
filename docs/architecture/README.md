@@ -112,7 +112,7 @@ Rules that follow from this:
 | Environment | Database | Web | Mobile |
 | --- | --- | --- | --- |
 | Local | `supabase start` (project id `vineme2`), seeded from `supabase/seed.sql`, test OTPs in `config.toml` | `npm run dev:web` | `npm run dev:mobile` (dev client) |
-| Preview | _TODO: document staging Supabase project, if any_ | Vercel preview deploys | EAS `preview` profile |
-| Production | Supabase hosted project | Vercel production | EAS `production` profile → stores |
+| Dev and preview | Dev project `iacvrqgbtfnqkfserxmo` (free org "VineMe Dev", invented data only, [ADR-0011](../decisions/0011-separate-dev-supabase-project.md)) | Vercel preview deploys | EAS `development` and `preview` profiles |
+| Production | Supabase project `knwlfuysipixbwuzvyen` (org "VineMe Production") | Vercel production | EAS `production` profile → stores |
 
 > Fill in the TODO rows when they're confirmed. Don't guess project refs or URLs.
