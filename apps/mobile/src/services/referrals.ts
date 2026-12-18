@@ -60,10 +60,10 @@ export interface ReferralServiceResponse<T = any> {
 }
 
 interface CreateReferredUserResult {
-  userId: string | null;
+  ok: boolean;
   referralId?: string | null;
+  referralCreated?: boolean;
   warnings?: string[];
-  reusedExistingUser?: boolean;
   membershipCreated?: boolean;
 }
 
@@ -235,19 +235,16 @@ export class ReferralService {
     try {
       // Create user account via secure Edge Function
       const accountResult = await this.createUserAccountViaEdgeFunction(data);
-      if (!accountResult || !accountResult.userId) {
+      if (!accountResult?.ok || !accountResult.referralId) {
         return { success: false, error: 'Failed to create user account' };
       }
 
-      const userId = accountResult.userId;
       const warnings = this.formatWarnings(accountResult.warnings);
 
       return {
         success: true,
-        userId,
-        referralId: accountResult.referralId ?? undefined,
+        referralId: accountResult.referralId,
         warnings,
-        reusedExistingUser: accountResult.reusedExistingUser,
       };
     } catch (error: any) {
       // Handle duplicate referral error
@@ -285,20 +282,17 @@ export class ReferralService {
 
       // Create user account via secure Edge Function
       const accountResult = await this.createUserAccountViaEdgeFunction(data);
-      if (!accountResult || !accountResult.userId) {
+      if (!accountResult?.ok || !accountResult.referralId) {
         return { success: false, error: 'Failed to create user account' };
       }
 
-      const userId = accountResult.userId;
       const warnings = this.formatWarnings(accountResult.warnings);
 
       return {
         success: true,
-        userId,
-        referralId: accountResult.referralId ?? undefined,
+        referralId: accountResult.referralId,
         membershipCreated: accountResult.membershipCreated,
         warnings,
-        reusedExistingUser: accountResult.reusedExistingUser,
       };
     } catch (error: any) {
       // Handle duplicate referral error
@@ -482,11 +476,10 @@ export class ReferralService {
 
       const result = parsedResponse as {
         ok?: boolean;
-        userId?: string;
         referralId?: string;
+        referralCreated?: boolean;
         warnings?: string[];
         warning?: string;
-        reusedExistingUser?: boolean;
         membershipCreated?: boolean;
         error?: string;
         errorCode?: string;
@@ -535,10 +528,10 @@ export class ReferralService {
         result.warnings || (result.warning ? [result.warning] : undefined);
 
       return {
-        userId: result.userId ?? null,
+        ok: true,
         referralId: result.referralId ?? null,
+        referralCreated: result.referralCreated,
         warnings,
-        reusedExistingUser: result.reusedExistingUser,
         membershipCreated: result.membershipCreated,
       };
     } catch (e) {
