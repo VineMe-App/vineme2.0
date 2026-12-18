@@ -16,6 +16,12 @@
 | Services | `apps/mobile/src/services/groups.ts`, `services/groupCreation.ts`, `services/joinRequests.ts` |
 | Admin | `apps/mobile/src/app/admin/join-requests.tsx`, `admin/manage-groups.tsx` |
 | Tables | `groups`, `group_memberships`, `group_membership_notes` |
+| Group images | Storage bucket `group-images`: active leaders and church admins write `groups/<group_id>/`, a creator writes `pending/<user_id>/` |
+
+## Rules the database enforces
+
+- Someone who left (`inactive`) or was archived can ask to rejoin by setting their own row back to `pending`, but only as a `member`. A former leader rejoins as a member and has to be promoted again.
+- The app can't change a membership's `id`, `group_id` or `user_id`, and only leaders, church admins and superadmins can change its `role` (anyone can step themselves down to `member`). See the access control notes in [backend.md](../../architecture/backend.md#access-control).
 
 ## Not built yet
 
