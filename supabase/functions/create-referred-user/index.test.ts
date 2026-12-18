@@ -507,7 +507,7 @@ test('existing user profile is never mutated on general or group referrals', asy
   );
 });
 
-test('response omits userId and reusedExistingUser and returns only safe fields', async () => {
+test('response omits reusedExistingUser and keeps userId only for older app builds', async () => {
   const existingHarness = createMockHarness({
     referrer: { church_id: 'church-a', service_id: 'service-a' },
     group: { id: 'group-a', church_id: 'church-a', title: 'Alpha Group' },
@@ -536,8 +536,8 @@ test('response omits userId and reusedExistingUser and returns only safe fields'
     referralId: 'referral-123',
     referralCreated: true,
     membershipCreated: true,
+    userId: 'existing-user-1',
   });
-  assert.equal('userId' in existingRes.body, false);
   assert.equal('reusedExistingUser' in existingRes.body, false);
 
   const newUserHarness = createMockHarness({
@@ -560,8 +560,8 @@ test('response omits userId and reusedExistingUser and returns only safe fields'
     referralId: 'referral-123',
     referralCreated: true,
     membershipCreated: false,
+    userId: 'new-user-99',
   });
-  assert.equal('userId' in newUserRes.body, false);
   assert.equal('reusedExistingUser' in newUserRes.body, false);
   assert.equal(newUserHarness.calls.authInviteUserByEmail.length, 1);
   assert.equal(

@@ -34,7 +34,7 @@ sequenceDiagram
 
 1. verifies that any supplied `groupId` belongs to the referrer's church (rejecting cross-church or unattached referrers with HTTP 403);
 2. for a new person, creates a Supabase **auth** user and sends them an invite email (`inviteUserByEmail`), then inserts a `public.users` row with the referrer's `church_id` and `service_id`, and `newcomer` set;
-3. for an existing person, reuses their account without modifying `auth.users` credentials (no email linking) or mutating their `public.users` profile, and omits account-enumeration fields (`userId`, `reusedExistingUser`) from the response;
+3. for an existing person, reuses their account without modifying `auth.users` credentials (no email linking) or mutating their `public.users` profile, and leaves `reusedExistingUser` out of the response, so the referrer can't tell whether the person already had an account. The response still includes `userId` only because app builds released before this change need it; remove it once the minimum supported app version no longer reads it;
 4. inserts the `referrals` row, creates a pending `group_memberships` row when `groupId` is provided, and sends leader notifications server-side;
 5. for newly created users, because `church_id` is set, the `trigger_sync_churchsuite_contact` trigger fires. The ChurchSuite rollout gate stops this reaching ChurchSuite today, but it wouldn't once the gate is lifted.
 

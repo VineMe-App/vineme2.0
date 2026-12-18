@@ -624,6 +624,12 @@ export async function handleCreateReferredUser(
         referralId: referralRow?.id,
         referralCreated: Boolean(referralRow?.id),
         membershipCreated,
+        // Deprecated: app builds released before this change treat a response
+        // without userId as "Failed to create user account". Keep it until the
+        // minimum supported app version uses ok + referralId, then remove it.
+        // reusedExistingUser stays removed, so callers can't tell new and
+        // existing accounts apart.
+        userId,
       }),
       { status: 200 }
     );
