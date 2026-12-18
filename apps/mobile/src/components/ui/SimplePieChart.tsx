@@ -50,17 +50,19 @@ export const SimplePieChart: React.FC<SimplePieChartProps> = ({
 
       {/* Animated Horizontal Bar with Segments */}
       <View style={styles.singleBarContainer}>
-        {segments.map((segment, index) => {
-          const percentage = (segment.value / total) * 100;
-          return (
-            <AnimatedBarSegment
-              key={index}
-              width={`${percentage}%`}
-              color={segment.color}
-              delay={index * 200} // Stagger animation
-            />
-          );
-        })}
+        {segments
+          .filter((segment) => segment.value > 0)
+          .map((segment, index) => {
+            const percentage = (segment.value / total) * 100;
+            return (
+              <AnimatedBarSegment
+                key={index}
+                width={`${percentage}%`}
+                color={segment.color}
+                delay={index * 200} // Stagger animation
+              />
+            );
+          })}
       </View>
 
       {/* Legend below the bar */}
@@ -161,6 +163,7 @@ const styles = StyleSheet.create({
   },
   singleBarContainer: {
     flexDirection: 'row',
+    gap: 2,
     height: 28,
     borderRadius: 6,
     overflow: 'hidden',
@@ -168,6 +171,7 @@ const styles = StyleSheet.create({
   },
   barSegment: {
     height: '100%',
+    flexShrink: 1,
   },
   legend: {
     gap: 8,

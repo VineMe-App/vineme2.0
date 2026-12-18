@@ -22,6 +22,11 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/services/supabase';
 import { Ionicons } from '@expo/vector-icons';
 import { useFeatureFlag } from '@/hooks';
+import { chartColors } from '@/theme/tokens/colors';
+import { withOpacity } from '@/utils/colors';
+
+/** Archived is one color everywhere, so each reason is a paler step of it. */
+const ARCHIVE_REASON_OPACITY = [1, 0.8, 0.64, 0.5, 0.38, 0.28];
 
 interface AdminDashboardSummaryProps {
   onRefresh?: () => void;
@@ -156,12 +161,12 @@ export function AdminDashboardSummary({
         {
           label: 'Connected',
           value: newcomersStats.connected,
-          color: '#ff0083',
+          color: chartColors.stage4,
         },
         {
           label: 'Not Connected',
           value: newcomersStats.notConnected,
-          color: '#ef4444',
+          color: chartColors.stage1,
         },
       ]
     : [];
@@ -171,36 +176,32 @@ export function AdminDashboardSummary({
         {
           label: 'Not at Capacity',
           value: groupsStats.notAtCapacity,
-          color: '#ff0083',
+          color: chartColors.stage4,
         },
         {
           label: 'At Capacity',
           value: groupsStats.atCapacity,
-          color: '#f97316',
+          color: chartColors.stage2,
         },
         {
           label: 'Pending Approval',
           value: groupsStats.pending,
-          color: '#eab308',
+          color: chartColors.stage1,
         },
       ].filter((segment) => segment.value > 0)
     : [];
 
   const requestsChartData = requestsStats
     ? requestsStats.archivedByReason.map((item, index) => {
-        // Assign colors to different reasons
-        const colors = [
-          '#ef4444',
-          '#f97316',
-          '#eab308',
-          '#3b82f6',
-          '#8b5cf6',
-          '#ec4899',
-        ];
+        // Most common first, so the darkest step is the biggest
+        const step = Math.min(index, ARCHIVE_REASON_OPACITY.length - 1);
         return {
           label: item.reason || 'No reason given',
           value: item.count,
-          color: colors[index % colors.length],
+          color: withOpacity(
+            chartColors.archived,
+            ARCHIVE_REASON_OPACITY[step]
+          ),
         };
       })
     : [];

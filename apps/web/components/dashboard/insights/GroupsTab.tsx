@@ -105,7 +105,11 @@ function Cell({
 }) {
   return (
     <TableCell
-      className="text-right tabular-nums"
+      // Muted text is too faint on the darker shades.
+      className={cn(
+        "text-right tabular-nums",
+        share && "[&_.text-muted-foreground]:text-foreground/85",
+      )}
       style={share ? { background: shade(share) } : undefined}
     >
       <span className="inline-flex items-baseline gap-1.5">
@@ -188,7 +192,7 @@ function MeasureChart({ rows, measure }: { rows: GroupRow[]; measure: InTimeMeas
                 <span className="h-3 rounded-full bg-muted">
                   <span
                     className="block h-3 rounded-full transition-[width] duration-500"
-                    style={{ width: `${summary.rate}%`, background: "var(--brand-pink)" }}
+                    style={{ width: `${summary.rate}%`, background: "var(--chart-stage-4)" }}
                   />
                 </span>
                 <span className="text-muted-foreground tabular-nums">
