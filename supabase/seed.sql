@@ -493,6 +493,11 @@ INSERT INTO public.users ("id", "first_name", "last_name", "church_id", "service
   ('e75a9b86-e7f3-81a8-b020-5646435ba735', 'Isla', 'Morris', '95ee3c5c-7c8b-8a83-af53-c0e636502883', '0401dc20-93e9-8757-91eb-b3f86a047ce5', ARRAY['user']::text[], true, true, 'female', 'Work in healthcare, enjoy board games.', NULL, false, false, NULL, NULL, NULL, '2026-06-04T09:00:00.000Z', '2026-06-04T09:00:00.000Z')
 ON CONFLICT (id) DO NOTHING;
 
+INSERT INTO public.church_admins ("user_id", "church_id", "service_id", "created_at", "updated_at") VALUES
+  ('fd301790-a3ec-8024-b4f5-782d83de2b65', 'd14e2a38-eeea-8787-aa22-a7c684655f5f', '0cd3eb4c-f915-8bcf-a727-5973231644b4', '2026-05-15T09:00:00.000Z', '2026-05-15T09:00:00.000Z'),
+  ('7253e7e6-1b41-8c44-9539-cb8831adc0a6', 'c75365aa-711d-871e-9711-d8afb7fc92b4', 'efed45b3-0774-8cae-a2b2-20bc5c7d65b6', '2026-05-15T09:00:00.000Z', '2026-05-15T09:00:00.000Z')
+ON CONFLICT (user_id, church_id) DO NOTHING;
+
 INSERT INTO public.user_safeguarding ("user_id", "is_vulnerable", "updated_at") VALUES
   ('f9c45db0-06ce-8a49-bfc3-a9562bcb05b5', true, '2026-11-01T09:00:00.000Z'),
   ('dd84ebbe-f67a-8d19-9880-d3edc043a632', true, '2026-11-01T09:00:00.000Z'),

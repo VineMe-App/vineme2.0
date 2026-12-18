@@ -16,26 +16,22 @@ Deno.serve(async (req) => {
     return Response.json({ error: 'Missing Authorization header' }, { status: 401 });
   }
 
-  // Scoped as the calling user, so auth.uid() inside these RPCs resolves to
-  // them - church_id always comes from their own profile, never the request.
+  // Verify the caller's JWT and resolve their assigned church from public.church_admins.
   const supabaseAsUser = createClient(
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_ANON_KEY')!,
     { global: { headers: { Authorization: authHeader } } }
   );
 
-  const [
-    { data: isChurchAdmin, error: roleError },
-    { data: churchId, error: churchError },
-  ] = await Promise.all([
-    supabaseAsUser.rpc('current_user_has_role', { role: 'church_admin' }),
-    supabaseAsUser.rpc('current_user_church_id'),
-  ]);
+  const {
+    data: { user },
+    error: userError,
+  } = await supabaseAsUser.auth.getUser();
 
-  if (roleError || churchError || !isChurchAdmin || !churchId) {
+  if (userError || !user) {
     return Response.json(
-      { error: 'Only a church admin can view ChurchSuite sites' },
-      { status: 403 }
+      { error: 'Invalid or expired session' },
+      { status: 401 }
     );
   }
 
@@ -43,6 +39,23 @@ Deno.serve(async (req) => {
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
   );
+
+  const { data: adminRow, error: adminError } = await supabaseAdmin
+    .from('church_admins')
+    .select('church_id')
+    .eq('user_id', user.id)
+    .order('created_at', { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  const churchId = adminRow?.church_id;
+
+  if (adminError || !churchId) {
+    return Response.json(
+      { error: 'Only a church admin can view ChurchSuite sites' },
+      { status: 403 }
+    );
+  }
 
   let accessToken: string;
   try {

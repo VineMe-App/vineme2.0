@@ -787,6 +787,16 @@ const featureFlags = [
   },
 ];
 
+const churchAdmins = users
+  .filter((u) => Array.isArray(u.roles) && u.roles.includes('church_admin') && u.church_id)
+  .map((u) => ({
+    user_id: u.id,
+    church_id: u.church_id,
+    service_id: u.service_id ?? null,
+    created_at: u.created_at,
+    updated_at: u.updated_at,
+  }));
+
 const sql = [
   header,
   insert('public.feature_flag', featureFlags),
@@ -797,6 +807,9 @@ const sql = [
   insert('auth.users', authUsers),
   insert('auth.identities', identities),
   insert('public.users', users, { onConflict: '(id) DO NOTHING' }),
+  insert('public.church_admins', churchAdmins, {
+    onConflict: '(user_id, church_id) DO NOTHING',
+  }),
   insert('public.user_safeguarding', safeguarding),
   `\n-- ${groups.length} groups, ${memberships.length} memberships, ${notes.length} follow-up notes\n`,
   insert('public.groups', groups),
