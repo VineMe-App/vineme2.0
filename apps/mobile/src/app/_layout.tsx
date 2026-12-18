@@ -9,6 +9,7 @@ import * as Font from 'expo-font';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryProvider } from '@/providers/QueryProvider';
 import { AuthProvider } from '@/providers/AuthProvider';
+import { AnalyticsProvider } from '@/providers/AnalyticsProvider';
 import { ThemeProvider } from '@/theme/provider';
 import { useAuthStore } from '@/stores/auth';
 import { STORAGE_KEYS } from '@/utils/constants';
@@ -224,7 +225,9 @@ function RootLayout() {
           <ThemeProvider initialTheme="light">
             <QueryProvider>
               <AuthProvider>
-                <RootLayoutNav />
+                <AnalyticsProvider>
+                  <RootLayoutNav />
+                </AnalyticsProvider>
               </AuthProvider>
             </QueryProvider>
           </ThemeProvider>

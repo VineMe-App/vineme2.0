@@ -6,7 +6,7 @@ Last verified against code: 2026-11-22
 
 ## Tech stack diagram
 
-Read it left to right: the clients only ever talk to Supabase, and only Supabase (Auth and the Edge Functions) talks to the outside world. Which function calls which service is in [integrations.md](./integrations.md). Not drawn, to keep the picture readable: Expo Push delivers notifications back to the mobile app, the website's contact form sends email through SendGrid (`/api/contact`), and both apps report errors to **Sentry**.
+Read it left to right: the clients only ever talk to Supabase, and only Supabase (Auth and the Edge Functions) talks to the outside world. Which function calls which service is in [integrations.md](./integrations.md). Not drawn, to keep the picture readable: Expo Push delivers notifications back to the mobile app, the website's contact form sends email through SendGrid (`/api/contact`), both apps report errors to **Sentry**, and both send product analytics to **PostHog** (EU) once the person agrees.
 
 ```mermaid
 ---
@@ -57,7 +57,7 @@ flowchart LR
 | Shared package | TypeScript types & constants | `packages/shared` | npm workspace | — |
 | Database | Postgres with RLS, `security_invoker` views, RPCs, `pg_cron`, `pg_net` | `supabase/migrations` | Supabase | [backend.md](./backend.md) |
 | Edge Functions | Deno | `supabase/functions` | Supabase | [backend.md](./backend.md#edge-functions) |
-| Integrations | ChurchSuite, SendGrid, Twilio, Expo Push, Sentry, Vercel Analytics | various | third party | [integrations.md](./integrations.md) |
+| Integrations | ChurchSuite, SendGrid, Twilio, Expo Push, Sentry, Vercel Analytics, PostHog | various | third party | [integrations.md](./integrations.md) |
 | Local mocks | Prism mock of the ChurchSuite OpenAPI spec, plus a Node mock server | `mocks/`, `docker-compose.yml` | local Docker | [integrations.md](./integrations.md#local-development) |
 
 ## Trust boundaries

@@ -16,6 +16,7 @@ import {
   type ChurchOption,
 } from "@/lib/dashboard/admin-context";
 import { fetchAccessibleChurches } from "@/lib/dashboard/queries";
+import { identifyAnalyticsUser } from "@/lib/analytics/client";
 import {
   createBrowserSupabaseClient,
   isSupabaseConfigured,
@@ -156,6 +157,11 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
           churches,
         });
         setAccessState("allowed");
+        // User ID and role only; nothing about the person or church.
+        identifyAnalyticsUser(
+          session.user.id,
+          roles.includes("superadmin") ? "superadmin" : "church_admin",
+        );
       } else {
         await supabase.auth.signOut();
         setAccessState("denied");

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { AnalyticsSettingsLink } from "@/components/analytics/AnalyticsSettingsLink";
 
 export default function Footer() {
   return (
@@ -50,6 +51,8 @@ export default function Footer() {
               >
                 Privacy Policy
               </Link>
+              <AnalyticsSettingsLink
+                withSeparator className="transition-colors hover:text-neutral-700" />
             </div>
           </div>
 
@@ -79,6 +82,8 @@ export default function Footer() {
             >
               Privacy Policy
             </Link>
+            <AnalyticsSettingsLink
+              withSeparator className="transition-colors hover:text-neutral-700" />
           </div>
         </div>
       </div>

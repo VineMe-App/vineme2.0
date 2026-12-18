@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { Nunito } from "next/font/google";
+import { AnalyticsConsent } from "@/components/analytics/AnalyticsConsent";
 import EntryModal from "@/components/shared/EntryModal";
 import Navbar from "@/components/shared/Navbar";
 import "./globals.css";
@@ -41,6 +42,7 @@ export default function RootLayout({
         <Navbar />
         <main className="flex-1">{children}</main>
         <EntryModal />
+        <AnalyticsConsent />
         <Analytics />
       </body>
     </html>

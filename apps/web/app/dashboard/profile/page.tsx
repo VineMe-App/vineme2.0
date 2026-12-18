@@ -8,6 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAdmin } from "@/lib/dashboard/admin-context";
 import { DashboardPage } from "@/components/dashboard/DashboardPage";
+import { AnalyticsSettingsLink } from "@/components/analytics/AnalyticsSettingsLink";
+import {
+  isAnalyticsConfigured,
+  resetAnalyticsUser,
+} from "@/lib/analytics/client";
 
 const BIO_MAX_LENGTH = 500;
 
@@ -68,6 +73,7 @@ export default function ProfilePage() {
   };
 
   const handleSignOut = async () => {
+    resetAnalyticsUser();
     await supabase.auth.signOut();
     window.location.href = "/login";
   };
@@ -91,6 +97,16 @@ export default function ProfilePage() {
         </Link>
       ),
     },
+    ...(isAnalyticsConfigured
+      ? [
+          {
+            label: "Usage data",
+            value: (
+              <AnalyticsSettingsLink className="text-primary underline underline-offset-4 hover:text-foreground" />
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (

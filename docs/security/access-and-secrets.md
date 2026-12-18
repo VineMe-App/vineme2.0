@@ -24,6 +24,7 @@ The complete list of variables per environment is in [guides/environment-setup.m
 | SendGrid | `SENDGRID_API_KEY` (Edge Functions and Vercel) | Exports, contact form, missing-service email |
 | Cron schedules and webhook secret | Supabase Vault | `pg_cron` jobs |
 | Twilio | Supabase Auth settings | SMS codes |
+| PostHog project key | `EXPO_PUBLIC_POSTHOG_KEY` (EAS production env), `NEXT_PUBLIC_POSTHOG_KEY` (Vercel Production) | Both apps. Public by design: it can only send events. Never put a PostHog **personal** API key in the apps or the repo |
 
 Rule: the service role key must never be in a `NEXT_PUBLIC_*` or `EXPO_PUBLIC_*` variable, because those end up in the app bundle.
 

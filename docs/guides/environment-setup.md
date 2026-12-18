@@ -43,6 +43,8 @@ Variables starting `EXPO_PUBLIC_` are bundled into the app, so **anyone with the
 | `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` | For maps | Google Maps SDK key, injected at build time by `app.config.ts` and `plugins/withGoogleMapsApiKey.js` | Google Cloud Console. Restrict it to the app's package and bundle ID |
 | `EXPO_PUBLIC_MAPBOX_TOKEN` | Optional | Address and place search (`services/location.ts`). Without it, search falls back to the device's geocoder (`expo-location`) | Mapbox account. Use a public `pk.` token, never a secret `sk.` one |
 | `EXPO_PUBLIC_SENTRY_DSN` | Optional | Error reporting. Falls back to the DSN in `utils/globalErrorHandler.ts` | Sentry project settings |
+| `EXPO_PUBLIC_POSTHOG_KEY` | Optional | PostHog project key (public, write-only). Without it analytics is off and no consent prompt shows. Set it in the EAS `production` environment only | PostHog → Project settings → Project API key |
+| `EXPO_PUBLIC_POSTHOG_HOST` | Optional | Defaults to `https://eu.i.posthog.com`. Keep it on the EU host | — |
 | `EXPO_PUBLIC_ENABLE_PUSH` | Optional | `true` lets Android fetch a push token even without `google-services.json` | — |
 | `APP_VARIANT` | Build | `development` builds "VineMe (Dev)" (`com.pilotlight.vineme.dev`); `preview` builds "VineMe (Preview)" (`com.pilotlight.vineme.preview`); unset builds the live app. Set by the EAS profiles | — |
 | `USE_EXPO_GO` | Optional | `true` drops native config that Expo Go can't use | — |
@@ -58,6 +60,8 @@ Only `NEXT_PUBLIC_*` variables reach the browser. The rest are server-only and m
 | `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase API URL | Local: `supabase status`. Prod: Supabase dashboard → Project Settings → API |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Public anon key | As above |
 | `NEXT_PUBLIC_SENTRY_DSN` | Optional | Error reporting. Falls back to the DSN in the Sentry config files | Sentry project `vineme-web` |
+| `NEXT_PUBLIC_POSTHOG_KEY` | Optional | PostHog project key (public, write-only). Without it analytics is off and no banner shows. Set it in Vercel Production only | PostHog → Project settings → Project API key |
+| `NEXT_PUBLIC_POSTHOG_HOST` | Optional | Defaults to `https://eu.i.posthog.com`. Keep it on the EU host | — |
 | `SUPABASE_SERVICE_ROLE_KEY` | Contact form | **Secret.** Server-only, used by `app/api/contact/route.ts` | Supabase dashboard → API. Local: `supabase status` |
 | `SENDGRID_API_KEY` | Contact form | **Secret.** Sends contact-form email | SendGrid. _TODO: confirm who holds the account_ |
 | `CONTACT_FROM_EMAIL` | Contact form | Sender address. The form returns an error without it | A SendGrid-verified sender |
