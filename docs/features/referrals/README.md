@@ -32,9 +32,11 @@ sequenceDiagram
 
 `create-referred-user` does more than add a row:
 
-1. creates a Supabase **auth** user for the referred person and sends them an invite email (`inviteUserByEmail`);
-2. inserts a `public.users` row with the referrer's `church_id` and `service_id`, and `newcomer` set;
-3. because `church_id` is set, the `trigger_sync_churchsuite_contact` trigger fires. The ChurchSuite rollout gate stops this reaching ChurchSuite today, but it wouldn't once the gate is lifted.
+1. verifies that any supplied `groupId` belongs to the referrer's church (rejecting cross-church or unattached referrers with HTTP 403);
+2. for a new person, creates a Supabase **auth** user and sends them an invite email (`inviteUserByEmail`), then inserts a `public.users` row with the referrer's `church_id` and `service_id`, and `newcomer` set;
+3. for an existing person, reuses their account without modifying `auth.users` credentials (no email linking) or mutating their `public.users` profile, and omits account-enumeration fields (`userId`, `reusedExistingUser`) from the response;
+4. inserts the `referrals` row, creates a pending `group_memberships` row when `groupId` is provided, and sends leader notifications server-side;
+5. for newly created users, because `church_id` is set, the `trigger_sync_churchsuite_contact` trigger fires. The ChurchSuite rollout gate stops this reaching ChurchSuite today, but it wouldn't once the gate is lifted.
 
 The referred person hasn't agreed to any of this yet. See [security/data-protection.md](../../security/data-protection.md).
 
