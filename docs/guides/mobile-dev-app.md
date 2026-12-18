@@ -15,7 +15,7 @@
 
 It talks to the dev Supabase project (dummy data only), not production.
 
-There is also **"VineMe (Preview)"** (`com.pilotlight.vineme.preview`). It looks and behaves like the live app, with no developer launcher and no QR codes, and always runs whatever is on `dev` (updated over the air on each merge). Use it for demos, church staff and other testers who aren't developers. It also uses the dev database. Install it the same way: Android APK from the build page of the latest "Dev preview" workflow run on expo.dev, iOS from TestFlight (App Store Connect → VineMe (Preview)).
+There is also **"VineMe (Preview)"** (`com.pilotlight.vineme.preview`). It looks and behaves like the live app, with no developer launcher and no QR codes, and always runs whatever is on `dev` (updated over the air on each merge). Use it for demos, church staff and other testers who aren't developers. It also uses the dev database, so sign in with one of the [test accounts](./dummy-data.md#hosted-dev-project) and OTP `123456` (there is no 🐞 menu in this app). Install it the same way: Android APK from the build page of the latest "Dev preview" workflow run on expo.dev, iOS from TestFlight (App Store Connect → VineMe (Preview)).
 
 To see which code a phone is running, scroll to the bottom of the **Profile** tab: it shows the version, the update channel and either the short update ID or "built-in" (the code the build shipped with). An over-the-air update downloads when the app opens and applies the next time it opens, so close and reopen the app twice after a merge.
 
@@ -39,7 +39,7 @@ The live app from the App Store or Play Store can't open these QR codes, and nei
 2. Scan the **Updates** QR code with the phone camera and open it in VineMe (Dev). Or open VineMe (Dev) and scan from its launcher.
 3. The app downloads that PR's JavaScript and restarts with it.
 
-A PR that only changes JavaScript publishes in a few minutes. A PR that changes native code (new native library, permission, most `app.config.ts` changes) makes a new dev build first. That build goes through the EAS queue (often 30 to 60 minutes on the free plan) and, on iOS, through TestFlight processing. Install the new build before scanning, otherwise the update won't load (it's for a different fingerprint).
+A PR that only changes JavaScript publishes in a few minutes. A PR that changes native code (new native library, permission, most `app.config.ts` changes) makes a new dev build first. That build goes through the EAS queue (often 30 to 60 minutes) and, on iOS, through TestFlight processing. Install the new build before scanning, otherwise the update won't load (it's for a different fingerprint).
 
 ## Who owns what
 
@@ -99,7 +99,7 @@ After that, the PR workflow builds and uploads iOS by itself.
 | Workflow submit fails at **Prepare credentials**: `eas-cli failed to resolve submission config` | The submit profile has no `ascAppId` | Add the app's Apple ID to `eas.json` (one-off step 3) |
 | iOS build fails in Xcode: `sentry-cli` **Auth token is required** | The EAS environment for that profile has no `SENTRY_AUTH_TOKEN` (source map upload) | On expo.dev → Environment variables, give `SENTRY_AUTH_TOKEN` (a Sentry auth token, secret visibility) to that environment too |
 | Workflow fails straight away with a billing or usage error | The Expo account has used its build or workflow minutes for the month | Ask Jacob or Olly. Runs work again when the plan renews or is upgraded |
-| PR comment hasn't appeared | The workflow is still queued; free-plan queues can take 30+ minutes | Check the run on expo.dev → project → Workflows |
+| PR comment hasn't appeared | The workflow is still queued; queues can take 30+ minutes | Check the run on expo.dev → project → Workflows |
 | PR workflow: **TestFlight jobs that submit an EAS build require a paid plan** | The `testflight` job type with `build_id` is paid-only | The workflow uses the `submit` job instead. To upload a build by hand: `npx eas submit -p ios --profile development --id <build id>` from `apps/mobile` |
 | Build stuck at **Ready to Submit**, not in TestFlight | It isn't in an internal group | Add it to the group (above) |
 | Email links from the dev app open `localhost` | The dev Supabase project's Site URL / Redirect URLs weren't copied from production | See [Dev Supabase auth settings](./runbooks/dev-supabase-auth-settings.md) |

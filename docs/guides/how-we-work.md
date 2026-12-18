@@ -2,7 +2,7 @@
 
 > **Summary.** The life of a change at VineMe, from getting set up to the moment it reaches users. Each step is a few lines here, with the detail folded away or linked.
 
-Last verified against code: 2026-12-09
+Last verified against code: 2026-12-18
 
 ```mermaid
 flowchart LR
@@ -111,7 +111,7 @@ The number in the branch name moves the card to **In Progress** on the board. Me
 
 Title: `<type>(<scope>): <summary> (#<issue>)`. Body: the PR template, with `Closes #<issue>`.
 
-Five checks must pass before you can merge into `dev`:
+Six checks must pass before you can merge into `dev`:
 
 | Check | Fails when |
 | --- | --- |
@@ -177,6 +177,10 @@ flowchart LR
 1. The `Release` workflow runs on GitHub. If there are database changes, open the run's summary first: the `plan-production` job lists exactly which migrations will be applied. Approving applies them straight away, and only then does the mobile release start.
 2. Changed Edge Functions are deployed in the same approved step, right after the migrations. If one needs a new secret, add it in the Supabase dashboard first ([how](./edge-functions.md#deploying)).
 3. Store builds still need releasing from the store consoles by someone on those accounts (Olly for Apple).
+
+::: warning The first release is a store build
+The app in the stores today was built before `expo-updates` was added, so it can't receive an over-the-air update. The first release after the monorepo move has to go out as a new store build, and people only get it once they update from the store. Every release after that can be OTA when the native code hasn't changed.
+:::
 
 ::: warning Migrations must work with the apps people already have
 The mobile release waits for the migrations, but people keep using older app versions for weeks. Follow **Expand → Migrate → Contract**: add first, remove only once old builds have gone. `supabase-gate` blocks the common breaking changes.
