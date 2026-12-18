@@ -62,14 +62,14 @@ Journey status changes are recorded in `group_membership_notes` with `note_type 
 
 ## Access control
 
-- **RLS everywhere.** Policies scope rows to the caller's church and role.
+- **RLS everywhere.** Policies scope rows to the caller's church and role. On `group_memberships`, `trg_group_memberships_guard_protected_columns` stops direct client `UPDATE`s to `id`, `group_id` and `user_id`, allows `created_at` to change only on a self-rejoin, and lets only group leaders, church admins and superadmins change `role` (anyone can step themselves down to `member`). `trg_groups_guard_protected_columns` does the same for `groups.status` and `created_by`.
 - **Views** use `security_invoker = true` so RLS applies as the caller. See [ADR-0004](../decisions/0004-rls-and-security-invoker-views.md).
 - **RPCs** (`SECURITY DEFINER`) are used where a client needs a controlled, checked operation. The ones called from app code:
 
 | RPC | Called from | Purpose |
 | --- | --- | --- |
 | `get_auth_context` | mobile | Resolve the signed-in user's church and roles |
-| `get_user_contact_admin` | mobile, web | Admin-only read of a member's contact details |
+| `get_user_contact_admin` | mobile, web | Contact details lookup for same-church admins, self, or active leaders of an approved group |
 | `app_create_notification` | mobile | Insert a notification for another user |
 | `delete_my_account` | mobile | Self-service account deletion |
 | `link_orphaned_user` | mobile | Re-link an auth user to a profile |
@@ -110,7 +110,7 @@ sequenceDiagram
 | `create-referred-user` | mobile `services/referrals.ts` | user JWT | — | Creates an auth user and `public.users` profile for someone being referred |
 | `delete-auth-user` | mobile `services/users.ts` | user JWT | — | Deletes from `auth.users` via the Admin API |
 | `push-notify` (deployed as `push-notify-2`) | DB webhook on `notifications` insert; `group-leader-reminder-notifications` | service / self | Expo Push | Sends a push to all of a user's device tokens |
-| `group-leader-reminder-notifications` | `pg_cron` job `group-leader-reminder-notifications` | secret key | — | Nudges leaders about pending requests (3 / 7 / 14 days by journey status) |
+| `group-leader-reminder-notifications` | `pg_cron` job `group-leader-reminder-notifications` | secret key only | — | Nudges leaders about pending requests (3 / 7 / 14 days by journey status); returns aggregate counts only |
 | `notify-missing-service` | _caller not found in app code; check before changing_ | — | SendGrid | Emails the team when a user's service is missing |
 | `export-groups-csv` | mobile admin `ExportGroupsCsv.tsx` | church admin JWT | SendGrid | Exports groups and members as ChurchSuite import CSVs (download or email) |
 | `create-churchsuite-connection` | mobile `admin/churchsuite.tsx` | church admin JWT | ChurchSuite | Stores credentials and provisions VineMe tags |
@@ -132,6 +132,7 @@ Per-function settings (`verify_jwt`, entrypoint, import map) live in `supabase/c
 | ChurchSuite contact sync | `AFTER INSERT/UPDATE OF church_id ON users` trigger | on change | `create-churchsuite-contact` |
 | Push on new notification | Database webhook on `notifications` insert (commented out in the initial migration, so it's configured in the Supabase dashboard; confirm it there) | on insert | `push-notify-2` |
 | Default notification settings | `AFTER INSERT ON users` trigger | on insert | SQL only |
+| Events immutable columns guard | `BEFORE UPDATE ON events` trigger (`trg_events_guard_immutable_columns`) | on update | SQL only |
 
 Local helpers: `npm run cron:status`, `npm run cron:disable`, `npm run cron:enable`.
 

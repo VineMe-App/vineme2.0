@@ -2,14 +2,14 @@
 
 > **Summary.** Who can see whom in VineMe, and the safeguarding questions still open. Churches will ask these as adoption grows, so answers here should point to the code that enforces them.
 
-Last verified against code: 2026-11-22
+Last verified against code: 2026-12-18
 
 ## What the system does today
 
 | Question | Today | Where |
 | --- | --- | --- |
-| Who sees a requester's contact details? | The group's leaders, as soon as the request is sent. The app warns first. | [ADR-0006](../decisions/0006-join-requests-share-contact-details-by-notice.md), `GroupDetail.tsx` |
-| Who sees members' contact details otherwise? | Church admins, through `get_user_contact_admin` | [backend.md](../architecture/backend.md#access-control) |
+| Who sees a requester's contact details? | Active leaders of an **approved** group (`groups.status = 'approved'`), as soon as the request is sent. Join requests are restricted to approved groups, and the app warns first. | [ADR-0006](../decisions/0006-join-requests-share-contact-details-by-notice.md), `GroupDetail.tsx`, `get_user_contact_admin`, `can_view_user` |
+| Who sees members' contact details otherwise? | Church admins (same church) and active leaders of an approved group the member belongs to, through `get_user_contact_admin` | [backend.md](../architecture/backend.md#access-control) |
 | Are requests vetted before reaching leaders? | No. Requests go straight to leaders. | [groups & join requests](../features/groups-and-join-requests/README.md#not-built-yet) |
 | Vulnerable people | `users.is_vulnerable`, from the ChurchSuite tag, synced daily | [ADR-0005](../decisions/0005-churchsuite-source-of-truth-for-vulnerable-flag.md) |
 | Under-18s | No age or date of birth is stored, so the app can't check age. | `users` table |
