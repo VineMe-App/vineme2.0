@@ -219,32 +219,25 @@ function Members() {
         Everyone connected to your church on VineMe. Select a number to filter.
       </p>
 
-      <div className="mt-8 flex flex-wrap items-stretch gap-3">
-        <StatCard
-          label="All members"
-          count={counts.all}
-          isReady={isReady}
-          isActive={filter === null}
-          onClick={() => setFilter(null)}
-        />
-        <span aria-hidden className="self-center text-muted-foreground">
-          =
-        </span>
-        {outcomeCards.map(({ id, ...stat }, index) => (
-          <div key={id} className="flex items-stretch gap-3">
-            {index > 0 ? (
-              <span aria-hidden className="self-center text-muted-foreground">
-                +
-              </span>
-            ) : null}
-            <StatCard {...stat} isReady={isReady} />
-          </div>
-        ))}
-        <div className="flex items-stretch gap-3 border-l pl-3 sm:ml-auto">
-          {overlapCards.map(({ id, ...stat }) => (
-            <StatCard key={id} {...stat} isReady={isReady} dashed />
+      <div className="mt-6 grid grid-cols-2 items-center gap-3 lg:grid-cols-[1fr_minmax(0,4.4fr)_1fr_1fr] xl:gap-5">
+        <div className="col-span-2 lg:col-span-1">
+          <StatCard
+            label="All members"
+            count={counts.all}
+            isReady={isReady}
+            isActive={filter === null}
+            onClick={() => setFilter(null)}
+          />
+        </div>
+        {/* One tray, because these four add up to All members. */}
+        <div className="col-span-2 grid grid-cols-2 gap-2 rounded-3xl bg-muted p-2 sm:grid-cols-4 lg:col-span-1">
+          {outcomeCards.map(({ id, ...stat }) => (
+            <StatCard key={id} {...stat} isReady={isReady} />
           ))}
         </div>
+        {overlapCards.map(({ id, ...stat }) => (
+          <StatCard key={id} {...stat} isReady={isReady} />
+        ))}
       </div>
       {isReady && checkData > 0 ? (
         <p className="mt-2 text-muted-foreground text-xs">
@@ -355,7 +348,8 @@ function Members() {
               <TableHead>Name</TableHead>
               <TableHead>Role</TableHead>
               <TableHead>Groups</TableHead>
-              <TableHead>Status</TableHead>
+              <TableHead>Pending requests</TableHead>
+              <TableHead>Furthest stage</TableHead>
               <TableHead>
                 <span className="sr-only">Actions</span>
               </TableHead>
@@ -365,7 +359,7 @@ function Members() {
             {visible.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={6}
+                  colSpan={7}
                   className="py-8 text-center text-muted-foreground"
                 >
                   {!isReady
@@ -431,14 +425,12 @@ function StatCard({
   isReady,
   isActive,
   onClick,
-  dashed = false,
 }: {
   label: string;
   count: number;
   isReady: boolean;
   isActive: boolean;
   onClick: () => void;
-  dashed?: boolean;
 }) {
   return (
     <button
@@ -446,15 +438,14 @@ function StatCard({
       aria-pressed={isActive}
       onClick={onClick}
       className={cn(
-        "min-w-28 rounded-2xl border bg-card p-4 text-left shadow-xs/5 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-        dashed && "border-dashed",
-        isActive && "border-primary border-solid bg-accent ring-1 ring-primary",
+        "flex w-full cursor-pointer flex-col rounded-2xl border bg-card px-3 py-3 text-left xl:px-4 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        isActive && "border-primary ring-1 ring-primary",
       )}
     >
-      <p className="font-heading text-3xl font-bold text-foreground">
+      <p className="font-heading text-2xl font-bold text-foreground">
         {isReady ? count : "-"}
       </p>
-      <p className="mt-1 text-muted-foreground text-sm">{label}</p>
+      <p className="mt-2 text-muted-foreground text-xs">{label}</p>
     </button>
   );
 }

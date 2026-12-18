@@ -1,5 +1,7 @@
 import { Badge } from "@/components/ui/badge";
+import { furthestStageLabel } from "@/lib/dashboard/member-status";
 import { stageTerm } from "@/lib/dashboard/terms";
+import type { FurthestStage } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
 
 const stageDots = [
@@ -49,6 +51,29 @@ export function StageBadge({
     <Badge variant="outline" className="gap-1.5 bg-card px-1.5">
       <StageDot stage={stage} />
       {label}
+    </Badge>
+  );
+}
+
+const furthestStageDots: Record<FurthestStage, string | null> = {
+  connected: "bg-(--chart-stage-4)",
+  spoken_to: "bg-(--chart-stage-3)",
+  reached_out: "bg-(--chart-stage-2)",
+  not_contacted: "bg-(--chart-stage-1)",
+  archived: "bg-(--chart-archived)",
+  no_requests: "bg-(--chart-no-requests)",
+  check_data: null,
+};
+
+/** How far a person has got, as the same white badge. For Members. */
+export function FurthestStageBadge({ stage }: { stage: FurthestStage }) {
+  const dot = furthestStageDots[stage];
+  return (
+    <Badge variant="outline" size="lg" className="gap-1.5 bg-card px-1.5">
+      {dot ? (
+        <span aria-hidden className={cn("size-2 shrink-0 rounded-full", dot)} />
+      ) : null}
+      {furthestStageLabel(stage)}
     </Badge>
   );
 }
