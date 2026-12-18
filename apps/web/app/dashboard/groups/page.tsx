@@ -89,7 +89,7 @@ export default function GroupsPage() {
   return (
     <Suspense
       fallback={
-        <DashboardPage wide>
+        <DashboardPage>
           <p className="text-muted-foreground">Loading your groups...</p>
         </DashboardPage>
       }
@@ -192,7 +192,6 @@ function GroupsView() {
 
   return (
     <DashboardPage
-      wide
       className={cn(
         showMap &&
           "lg:h-[calc(100dvh-var(--dashboard-nav-height,3.75rem))] lg:overflow-hidden",
