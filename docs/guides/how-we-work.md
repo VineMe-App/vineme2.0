@@ -175,7 +175,7 @@ flowchart LR
 ```
 
 1. The `Release` workflow runs on GitHub. If there are database changes, open the run's summary first: the `plan-production` job lists exactly which migrations will be applied. Approving applies them straight away, and only then does the mobile release start.
-2. If the release changes an Edge Function, deploy it to production by hand before merging ([how](./edge-functions.md#deploying)).
+2. Changed Edge Functions are deployed in the same approved step, right after the migrations. If one needs a new secret, add it in the Supabase dashboard first ([how](./edge-functions.md#deploying)).
 3. Store builds still need releasing from the store consoles by someone on those accounts (Olly for Apple).
 
 ::: warning Migrations must work with the apps people already have

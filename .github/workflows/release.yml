@@ -1,13 +1,15 @@
 # Production release, on every merge into main. Runs in this order, so new app
 # code never reaches users before the database changes it needs:
 #
-#   1. plan-production    dry run: lists pending production migrations in the run summary
-#   2. deploy-production  applies them after someone approves (only if any are pending)
+#   1. plan-production    dry run: lists pending production migrations and the Edge
+#                         Functions that changed since the last release in the run summary
+#   2. deploy-production  after someone approves (only if there is anything to do):
+#                         applies the migrations, then deploys the changed functions
 #   3. mobile-release     starts the EAS "Release" workflow for this commit (only if the
 #                         mobile app changed and step 2 succeeded or had nothing to do)
 #
-# The website is released by Vercel on its own. Edge Functions are deployed to
-# production by hand before the release (docs/guides/edge-functions.md).
+# The website is released by Vercel on its own. dev-impersonate-user is never
+# deployed to production (scripts/changed-edge-functions.mjs refuses it).
 #
 # Environments (Settings > Environments, each limited to main):
 #   supabase-production-plan  SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD; no reviewer
@@ -24,6 +26,10 @@ on:
     inputs:
       mobile:
         description: Start the EAS mobile release even if the app didn't change
+        type: boolean
+        default: false
+      functions:
+        description: Deploy every Edge Function (except dev-impersonate-user), not just changed ones
         type: boolean
         default: false
 
@@ -44,6 +50,7 @@ jobs:
     outputs:
       pending: ${{ steps.plan.outputs.pending }}
       mobile: ${{ steps.changes.outputs.mobile }}
+      functions: ${{ steps.changes.outputs.functions }}
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
@@ -53,33 +60,51 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Did the mobile app change since the last release that finished? Compared with the
-      # last successful run of this workflow, not just this push: GitHub replaces a queued
-      # run with a newer one, so a skipped release's app changes still go out with the next.
-      - name: Check for mobile changes
+      # What changed since the last release that finished? Compared with the last
+      # successful run of this workflow, not just this push: GitHub replaces a queued run
+      # with a newer one, so a skipped release's changes still go out with the next.
+      - name: Check for mobile and Edge Function changes
         id: changes
         env:
           GH_TOKEN: ${{ github.token }}
           BEFORE: ${{ github.event.before }}
-          FORCE: ${{ inputs.mobile }}
+          FORCE_MOBILE: ${{ inputs.mobile }}
+          FORCE_FUNCTIONS: ${{ inputs.functions }}
         run: |
-          if [ "$FORCE" = "true" ]; then
-            echo "mobile=true" >> "$GITHUB_OUTPUT"; exit 0
-          fi
           LAST=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?branch=main&status=success&per_page=1" \
             --jq '.workflow_runs[0].head_sha // empty')
           BASE="${LAST:-$BEFORE}"
-          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            # Nothing to compare with: don't release the app (start it by hand if needed).
-            echo "mobile=false" >> "$GITHUB_OUTPUT"; exit 0
+          if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "Comparing $BASE..$GITHUB_SHA"
+            git diff --name-only "$BASE" "$GITHUB_SHA" > changed.txt
+          else
+            # Nothing to compare with: release nothing (start it by hand with the inputs).
+            echo "No earlier release to compare with."
+            : > changed.txt
           fi
-          echo "Comparing $BASE..$GITHUB_SHA"
-          if git diff --name-only "$BASE" "$GITHUB_SHA" -- \
-              apps/mobile packages/shared package-lock.json ':(exclude,glob)**/*.md' | grep -q .; then
+
+          if [ "$FORCE_MOBILE" = "true" ] || git diff --name-only "$BASE" "$GITHUB_SHA" -- \
+              apps/mobile packages/shared package-lock.json ':(exclude,glob)**/*.md' 2>/dev/null | grep -q .; then
             echo "mobile=true" >> "$GITHUB_OUTPUT"
           else
             echo "mobile=false" >> "$GITHUB_OUTPUT"
           fi
+
+          if [ "$FORCE_FUNCTIONS" = "true" ]; then
+            FUNCTIONS=$(node scripts/changed-edge-functions.mjs --all | paste -sd' ' -)
+          else
+            FUNCTIONS=$(node scripts/changed-edge-functions.mjs < changed.txt | paste -sd' ' -)
+          fi
+          echo "functions=$FUNCTIONS" >> "$GITHUB_OUTPUT"
+          {
+            if [ -n "$FUNCTIONS" ]; then
+              echo "### Edge Functions to deploy to production"
+              echo "Deployed after the migrations once someone approves the deploy-production job:"
+              for f in $FUNCTIONS; do echo "- \`$f\`"; done
+            else
+              echo "### No Edge Function changes"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: supabase/setup-cli@v1
         if: env.SUPABASE_ACCESS_TOKEN != '' && env.SUPABASE_DB_PASSWORD != ''
@@ -117,13 +142,15 @@ jobs:
 
   deploy-production:
     needs: plan-production
-    if: needs.plan-production.outputs.pending == 'true'
+    if: needs.plan-production.outputs.pending == 'true' || needs.plan-production.outputs.functions != ''
     runs-on: ubuntu-latest
     environment: supabase-production
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
       PROJECT_REF: knwlfuysipixbwuzvyen
+      PENDING: ${{ needs.plan-production.outputs.pending }}
+      FUNCTIONS: ${{ needs.plan-production.outputs.functions }}
     steps:
       - uses: actions/checkout@v4
 
@@ -135,15 +162,28 @@ jobs:
         run: supabase link --project-ref "$PROJECT_REF"
 
       - name: Show pending migrations
+        if: env.PENDING == 'true'
         run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --include-all --dry-run
 
       # --include-all: a migration merged after a newer one has shipped is still applied.
       - name: Apply migrations
+        if: env.PENDING == 'true'
         run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --include-all --yes
 
-      # Edge Functions are not deployed to production from here. Production's
-      # deployed functions haven't been compared with the repo, and config.toml
-      # declares dev-impersonate-user, which must never run on production.
+      # Each function by name, never a bare `supabase functions deploy` (that would
+      # include dev-impersonate-user). Function secrets are set in the Supabase dashboard.
+      - name: Deploy changed Edge Functions
+        if: env.FUNCTIONS != ''
+        run: |
+          set -euo pipefail
+          for fn in $FUNCTIONS; do
+            if [ "$fn" = "dev-impersonate-user" ]; then
+              echo "::error::Refusing to deploy dev-impersonate-user to production."
+              exit 1
+            fi
+            echo "Deploying $fn"
+            supabase functions deploy "$fn" --project-ref "$PROJECT_REF"
+          done
 
   mobile-release:
     needs: [plan-production, deploy-production]
