@@ -1,0 +1,66 @@
+name: Reviewer Gate
+
+# The `reviewer-gate` job below IS the required status check in the dev
+# ruleset, so its job id must stay `reviewer-gate`. It fails while someone
+# requested under Reviewers hasn't reviewed yet, or while someone's latest
+# review requests changes. With nobody requested it passes: the PR author
+# decides whether anyone else needs to look (codeowner-gate still covers
+# high-risk paths, and leaves auto-requested Code Owners to that check).
+#
+# Like codeowner-gate, it runs on these pull_request events only, so each head
+# commit has exactly one `reviewer-gate` check. When a reviewer is requested or
+# removed, or a review is submitted or dismissed, reviewer-gate-rerun.yml
+# re-runs this run, which re-reads the PR and flips the same check (#496).
+#
+# In the dev merge queue (merge_group) it passes straight away: a PR can only
+# join the queue once this check is green on the PR itself.
+
+on:
+  pull_request:
+    branches: [dev]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+  merge_group:
+
+# Don't cancel in-flight runs: a cancelled run is reported as a cancelled
+# `reviewer-gate` check, which can leave the PR blocked.
+concurrency:
+  group: reviewer-gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  reviewer-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge queue
+        if: github.event_name == 'merge_group'
+        run: echo "Requested reviews were checked on the PR before it joined the merge queue."
+
+      # Run the gate script and CODEOWNERS from dev, not from the PR.
+      - name: Checkout dev
+        if: github.event_name != 'merge_group'
+        uses: actions/checkout@v4
+        with:
+          ref: dev
+
+      - name: Setup Node.js
+        if: github.event_name != 'merge_group'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+
+      - name: Wait for requested reviewers
+        if: github.event_name != 'merge_group'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Until this check is merged into dev, dev has no copy of the script,
+          # so use the PR's copy (only on the PR that adds it).
+          if [ ! -f scripts/reviewer-gate.mjs ]; then
+            git fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+            git checkout --quiet "$GITHUB_SHA" -- scripts/reviewer-gate.mjs
+          fi
+          node scripts/reviewer-gate.mjs
