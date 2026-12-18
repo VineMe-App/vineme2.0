@@ -263,7 +263,7 @@ SELECT is(
 
 SELECT is(
   (SELECT status FROM public.groups WHERE id = '5555eeee-5555-4555-8555-555555555552'),
-  'declined',
+  'denied',
   'Church B group 2 is declined after decline_group_atomic'
 );
 
