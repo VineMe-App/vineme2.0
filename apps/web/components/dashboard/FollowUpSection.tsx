@@ -13,14 +13,13 @@ import {
 import { Badge } from "@/components/ui/badge";
 import {
   compareByUrgency,
-  type FollowUpCount,
   getFollowUpCounts,
   getFollowUpStage,
   stageNumbers,
   type FollowUpStage,
 } from "@/lib/dashboard/follow-up-utils";
 import { getCardWording } from "@/lib/dashboard/follow-up-wording";
-import type { FollowUp } from "@/lib/dashboard/types";
+import type { FollowUp, FollowUpCount } from "@/lib/dashboard/types";
 
 export type StageVariant = "followUp" | "attended";
 

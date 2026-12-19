@@ -219,7 +219,7 @@ export const groupTerms = {
     description: "The leader has marked the group full (`groups.at_capacity`).",
   },
   takingNewMembers: {
-    label: "Taking new members",
+    label: "Has space",
     description: "The group isn't marked at capacity.",
   },
   members: {

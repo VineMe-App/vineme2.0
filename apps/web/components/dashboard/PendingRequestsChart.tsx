@@ -1,7 +1,7 @@
 "use client";
 
+import { ChartBarIcon, Table2Icon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardAction,
@@ -48,13 +48,13 @@ const views: Record<
   { label: string; description: string; series: Series[]; seriesOf: (person: FollowUp) => string }
 > = {
   stage: {
-    label: "By stage",
+    label: "Stage",
     description: "Where each person waiting to join a group has got to.",
     series: stageSeries,
     seriesOf: getFollowUpStage,
   },
   "follow-up": {
-    label: "By follow-up state",
+    label: "Follow-up",
     description:
       "Which groups have requests slipping. The groups with the most needing attention are at the top.",
     series: followUpSeries,
@@ -177,13 +177,19 @@ export function PendingRequestsChart({
                 ))}
               </TabsList>
             </Tabs>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setShowTable((current) => !current)}
+            <Tabs
+              value={showTable ? "table" : "chart"}
+              onValueChange={(next) => setShowTable(next === "table")}
             >
-              {showTable ? "View as chart" : "View as table"}
-            </Button>
+              <TabsList aria-label="View as">
+                <TabsTab value="chart" aria-label="View as chart" title="View as chart">
+                  <ChartBarIcon aria-hidden />
+                </TabsTab>
+                <TabsTab value="table" aria-label="View as table" title="View as table">
+                  <Table2Icon aria-hidden />
+                </TabsTab>
+              </TabsList>
+            </Tabs>
           </CardAction>
         ) : null}
       </CardHeader>
@@ -212,7 +218,7 @@ export function PendingRequestsChart({
                 >
                   <span
                     aria-hidden
-                    className="size-3 rounded-[3px]"
+                    className="size-3 shrink-0 rounded-full"
                     style={{ background: stage.color }}
                   />
                   {stage.label}

@@ -15,6 +15,7 @@ import { MemberSheetById } from "@/components/dashboard/MemberSheet";
 import { StageBadge } from "@/components/dashboard/StageBadge";
 import {
   addFollowUpNote,
+  compareByAttention,
   compareByUrgency,
   getFollowUpSection,
   getFollowUpStage,
@@ -213,7 +214,7 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
     },
   ];
 
-  // Leaders with the most overdue people first; unled groups last.
+  // The same order as Groups, with unled groups last.
   const byLeader = Object.values(
     activePeople.reduce<Record<string, FollowUp[]>>((acc, person) => {
       (acc[person.leader] ??= []).push(person);
@@ -223,14 +224,19 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
     .map((leaderPeople) => ({
       leader: leaderPeople[0].leader,
       people: leaderPeople,
-      overdue: leaderPeople.filter((person) => person.overdueDays).length,
+      order: {
+        name: leaderPeople.map((person) => person.group).sort()[0],
+        pending: leaderPeople.length,
+        needAttention: leaderPeople.filter(
+          (person) => person.followUp === "needs_attention",
+        ).length,
+      },
     }))
     .sort(
       (a, b) =>
         Number(a.leader === "No leader yet") -
           Number(b.leader === "No leader yet") ||
-        b.overdue - a.overdue ||
-        a.leader.localeCompare(b.leader),
+        compareByAttention(a.order, b.order),
     );
   const selectedPerson =
     people.find((person) => person.id === selectedId) ?? null;
