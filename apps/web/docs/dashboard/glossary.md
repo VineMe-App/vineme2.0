@@ -186,6 +186,6 @@ This answers a different question from needs attention. Needs attention asks "is
 | Attended | Soft pink `#FF75A3` | `--chart-stage-4` |
 | Left | Raspberry `#B1105B` | `--chart-left` |
 | Archived | Mauve grey `#8C6E89` | `--chart-archived` |
-| No requests | Lavender `#DDAADE` | `--chart-no-requests` |
+| No requests | Thistle `#CDBCCE` | `--chart-no-requests` |
 
 The chart palette (DEV-10) is set in the root `DESIGN.md` ("Chart colours") and stored as tokens in `.admin-theme` in `app/globals.css`. Only Not contacted changes between light and dark. Never hard-code a chart colour.
