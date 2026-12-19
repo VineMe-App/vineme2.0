@@ -29,7 +29,7 @@ export const inProgressOpacity = 0.45;
 
 /** Archived, in every chart. */
 export const archivedColor = "var(--chart-archived)";
-/** No requests: a pale neutral, so it reads as "not started". */
+/** No requests. Looks close to Spoken to, so never put both in one chart. */
 export const noRequestsColor = "var(--chart-no-requests)";
 
 export interface Series<K extends string = string> {

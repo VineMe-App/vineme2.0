@@ -18,7 +18,7 @@ VineMe exists to make a big church feel small—helping Christians discover loca
 
 VineMe balances vibrant energy with grounded warmth. Exact brand colors (`joyful-flame`, `berry-rose`, `deep-faith`, `warm-cream`, `sacred-linen`, `pure-white`) are preserved verbatim. Accessible interactive fills (`primary` at `#BA005C` with `#FFFFFF` text) and soft tonal containers (`#FFECEF`) are derived from the Joyful Flame tonal spread so every interactive control clears WCAG AA contrast.
 
-- **Joyful Flame (`#FF0083`):** Brand signature accent for focal graphics, active navigation indicators, icons, and community highlights.
+- **Joyful Flame (`#FF0083`):** Brand signature accent for focal graphics, active navigation indicators, icons, and community highlights. Not used in charts, so a chart never looks like something to tap (see "Chart colours").
 - **Berry Rose (`#E82B7B`):** Secondary warm accent for softer tonal contrast and promotional highlights.
 - **Deep Faith (`#2C2235`):** Primary ink color for light mode headlines and body copy, and the foundational hue for Dark Mode surfaces (`#19101F` canvas, `#221827`–`#372C3D` elevated cards and rails).
 - **Warm Cream (`#FFFDF5`) / Sacred Linen (`#FFFBEE`):** Warm editorial callout backgrounds in light mode, primary high-contrast ink in Dark Mode, and reversed marks on dark surfaces.
@@ -93,17 +93,23 @@ colors:
     error-foreground: "#FFA2A2"
     error-tint: "#4E2D3D"
   chart:
-    stage-1: "#D9B8E8"
-    stage-2: "#9A569F"
-    stage-3: "#FE7EA7"
-    stage-4: "#FF0083"
-    archived: "#7D7489"
-    no-requests: "#E6E1EC"
+    stage-1: "#41223D"
+    stage-1-dark: "#FFE8EA"
+    stage-2: "#A4519C"
+    stage-3: "#D989D8"
+    stage-4: "#FF75A3"
+    left: "#B1105B"
+    archived: "#8C6E89"
+    no-requests: "#CDBCCE"
     needs-first-contact: "#A79FAD"
-    shade-1: "#FFEBF5"
-    shade-2: "#FFD1E9"
-    shade-3: "#FFB3DA"
-    shade-4: "#FF8FC8"
+    shade-1: "#FFEAF1"
+    shade-2: "#FFCBDC"
+    shade-3: "#FFA4C2"
+    shade-4: "#FF75A3"
+    shade-1-dark: "#4C2E46"
+    shade-2-dark: "#6B3B56"
+    shade-3-dark: "#8B4767"
+    shade-4-dark: "#AB5477"
 ```
 
 ### Status colours
@@ -125,28 +131,47 @@ On the web these are `--success`, `--warning`, `--info` and `--destructive`
 ### Chart colours
 
 Every chart uses the `chart` tokens and nothing else. Each one is the same in
-light and dark mode.
+light and dark mode, except `stage-1` and the table shades, which have `-dark`
+values for dark cards and rows. Joyful Flame (`#FF0083`) stays the brand accent but is not a chart
+colour: it marks things people can act on.
 
 | Token | Name | Value | Used for |
 |---|---|---|---|
-| `stage-1` | Lavender | `#D9B8E8` | Not contacted, not yet connected, pending |
-| `stage-2` | Plum | `#9A569F` | Reached out, needs a data check |
-| `stage-3` | Soft pink | `#FE7EA7` | Spoken to |
-| `stage-4` | Joyful Flame | `#FF0083` | Attended, connected, added, single-measure bars |
-| `archived` | Purple-grey | `#7D7489` | Archived, in every chart, and closed reasons |
-| `no-requests` | Pale lilac | `#E6E1EC` | Signed up but no requests yet |
+| `stage-1` | Blackberry | `#41223D` | Still waiting, light mode: not contacted, not yet connected, pending |
+| `stage-1-dark` | Blush | `#FFE8EA` | Still waiting, dark mode |
+| `stage-2` | Plum | `#A4519C` | Reached out, needs a data check |
+| `stage-3` | Orchid | `#D989D8` | Spoken to |
+| `stage-4` | Soft pink | `#FF75A3` | Attended, connected, added, single-measure bars |
+| `left` | Raspberry | `#B1105B` | Joined a group, then left it |
+| `archived` | Mauve grey | `#8C6E89` | Archived, in every chart, and closed reasons |
+| `no-requests` | Thistle | `#CDBCCE` | Signed up but no requests yet |
 | `needs-first-contact` | Grey lilac | `#A79FAD` | Needs first contact (a neutral, neither red nor green) |
-| `shade-1` to `shade-4` | Pink steps | `#FFEBF5` `#FFD1E9` `#FFB3DA` `#FF8FC8` | Table cells shaded by share of the column's top value (<25%, 25–50%, 50–75%, 75% and over), with Deep Faith text |
+| `shade-1` to `shade-4` | Pink steps | `#FFEAF1` `#FFCBDC` `#FFA4C2` `#FF75A3` | Table cells shaded by share of the column's top value (<25%, 25–50%, 50–75%, 75% and over), with Deep Faith text |
+| `shade-1-dark` to `shade-4-dark` | Plum pink steps | `#4C2E46` `#6B3B56` `#8B4767` `#AB5477` | The same cells in dark mode, with white text |
 
-- The four stages read as an order, from pale (Not contacted) to Joyful Flame
-  (Attended). None is red or green: in charts, red means needs attention
-  (`error`) and green means on track (`success`).
-- On the `#2C2235` dark card every chart colour is at least 3:1. On white,
-  Lavender (1.75:1), Soft pink (2.4:1), Grey lilac (2.6:1) and Pale lilac
-  (1.3:1) are below 3:1, so a chart never relies on colour alone: every chart
-  has a legend, labels or counts, and a table view.
+- Still waiting has the strongest contrast in both modes, so the people who
+  need a first contact stand out. No stage is red or green: in charts, red
+  means needs attention (`error`) and green means on track (`success`).
+- On the `#2C2235` dark card every chart colour is at least 3:1 except
+  Raspberry (2.2:1). On white, Orchid (2.5:1), Soft pink (2.5:1), Thistle
+  (1.8:1) and Grey lilac (2.6:1) are below 3:1. So a chart never relies on
+  colour alone: every chart has a legend, labels or counts, and a table view.
+- Thistle is pale and greyed on purpose: having no requests yet is not good
+  news, so it sits back.
 - Stacked bars keep a 2px gap between segments so neighbouring colours stay
   apart for colour-blind readers.
+
+### Showing a stage outside a chart
+
+- A stage badge is white with a thin border, dark text and an 8px dot in the
+  stage colour. Never fill the badge with the stage colour: white and dark text
+  are both hard to read on some of them.
+- A heading for a stage has the same dot in front of it. Counts beside it stay
+  one colour.
+- Always write the stage's name next to the dot. The dot is never the only clue.
+- Circles mean status. Use another shape for anything else, such as a note.
+- On a filled stage circle (the steps a leader ticks in the app), use white text
+  on Blackberry and Plum, and Deep Faith text on Orchid and Soft pink.
 
 ## Typography
 
@@ -356,8 +381,11 @@ can change any of these; update this list when they do.
 6. **Status colours follow the dashboard** (Dan, December 2026): emerald,
    amber, blue and red, as in "Status colours", replace the darker Stitch
    success (`#006E18`) and error (`#BA1A1A`).
-7. **Chart palette** (Dan, December 2026, DEV-10): the six chart colours and
-   four table shades in "Chart colours", the same in light and dark mode.
+7. **Chart palette** (Dan, December 2026, DEV-10): the chart colours and
+   four table shades in "Chart colours". Joyful Flame is no longer a chart
+   colour, because it clashed with buttons. Only the still waiting colour
+   and the table shades change between light and dark mode. Stages outside
+   charts are shown as a dot beside dark text.
 
 ## Changing the design
 
