@@ -149,6 +149,8 @@ You merge your own PR once it's green by clicking **Merge when ready**. That add
 
 Want someone else, such as Olly, to look at your PR before it merges? Add them under **Reviewers** on the PR. A message in Slack isn't enough. The `reviewer-gate` check then stays red until they've reviewed, and while their latest review asks for changes. If you don't request anyone, nobody needs to review a standard-risk PR. If someone you requested no longer needs to look, remove them from **Reviewers**.
 
+Changing design tokens (`DESIGN.md`, `design/`, the mobile theme tokens or the web CSS and Tailwind tokens)? Dan and Olly are added under **Reviewers** for you, and both must review (unless one of them wrote the PR). Add screenshots showing the effect across the apps, in light and dark.
+
 ## 8. What happens after you merge
 
 | What | Where it goes |
