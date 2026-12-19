@@ -37,7 +37,8 @@ Rule: AI tool and MCP configs (`.mcp.json`, `.cursor/mcp.json`, `.kiro/`) hold p
 | Environment | Data |
 | --- | --- |
 | Local | `supabase start`, seeded from `supabase/seed.sql` (fake data) |
-| Preview / staging | Dev project `iacvrqgbtfnqkfserxmo` in the free "VineMe Dev" org: dummy data only ([ADR-0011](../decisions/0011-separate-dev-supabase-project.md)) |
+| Preview | Dev project `iacvrqgbtfnqkfserxmo` in the free "VineMe Dev" org: dummy data only ([ADR-0011](../decisions/0011-separate-dev-supabase-project.md)) |
+| Website staging | Production project, through the anon key and each person's own login. Code from `dev` only, behind Vercel login for Vercel team members (Jacob, Olly). See [Deployment › Website staging](../guides/deployment.md#website-staging-real-data) |
 | Production | Real people's data. Hackathon contributors and new joiners should never need it |
 
 ## GitHub Security and quality

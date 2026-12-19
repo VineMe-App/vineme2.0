@@ -162,7 +162,7 @@ Give VineMe (Preview) to church staff and testers for demos. Once the issue is t
 
 ## 9. Releasing to users
 
-A release is a PR from `dev` into `main`, merged with **Create a merge commit** after one approving review. Say so in `#tech` first.
+A release is a PR from `dev` into `main`, merged with **Create a merge commit** after one approving review. Say so in `#tech` first. Before you open it, check the website and Clergy Dashboard on [staging](./deployment.md#website-staging-real-data), which runs `dev` on real data (Jacob and Olly only).
 
 ```mermaid
 flowchart LR
