@@ -231,6 +231,8 @@ npm run db:reset          # Migrations + seed from scratch (when supabase/ chang
 supabase test db          # pgTAP tests in supabase/tests/ (when supabase/ changed)
 ```
 
+A pre-commit hook also runs on every `git commit`. `npm ci` installs it (the root `prepare` script; it's skipped in CI and builds). It checks only your staged files, using [`lint-staged.config.js`](./lint-staged.config.js): ESLint with `--fix` on mobile and web (mobile ESLint includes Prettier) and Prettier on `packages/`. Lint errors block the commit; warnings don't. If the hook isn't running, run `npm run prepare`.
+
 Where each kind of test goes, and which CI job runs it: [docs/guides/testing/README.md](./docs/guides/testing/README.md#where-tests-go-and-what-ci-runs).
 
 The `pre-pr-verify` skill runs the right set for you, plus a security review when the change touches the database, auth, keys, dependencies or CI. Also confirm the docs your change affects are updated (see [Documentation](#documentation)).
