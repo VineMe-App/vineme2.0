@@ -11,8 +11,11 @@
 //   020 7946 0000-0999 and emails use example.com, so nothing can reach a real person.
 // - Every auth user has raw_app_meta_data.seed = true. dev-impersonate-user only
 //   works on users with that flag.
-// - Output is deterministic (fixed PRNG seed, fixed base date), so the file only
-//   changes when this script changes.
+// - Output is deterministic (fixed PRNG seed), so the file only changes when this
+//   script changes. Dates are written as SQL relative to now(), so they are always
+//   fresh relative to when the seed is loaded ("last 30 days" numbers stay full).
+// - Some of the data is messy on purpose (see "Messy on purpose" below), because real
+//   data is. Keep it invented: never copy or adapt anything from production.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,8 +24,6 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SEED_PATH = path.join(ROOT, 'supabase', 'seed.sql');
-const BASE_DATE = Date.parse('2026-12-01T09:00:00Z');
-const DAY = 24 * 60 * 60 * 1000;
 
 // ---------------------------------------------------------------- helpers
 
@@ -58,12 +59,28 @@ function uuid(name) {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-${((parseInt(h[16], 16) & 3) | 8).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
-const iso = (ms) => new Date(ms).toISOString();
-const daysAgo = (d, hour = 0) =>
-  iso(BASE_DATE - d * DAY + hour * 60 * 60 * 1000);
+// A raw SQL expression, written into the seed as is.
+// `min` is roughly how many minutes ago it is, used to keep dates in order.
+class Sql {
+  constructor(text, min) {
+    this.text = text;
+    this.min = min;
+  }
+}
+// Timestamps are relative to when the seed is loaded, so the data never goes stale.
+const minutesAgo = (m) =>
+  new Sql(`now() - interval '${Math.round(m)} minutes'`, Math.round(m));
+const daysAgo = (d, hour = 0) => minutesAgo(d * 24 * 60 - hour * 60);
+// A set clock time on a day d days ago, e.g. atTime(40, '02:47') for 2:47am. UTC.
+const atTime = (d, hhmm) =>
+  new Sql(
+    `date_trunc('day', now()) - interval '${d} days' + interval '${hhmm}'`,
+    d * 24 * 60
+  );
 
 function lit(v) {
   if (v === null || v === undefined) return 'NULL';
+  if (v instanceof Sql) return v.text;
   if (typeof v === 'boolean') return v ? 'true' : 'false';
   if (typeof v === 'number') return String(v);
   if (Array.isArray(v)) return `ARRAY[${v.map(lit).join(', ')}]::text[]`;
@@ -363,11 +380,17 @@ function addPerson({
 }) {
   const id = uuid(`user:${key}`);
   const phone = nextPhone();
+  // Messy names (emoji, other scripts, none at all) fall back to person.N.
+  const base = [first, last]
+    .filter(Boolean)
+    .join('.')
+    .toLowerCase()
+    .replace(/[^a-z0-9.]/g, '');
   const email =
-    `${first}.${last}.${phoneCounter}`
-      .toLowerCase()
-      .replace(/[^a-z0-9.]/g, '') + '@example.com';
-  const created = daysAgo(createdDaysAgo ?? int(5, 380));
+    `${base.replace(/^\.+|\.+$/g, '') || 'person'}.${phoneCounter}` +
+    '@example.com';
+  const createdDays = createdDaysAgo ?? int(5, 380);
+  const created = daysAgo(createdDays);
   authUsers.push({
     instance_id: '00000000-0000-0000-0000-000000000000',
     id,
@@ -429,7 +452,13 @@ function addPerson({
     created_at: created,
     updated_at: created,
   });
-  return { id, phone, church: c, user: users[users.length - 1] };
+  return {
+    id,
+    phone,
+    church: c,
+    user: users[users.length - 1],
+    signedUpMin: createdDays * 24 * 60,
+  };
 }
 
 const personas = {};
@@ -727,6 +756,530 @@ for (const c of CHURCHES) {
       updated_at: daysAgo(1),
     });
   }
+}
+
+// ---------------------------------------------------------------- messy on purpose
+// Real church data is messy, and tidy dummy data hides design problems: names that
+// overflow, photos in odd shapes, a leader with forty unanswered requests, a request
+// made at 2am on Christmas Day. Everything below is still invented. It runs after the
+// tidy data above and uses its own random sequence, so the tidy data doesn't change
+// when this section does.
+
+const mrand = mulberry32(552);
+const mpick = (arr) => arr[Math.floor(mrand() * arr.length)];
+const mint = (min, max) => min + Math.floor(mrand() * (max - min + 1));
+const DAY_MIN = 24 * 60;
+
+// Generated abstract shapes in supabase/seed-assets, served from the public repo.
+// Never use photos of people here.
+const ASSET_BASE =
+  'https://raw.githubusercontent.com/VineMe-App/vineme2.0/dev/supabase/seed-assets';
+const asset = (file) => `${ASSET_BASE}/${file}`;
+const BROKEN_IMAGE = asset('this-file-does-not-exist.jpg');
+const AVATARS = [
+  'avatar-square.png',
+  'avatar-square.png',
+  'avatar-square.png',
+  'avatar-tall.jpg',
+  'avatar-wide.jpg',
+  'avatar-tiny.png',
+  'avatar-phone-photo.jpg',
+  'avatar-transparent.png',
+  'avatar-almost-white.png',
+];
+const GROUP_IMAGES = [
+  'group-banner.jpg',
+  'group-banner.jpg',
+  'group-panorama.jpg',
+  'group-tall.jpg',
+  'group-small.png',
+  'group-phone-photo.jpg',
+];
+
+// [first_name, last_name] as people really type them.
+const MESSY_NAMES = [
+  ['Oluwaseun', 'Adebayo-Fitzgerald-Montgomery'],
+  ['Maximilian Alexander', 'Worthington-Smythe'],
+  ['Christopher-Benedict', 'Featherstonehaugh-Cholmondeley'],
+  ['Ade', 'Ogunleye-Richardson-Abernathy-Wolstenholme'],
+  ['Nkechinyerem', 'Chukwuemeka-Okonkwo'],
+  ['Rev. Dr. Jonathan', 'Ashworth-Pemberton III'],
+  ['Anne-Marie', "O'Connor"],
+  ['Kwame', "D'Souza"],
+  ['Jess 🌻', 'Taylor'],
+  ['✨Bella✨', null],
+  ['Tom', 'Walker 🙏'],
+  ['🙂', null],
+  ['jordan', 'mcallister'],
+  ['lucy', null],
+  ['DAVID', 'OKONKWO'],
+  ['Zoë', 'Brontë'],
+  ['José María', 'Núñez'],
+  ['Siân', 'Llywelyn'],
+  ['Nguyễn', 'Thị Hương'],
+  ['芳', '王'],
+  ['Παύλος', 'Παπαδόπουλος'],
+  ['مريم', 'الحسن'],
+  ['Elizabeth (Lizzie)', 'Harrington'],
+  ['Sarah Jane Thompson', null],
+  ['Ahmad', 'Abdul-Rahman bin Ismail'],
+  ['K', null],
+  ['J.', 'B.'],
+  ['  Chris ', ' Morgan  '],
+  ['Mary  Kate', 'Smith'],
+  ['Hannah', ''],
+];
+
+const MESSY_BIOS = [
+  'Hi!! 👋 I moved to London in September for work (I am a junior doctor so my shifts are all over the place, sorry in advance if I miss things). Grew up in a small church in Yorkshire and have been church-hopping since I got here.\n\nThings I love: running along the canal, bad films, making far too much lasagne.\n\nLooking for: people to do life with, honestly. Instagram is @not.a.real.handle.example if you want to see my lasagne.',
+  '🙏🙏🙏',
+  '.',
+  'see https://example.com/my-blog-about-gardening-and-faith-and-other-things',
+  'LOOKING FOR A GROUP NEAR CANADA WATER ON TUESDAYS OR THURSDAYS',
+  '',
+  'Mum of 3 (twins + a teenager 😅). Free after 8pm most nights once the little ones are down.',
+];
+
+const MESSY_NOTES = [
+  'Called twice, no answer. Texted instead.',
+  'Spoke after the 6pm. Really keen but works Thursdays until Feb, so will start then 🙂',
+  'Lovely chat over coffee!!! ☕️☕️',
+  'Tried WhatsApp, two ticks but no reply.\nWill try again after Christmas.\nAlso mentioned to the welcome team.',
+  'ok',
+  "Came along on Tuesday and seemed a bit overwhelmed by how many of us there were. Going to check in 1:1 before next week rather than pushing. Said they might prefer a smaller group, so worth looking at the Wednesday one if this doesn't work out. Have their go-ahead to pass on their details to the Wednesday leader.",
+];
+
+// Rename tidy people so every messy name appears, spread across churches but
+// mostly at St Aidan's, where the named test accounts are.
+{
+  const targets = [
+    ...peopleByChurch.aidan.slice(13, 13 + 22),
+    ...peopleByChurch.riverside.slice(13, 13 + 5),
+    ...peopleByChurch.grace.slice(13, 13 + 5),
+  ];
+  MESSY_NAMES.forEach(([first, last], i) => {
+    const u = targets[i % targets.length].user;
+    u.first_name = first;
+    u.last_name = last;
+  });
+}
+
+// Bios and photos for everyone who isn't a named test account. Real data has a mix:
+// many people never add a photo, and some photo links break.
+for (const u of users) {
+  if (Object.values(personas).some((p) => p.id === u.id)) continue;
+  if (mrand() < 0.2) u.bio = mpick(MESSY_BIOS);
+  const r = mrand();
+  u.avatar_url =
+    r < 0.45 ? null : r < 0.51 ? BROKEN_IMAGE : asset(mpick(AVATARS));
+}
+personas['leader-aidan'].user.avatar_url = asset('avatar-square.png');
+personas['member-aidan'].user.avatar_url = asset('avatar-tall.jpg');
+for (const g of groups) {
+  const r = mrand();
+  g.image_url =
+    r < 0.45 ? null : r < 0.53 ? BROKEN_IMAGE : asset(mpick(GROUP_IMAGES));
+}
+
+// More people at St Aidan's for the big groups and the request pile-up below.
+const extras = [];
+for (let i = 0; i < 110; i++) {
+  const p = addPerson({
+    key: `aidan:extra:${i}`,
+    first: pick(FIRST),
+    last: pick(LAST),
+    church: 'aidan',
+    newcomer: chance(0.6),
+    createdDaysAgo: mint(0, 420),
+  });
+  const r = mrand();
+  p.user.avatar_url =
+    r < 0.5 ? null : r < 0.55 ? BROKEN_IMAGE : asset(mpick(AVATARS));
+  if (mrand() < 0.15) p.user.bio = mpick(MESSY_BIOS);
+  extras.push(p);
+}
+peopleByChurch.aidan.push(...extras);
+const takeExtra = (() => {
+  let i = 0;
+  return () => extras[i++];
+})();
+
+// People who started signing up and stopped before giving a name.
+for (let i = 0; i < 6; i++) {
+  const p = addPerson({
+    key: `unnamed:${i}`,
+    first: null,
+    last: null,
+    church: i < 3 ? 'aidan' : null,
+    newcomer: true,
+    onboarding: false,
+    createdDaysAgo: mint(0, 200),
+  });
+  p.user.bio = null;
+}
+
+// People asking for help finding a group, including some left waiting a long time.
+extras.slice(100, 108).forEach((p, i) => {
+  const u = p.user;
+  ensureSignedUpBefore(p, [1, 3, 9, 17, 40, 75, 130, 210][i] * DAY_MIN);
+  u.cannot_find_group = true;
+  u.cannot_find_group_requested_at = daysAgo(
+    [1, 3, 9, 17, 40, 75, 130, 210][i]
+  );
+  if (i % 3 === 1)
+    u.cannot_find_group_contacted_at = daysAgo(
+      [1, 3, 9, 17, 40, 75, 130, 210][i] - 1
+    );
+  if (i === 7) u.cannot_find_group_resolved_at = daysAgo(150);
+});
+
+// Move a person's sign-up date back if needed, so nobody joins or asks for help
+// before they had an account.
+function ensureSignedUpBefore(person, min) {
+  if (!min || person.signedUpMin > min) return;
+  person.signedUpMin = min + mint(1, 30) * DAY_MIN;
+  const at = minutesAgo(person.signedUpMin);
+  const auth = authUsers.find((a) => a.id === person.id);
+  for (const k of [
+    'email_confirmed_at',
+    'phone_confirmed_at',
+    'created_at',
+    'updated_at',
+  ])
+    auth[k] = at;
+  const ident = identities.find((x) => x.user_id === person.id);
+  ident.created_at = at;
+  ident.updated_at = at;
+  person.user.created_at = at;
+  person.user.updated_at = at;
+}
+
+function addMembership(group, person, fields = {}) {
+  ensureSignedUpBefore(
+    person,
+    Math.max(fields.created_at?.min ?? 0, fields.joined_at?.min ?? 0)
+  );
+  const id = uuid(`membership:${group.id}:${person.id}`);
+  memberships.push({
+    id,
+    group_id: group.id,
+    user_id: person.id,
+    role: 'member',
+    status: 'active',
+    journey_status: 3,
+    joined_at: null,
+    referral_id: null,
+    created_at: daysAgo(30),
+    ...fields,
+  });
+  return id;
+}
+
+function addNote(key, mid, group, person, by, fields) {
+  notes.push({
+    id: uuid(`note:${mid}:${key}`),
+    membership_id: mid,
+    group_id: group.id,
+    user_id: person.id,
+    created_by_user_id: by.id,
+    note_type: 'manual',
+    note_text: null,
+    reason: null,
+    previous_status: null,
+    new_status: null,
+    previous_journey_status: null,
+    new_journey_status: null,
+    previous_role: null,
+    new_role: null,
+    ...fields,
+  });
+}
+
+// A pending request with stage notes. stageAgo lists minutes-ago for each stage tap.
+function addRequest(
+  group,
+  person,
+  leader,
+  { requestedAgo, stageAgo = [], note }
+) {
+  const mid = addMembership(group, person, {
+    status: 'pending',
+    journey_status: stageAgo.length ? stageAgo.length : null,
+    created_at: minutesAgo(requestedAgo),
+  });
+  stageAgo.forEach((ago, s) =>
+    addNote(`stage${s + 1}`, mid, group, person, leader, {
+      note_type: 'journey_status_change',
+      previous_journey_status: s === 0 ? null : s,
+      new_journey_status: s + 1,
+      created_at: minutesAgo(ago),
+    })
+  );
+  if (note && stageAgo.length)
+    addNote('manual', mid, group, person, leader, {
+      note_text: note,
+      created_at: minutesAgo(Math.max(stageAgo[stageAgo.length - 1] - 30, 1)),
+    });
+  return mid;
+}
+
+const aidan = churchByKey.aidan;
+function addGroup(key, fields) {
+  const id = uuid(`group:messy:${key}`);
+  const g = {
+    id,
+    title: 'Untitled',
+    church_id: aidan.id,
+    service_id: aidan.serviceIds[0],
+    description: 'Demo data.',
+    meeting_day: mpick(DAYS),
+    meeting_time: '19:30:00',
+    location: {
+      address: `${mint(1, 200)} Demo Street, London`,
+      coordinates: {
+        latitude: +(aidan.lat + (mrand() - 0.5) * 0.04).toFixed(5),
+        longitude: +(aidan.lng + (mrand() - 0.5) * 0.06).toFixed(5),
+      },
+    },
+    status: 'approved',
+    at_capacity: false,
+    created_by: null,
+    image_url: null,
+    whatsapp_link: null,
+    created_at: daysAgo(mint(30, 400)),
+    updated_at: daysAgo(mint(0, 29)),
+    ...fields,
+  };
+  groups.push(g);
+  return g;
+}
+// Lee Leader's group gets swamped: dozens of requests, a burst after a Sunday notice,
+// odd hours, and some left untouched for months.
+{
+  const lee = personas['leader-aidan'];
+  const g = groups.find((x) => x.created_by === lee.id);
+  // Burst: eight requests within a few minutes of each other, three days ago.
+  for (let i = 0; i < 8; i++)
+    addRequest(g, takeExtra(), lee, {
+      requestedAgo: 3 * DAY_MIN + i * 0.7 + 1,
+    });
+  // Just now.
+  addRequest(g, takeExtra(), lee, { requestedAgo: 3 });
+  // Untouched for months.
+  for (const d of [95, 180, 240, 400])
+    addRequest(g, takeExtra(), lee, {
+      requestedAgo: d * DAY_MIN + mint(0, 600),
+    });
+  // At 2:47am, and late on last Christmas Day.
+  {
+    const pending = { status: 'pending', journey_status: null };
+    addMembership(g, takeExtra(), {
+      ...pending,
+      created_at: atTime(12, '02:47'),
+    });
+    // Last year's Christmas is 7 to 372 days ago, depending on when the seed loads.
+    addMembership(g, takeExtra(), {
+      ...pending,
+      created_at: new Sql(
+        "make_timestamptz(extract(year from now())::int - 1, 12, 25, 23, 58, 0, 'UTC')",
+        372 * DAY_MIN
+      ),
+    });
+  }
+  // A long tail at every stage, with notes of every length.
+  for (let i = 0; i < 22; i++) {
+    const requested = mint(1, 120) * DAY_MIN + mint(0, DAY_MIN);
+    const stages = mint(0, 3);
+    const stageAgo = [];
+    let t = requested;
+    for (let s = 0; s < stages; s++) {
+      t -= mint(60, Math.max(61, Math.floor(t / (stages + 1))));
+      stageAgo.push(Math.max(t, 5));
+    }
+    addRequest(g, takeExtra(), lee, {
+      requestedAgo: requested,
+      stageAgo,
+      note: mpick(MESSY_NOTES),
+    });
+  }
+  // A long back-and-forth: stage went backwards, and a mistaken tap undone in minutes.
+  {
+    const p = takeExtra();
+    const mid = addMembership(g, p, {
+      status: 'pending',
+      journey_status: 2,
+      created_at: daysAgo(60),
+    });
+    const steps = [
+      [58, null, 1],
+      [50, 1, 2],
+      [41, 2, 1], // backwards: they went quiet
+      [30, 1, 2],
+      [12, 2, 3], // mistaken tap...
+      [12 - 5 / DAY_MIN, 3, 2], // ...undone five minutes later
+    ];
+    steps.forEach(([d, from, to], i) =>
+      addNote(`journey${i}`, mid, g, p, lee, {
+        note_type: 'journey_status_change',
+        previous_journey_status: from,
+        new_journey_status: to,
+        created_at: daysAgo(d),
+      })
+    );
+    for (let i = 0; i < 12; i++)
+      addNote(`chat${i}`, mid, g, p, lee, {
+        note_text: MESSY_NOTES[i % MESSY_NOTES.length],
+        created_at: daysAgo(57 - i * 4, -mint(0, 12)),
+      });
+  }
+}
+
+// Groups that look odd in lists and on cards.
+const longLeaders = peopleByChurch.aidan.slice(13, 17);
+{
+  // Several co-leaders, all with long names, and an overfull membership.
+  const g = addGroup('co-led', {
+    title:
+      '🌿 Thursday Night Young Adults & Recent Graduates Bible Study, Prayer and Pizza (Evening Service)',
+    description:
+      "We're a big, friendly, slightly chaotic group of twenty- and thirty-somethings.\n\nWe meet in Flat 12B (the buzzer is broken, so text when you arrive!) and alternate between Bible study, prayer and just eating pizza together.\n\nMore info: https://example.com/young-adults-thursdays-and-a-really-long-link?ref=church-notice-sheet\n\nAll welcome 🙌🙌🙌",
+    service_id: aidan.serviceIds[1],
+    meeting_day: 'Thursday',
+    meeting_time: '19:45:00',
+    location: {
+      address:
+        'Flat 12B, The Old Rectory Annexe, 45–47 Demo Street (ring the side door bell twice), London SE1 0AA',
+      coordinates: { latitude: 51.5041, longitude: -0.1052 },
+    },
+    whatsapp_link: 'https://chat.whatsapp.com/SEEDDEMO0000000000000',
+    image_url: asset('group-panorama.jpg'),
+    at_capacity: true,
+    created_by: longLeaders[0].id,
+  });
+  for (const l of longLeaders)
+    addMembership(g, l, {
+      role: 'leader',
+      joined_at: g.created_at,
+      created_at: g.created_at,
+    });
+  for (let i = 0; i < 48; i++) {
+    const p = takeExtra();
+    const joined = daysAgo(mint(1, 380));
+    addMembership(g, p, { joined_at: joined, created_at: joined });
+  }
+}
+{
+  // Approved, but nobody in it except the leader.
+  const leader = peopleByChurch.aidan[35];
+  const g = addGroup('empty', {
+    title: 'B',
+    description: '.',
+    meeting_time: '06:15:00',
+    created_by: leader.id,
+  });
+  addMembership(g, leader, {
+    role: 'leader',
+    joined_at: g.created_at,
+    created_at: g.created_at,
+  });
+}
+{
+  // The leader stepped down and nobody replaced them.
+  const leader = peopleByChurch.aidan[36];
+  const g = addGroup('leaderless', {
+    title: "WOMEN'S GROUP – WEDNESDAYS (TERM TIME ONLY, NOT HALF TERMS)",
+    description: '🙏📖☕️',
+    meeting_day: 'Wednesday',
+    meeting_time: '10:00:00',
+    image_url: asset('group-tall.jpg'),
+    created_by: leader.id,
+  });
+  const lm = addMembership(g, leader, {
+    role: 'leader',
+    status: 'inactive',
+    joined_at: daysAgo(300),
+    created_at: daysAgo(300),
+  });
+  addNote('left', lm, g, leader, leader, {
+    note_type: 'member_left',
+    reason: 'Stepping down as leader after three years',
+    previous_status: 'active',
+    new_status: 'inactive',
+    created_at: daysAgo(20),
+  });
+  for (let i = 0; i < 4; i++) {
+    const p = takeExtra();
+    addMembership(g, p, { joined_at: daysAgo(200), created_at: daysAgo(200) });
+  }
+  // Requests still arriving, with no leader to answer them.
+  for (let i = 0; i < 5; i++)
+    addRequest(g, takeExtra(), leader, { requestedAgo: mint(1, 19) * DAY_MIN });
+}
+{
+  // Late-night group with a short title and a tiny image.
+  const leader = peopleByChurch.aidan[37];
+  const g = addGroup('late', {
+    title: 'Café Church ☕️',
+    description: 'Late-night chats, decaf only after 10.',
+    meeting_day: 'Friday',
+    meeting_time: '23:30:00',
+    image_url: asset('group-small.png'),
+    created_by: leader.id,
+  });
+  addMembership(g, leader, {
+    role: 'leader',
+    joined_at: g.created_at,
+    created_at: g.created_at,
+  });
+  for (let i = 0; i < 3; i++) {
+    const p = takeExtra();
+    addMembership(g, p, {
+      joined_at: daysAgo(mint(5, 90)),
+      created_at: daysAgo(mint(5, 90)),
+    });
+  }
+}
+
+// One person who asked to join lots of groups at once.
+{
+  const keen = takeExtra();
+  const aidanGroups = groups.filter(
+    (g) => g.church_id === aidan.id && g.status === 'approved'
+  );
+  let n = 0;
+  for (const g of aidanGroups) {
+    if (memberships.some((m) => m.group_id === g.id && m.user_id === keen.id))
+      continue;
+    addMembership(g, keen, {
+      status: 'pending',
+      journey_status: null,
+      created_at: minutesAgo(2 * DAY_MIN + n * 3),
+    });
+    if (++n === 7) break;
+  }
+}
+
+// A referral with a long note.
+referrals.push({
+  id: uuid('referral:aidan:messy'),
+  church_id: aidan.id,
+  group_id: null,
+  referred_by_user_id: peopleByChurch.aidan[13].id,
+  referred_user_id: peopleByChurch.aidan[14].id,
+  status: 'pending',
+  note: "Met at the Christmas carol service – they've just moved from Manchester and don't know anyone yet. Works nights at the hospital so daytime groups are better. Very shy at first but lovely once you get chatting! Please don't put them in a huge group.",
+  created_at: daysAgo(2),
+});
+
+// The Clergy Dashboard views hide anyone whose name contains "test", to drop test
+// accounts. Seeded names must never match, or seeded people silently disappear.
+for (const u of users) {
+  if (
+    `${u.first_name ?? ''} ${u.last_name ?? ''}`.toLowerCase().includes('test')
+  )
+    throw new Error(
+      `Seed name contains "test": ${u.first_name} ${u.last_name}`
+    );
 }
 
 // ---------------------------------------------------------------- write
