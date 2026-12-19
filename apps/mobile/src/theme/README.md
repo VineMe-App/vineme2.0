@@ -311,12 +311,7 @@ The theme provider automatically detects and follows system theme changes when s
 
 ## 🎨 Style Guide Pages
 
-Access these pages through the DevTools overlay (🐞 button) → Styles tab:
-
-- **Complete Style Guide** (`/styling-system-example`): Full component showcase
-- **Simple Style Guide** (`/styling-system-example-simple`): Basic examples
-- **Interactive Demo** (`/styling-system-demo`): Theme switching demo
-- **Performance Demo** (`/styling-system-performance-demo`): Performance tools
+Open the design system showcase (`/dev/design-system`) from the DevTools overlay (🐞 button) → Styles tab. It shows every theme token and shared component in light and dark. See [the dev app guide](../../../../docs/guides/mobile-dev-app.md#design-system-showcase).
 
 ## 🔧 Development Workflow
 

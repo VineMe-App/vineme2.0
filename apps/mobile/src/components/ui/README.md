@@ -331,7 +331,7 @@ npm test -- src/components/ui/__tests__/ui-components.test.tsx
 
 ## Examples
 
-See the `ComponentShowcase.tsx` file in the `__examples__` directory for a comprehensive demonstration of all components and their usage patterns.
+To see every component with its variants and states, open the design system showcase in VineMe (Dev): 🐞 → Styles → Design system (`/dev/design-system`, code in `src/components/devtools/design-system/`). When you add a component or a variant here, add it to the showcase too. The older `__examples__` files show usage patterns.
 
 ## Best Practices
 
