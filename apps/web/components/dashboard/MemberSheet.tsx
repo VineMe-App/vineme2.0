@@ -14,8 +14,12 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useAdmin } from "@/lib/dashboard/admin-context";
-import { fetchContactPhone, fetchMember } from "@/lib/dashboard/queries";
-import type { Member } from "@/lib/dashboard/types";
+import {
+  fetchContactPhone,
+  fetchMember,
+  fetchMemberDetail,
+} from "@/lib/dashboard/queries";
+import type { Member, MemberDetail } from "@/lib/dashboard/types";
 import {
   memberStatusVariants,
   requestStatusLabel,
@@ -31,6 +35,11 @@ interface MemberSheetProps {
 type PhoneState =
   | { status: "loading" }
   | { status: "ready"; phone: string }
+  | { status: "error" };
+
+type DetailState =
+  | { status: "loading" }
+  | { status: "ready"; detail: MemberDetail }
   | { status: "error" };
 
 export function MemberSheet({ member, open, onOpenChange }: MemberSheetProps) {
@@ -152,13 +161,21 @@ function MemberDetails({ member }: { member: Member }) {
   const [phoneState, setPhoneState] = useState<PhoneState>({
     status: "loading",
   });
+  const [detailState, setDetailState] = useState<DetailState>({
+    status: "loading",
+  });
 
-  // Phone numbers are private, so look one up only when the sheet opens.
+  // Phone numbers, bio, and full membership history load only when the sheet opens.
   useEffect(() => {
     let isMounted = true;
     fetchContactPhone(admin, member.id)
       .then((phone) => isMounted && setPhoneState({ status: "ready", phone }))
       .catch(() => isMounted && setPhoneState({ status: "error" }));
+    fetchMemberDetail(admin, member.id)
+      .then(
+        (detail) => isMounted && setDetailState({ status: "ready", detail }),
+      )
+      .catch(() => isMounted && setDetailState({ status: "error" }));
     return () => {
       isMounted = false;
     };
@@ -262,9 +279,19 @@ function MemberDetails({ member }: { member: Member }) {
             >
               About
             </h3>
-            <p className="mt-1 whitespace-pre-line text-sm leading-relaxed">
-              {member.bio || "They have not added a bio yet."}
-            </p>
+            {detailState.status === "loading" ? (
+              <p className="mt-1 text-muted-foreground text-sm">
+                Loading their bio...
+              </p>
+            ) : detailState.status === "error" ? (
+              <p className="mt-1 text-muted-foreground text-sm">
+                We could not load their bio.
+              </p>
+            ) : (
+              <p className="mt-1 whitespace-pre-line text-sm leading-relaxed">
+                {detailState.detail.bio || "They have not added a bio yet."}
+              </p>
+            )}
           </section>
 
           <section aria-labelledby="member-groups">
@@ -274,13 +301,21 @@ function MemberDetails({ member }: { member: Member }) {
             >
               Groups
             </h3>
-            {member.memberships.length === 0 ? (
+            {detailState.status === "loading" ? (
+              <p className="mt-1 text-muted-foreground text-sm">
+                Loading their groups...
+              </p>
+            ) : detailState.status === "error" ? (
+              <p className="mt-1 text-muted-foreground text-sm">
+                We could not load their groups.
+              </p>
+            ) : detailState.detail.memberships.length === 0 ? (
               <p className="mt-1 text-muted-foreground text-sm">
                 Hasn&apos;t asked to join a group yet.
               </p>
             ) : (
               <ul className="mt-2 space-y-2">
-                {member.memberships.map((membership) => (
+                {detailState.detail.memberships.map((membership) => (
                   <li
                     key={membership.id}
                     className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2.5 text-sm"

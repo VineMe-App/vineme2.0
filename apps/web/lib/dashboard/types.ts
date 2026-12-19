@@ -80,6 +80,12 @@ export interface MemberGroup {
   stage: number | null;
 }
 
+export interface MemberDetail {
+  bio: string;
+  /** Every request the person has made, in any status, newest first. */
+  memberships: MemberGroup[];
+}
+
 export interface Member {
   id: string;
   name: string;
@@ -89,10 +95,7 @@ export interface Member {
   group: string;
   joined: string;
   joinedOn: string;
-  bio: string;
   isNewcomer: boolean;
-  /** Every request the person has made, in any status, newest first. */
-  memberships: MemberGroup[];
   /** ISO timestamp, for sorting. */
   joinedAt: string;
   /** Signed up in the last 30 days (New), from `dashboard_people.is_new`. */

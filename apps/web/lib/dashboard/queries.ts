@@ -4,6 +4,7 @@ import type {
   FollowUpState,
   Group,
   Member,
+  MemberDetail,
   OverviewData,
   InsightsGroup,
   InsightsPerson,
@@ -126,10 +127,11 @@ type PersonRow = {
     | "no_requests"
     | "check_data";
   needs_help: boolean;
+  current_group_title: string | null;
 };
 
 const personColumns =
-  "person_id, person_name, person_avatar_url, signed_up_at, is_new, newcomer, is_admin, is_leader, outcome, needs_help";
+  "person_id, person_name, person_avatar_url, signed_up_at, is_new, newcomer, is_admin, is_leader, outcome, needs_help, current_group_title";
 
 /** A `dashboard_requests` row (DATA-1): one per request. */
 type RequestRow = {
@@ -183,12 +185,7 @@ function memberStatus(outcome: PersonRow["outcome"]): string {
   return "Looking for a group";
 }
 
-function toMember(person: PersonRow, detail: MemberDetailRow | undefined): Member {
-  const memberships = detail?.group_memberships ?? [];
-  const active = memberships.find((m) => m.status === "active");
-  const pending = memberships.find((m) => m.status === "pending");
-  const current = active ?? pending;
-
+function toMember(person: PersonRow): Member {
   return {
     id: person.person_id,
     name: person.person_name || "Unnamed",
@@ -199,7 +196,7 @@ function toMember(person: PersonRow, detail: MemberDetailRow | undefined): Membe
         ? people.leader.label
         : "Congregation",
     status: memberStatus(person.outcome),
-    group: one(current?.groups)?.title ?? "Unassigned",
+    group: person.current_group_title ?? "Unassigned",
     joined: formatMonthYear(person.signed_up_at),
     joinedAt: person.signed_up_at,
     joinedOn: new Date(person.signed_up_at).toLocaleDateString("en-GB", {
@@ -208,8 +205,14 @@ function toMember(person: PersonRow, detail: MemberDetailRow | undefined): Membe
       year: "numeric",
     }),
     isNew: person.is_new,
-    bio: detail?.bio?.trim() ?? "",
     isNewcomer: person.newcomer,
+  };
+}
+
+function toMemberDetail(detail: MemberDetailRow | undefined): MemberDetail {
+  const memberships = detail?.group_memberships ?? [];
+  return {
+    bio: detail?.bio?.trim() ?? "",
     memberships: [...memberships]
       .sort((a, b) => b.created_at.localeCompare(a.created_at))
       .map((m) => ({
@@ -223,34 +226,28 @@ function toMember(person: PersonRow, detail: MemberDetailRow | undefined): Membe
   };
 }
 
-/**
- * Bios and requests, keyed by user ID: for these people, or with no IDs, for
- * everyone at the church and service (the same people as `dashboard_people`).
- */
+/** Bios and requests, keyed by user ID, for a bounded list of people. */
 async function fetchMemberDetails(
-  { supabase, churchId, serviceId }: AdminContextValue,
-  ids?: string[],
+  { supabase }: AdminContextValue,
+  ids: string[],
 ): Promise<Map<string, MemberDetailRow>> {
-  const rows = ids
-    ? ids.length === 0
-      ? []
-      : await supabase
-          .from("users")
-          .select(memberDetailColumns)
-          .in("id", ids)
-          .then((result) => {
-            check(result);
-            return (result.data ?? []) as unknown as MemberDetailRow[];
-          })
-    : await fetchAllRows<MemberDetailRow>((from, to) => {
-        let query = supabase
-          .from("users")
-          .select(memberDetailColumns, { count: "exact" })
-          .eq("church_id", churchId);
-        if (serviceId) query = query.eq("service_id", serviceId);
-        return query.order("id", { ascending: true }).range(from, to);
-      });
+  if (ids.length === 0) return new Map();
+  const result = await supabase
+    .from("users")
+    .select(memberDetailColumns)
+    .in("id", ids);
+  check(result);
+  const rows = (result.data ?? []) as unknown as MemberDetailRow[];
   return new Map(rows.map((row) => [row.id, row]));
+}
+
+/** Bio and sorted membership history for one person, loaded when a drawer opens. */
+export async function fetchMemberDetail(
+  admin: AdminContextValue,
+  userId: string,
+): Promise<MemberDetail> {
+  const details = await fetchMemberDetails(admin, [userId]);
+  return toMemberDetail(details.get(userId));
 }
 
 /**
@@ -260,21 +257,18 @@ async function fetchMemberDetails(
  * page cover everyone.
  */
 export async function fetchMembers(admin: AdminContextValue): Promise<Member[]> {
-  const [rows, details] = await Promise.all([
-    fetchAllRows<PersonRow>((from, to) =>
-      inScope(
-        admin.supabase
-          .from("dashboard_people")
-          .select(personColumns, { count: "exact" }),
-        admin,
-      )
-        .order("signed_up_at", { ascending: false })
-        .order("person_id", { ascending: true })
-        .range(from, to),
-    ),
-    fetchMemberDetails(admin),
-  ]);
-  return rows.map((row) => toMember(row, details.get(row.person_id)));
+  const rows = await fetchAllRows<PersonRow>((from, to) =>
+    inScope(
+      admin.supabase
+        .from("dashboard_people")
+        .select(personColumns, { count: "exact" }),
+      admin,
+    )
+      .order("signed_up_at", { ascending: false })
+      .order("person_id", { ascending: true })
+      .range(from, to),
+  );
+  return rows.map(toMember);
 }
 
 /** One person, by user ID, shaped like a row on the Members page. */
@@ -290,8 +284,7 @@ export async function fetchMember(
     .maybeSingle();
   check(result);
   if (!result.data) return null;
-  const details = await fetchMemberDetails(admin, [userId]);
-  return toMember(result.data as unknown as PersonRow, details.get(userId));
+  return toMember(result.data as unknown as PersonRow);
 }
 
 export async function fetchOverview(
@@ -321,16 +314,12 @@ export async function fetchOverview(
   check(totalPeople, pendingFollowUps, groupsAtCapacity, recent);
 
   const newest = (recent.data ?? []) as unknown as PersonRow[];
-  const details = await fetchMemberDetails(
-    admin,
-    newest.map((row) => row.person_id),
-  );
 
   return {
     totalPeople: totalPeople.count ?? 0,
     pendingFollowUps: pendingFollowUps.count ?? 0,
     groupsAtCapacity: groupsAtCapacity.count ?? 0,
-    members: newest.map((row) => toMember(row, details.get(row.person_id))),
+    members: newest.map(toMember),
   };
 }
 
