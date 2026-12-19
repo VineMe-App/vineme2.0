@@ -100,7 +100,7 @@ site. coss tokens are mapped onto them inside `.admin-theme`.
 | `--chart-stage-1` to `--chart-stage-4` | Blackberry, Plum, Orchid, Soft pink | Stages, in order: Not contacted, Reached out, Spoken to, Attended |
 | `--chart-stage-1-on-dark` | Blush | Not contacted on a dark row or card |
 | `--chart-left` | Raspberry | Joined a group, then left it |
-| `--chart-archived`, `--chart-no-requests` | Mauve grey, Lavender | Archived and no requests, in every chart |
+| `--chart-archived`, `--chart-no-requests` | Mauve grey, Thistle | Archived and no requests, in every chart |
 | `--chart-needs-attention`, `--chart-on-track`, `--chart-needs-first-contact` | red, emerald, grey lilac | Follow-up state |
 | `--chart-shade-1` to `--chart-shade-4` | four pink steps | Table cells shaded by share of the column's top value |
 

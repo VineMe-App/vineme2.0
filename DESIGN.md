@@ -100,7 +100,7 @@ colors:
     stage-4: "#FF75A3"
     left: "#B1105B"
     archived: "#8C6E89"
-    no-requests: "#DDAADE"
+    no-requests: "#CDBCCE"
     needs-first-contact: "#A79FAD"
     shade-1: "#FFEAF1"
     shade-2: "#FFCBDC"
@@ -144,7 +144,7 @@ colour: it marks things people can act on.
 | `stage-4` | Soft pink | `#FF75A3` | Attended, connected, added, single-measure bars |
 | `left` | Raspberry | `#B1105B` | Joined a group, then left it |
 | `archived` | Mauve grey | `#8C6E89` | Archived, in every chart, and closed reasons |
-| `no-requests` | Lavender | `#DDAADE` | Signed up but no requests yet |
+| `no-requests` | Thistle | `#CDBCCE` | Signed up but no requests yet |
 | `needs-first-contact` | Grey lilac | `#A79FAD` | Needs first contact (a neutral, neither red nor green) |
 | `shade-1` to `shade-4` | Pink steps | `#FFEAF1` `#FFCBDC` `#FFA4C2` `#FF75A3` | Table cells shaded by share of the column's top value (<25%, 25–50%, 50–75%, 75% and over), with Deep Faith text |
 | `shade-1-dark` to `shade-4-dark` | Plum pink steps | `#4C2E46` `#6B3B56` `#8B4767` `#AB5477` | The same cells in dark mode, with white text |
@@ -153,11 +153,11 @@ colour: it marks things people can act on.
   need a first contact stand out. No stage is red or green: in charts, red
   means needs attention (`error`) and green means on track (`success`).
 - On the `#2C2235` dark card every chart colour is at least 3:1 except
-  Raspberry (2.2:1). On white, Orchid (2.5:1), Soft pink (2.5:1), Lavender
-  (1.9:1) and Grey lilac (2.6:1) are below 3:1. So a chart never relies on
+  Raspberry (2.2:1). On white, Orchid (2.5:1), Soft pink (2.5:1), Thistle
+  (1.8:1) and Grey lilac (2.6:1) are below 3:1. So a chart never relies on
   colour alone: every chart has a legend, labels or counts, and a table view.
-- Orchid and Lavender look very similar. Never use `stage-3` and
-  `no-requests` in one chart.
+- Thistle is pale and greyed on purpose: having no requests yet is not good
+  news, so it sits back.
 - Stacked bars keep a 2px gap between segments so neighbouring colours stay
   apart for colour-blind readers.
 
