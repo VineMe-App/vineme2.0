@@ -21,7 +21,7 @@ flowchart LR
 
 | Layer | Local | Preview / Dev (`dev` & PRs) | Production (`main` / Store Releases) |
 | :--- | :--- | :--- | :--- |
-| **Web (`apps/web`)** | `npm run dev:web` (`apps/web/.env.local`) | Vercel Preview deployments (auto on PRs and `dev`) | Vercel Production deployment (auto when `dev` merges into `main`) |
+| **Web (`apps/web`)** | `npm run dev:web` (`apps/web/.env.local`) | Vercel Preview deployments on PRs (dev database). Merges to `dev` deploy to the `staging` environment instead, on the **production** database ([below](#website-staging-real-data)) | Vercel Production deployment (auto when `dev` merges into `main`) |
 | **Mobile (`apps/mobile`)** | `npm run dev:mobile` / EAS `development` profile (`com.pilotlight.vineme.dev`) | PR updates opened in the dev build; `preview` channel and internal builds on merge to `dev` | `production` channel OTA update, or a store build submitted after approval (`release.yml`) |
 | **Database & Edge Functions (`supabase/`)** | Local Supabase CLI (`supabase start`, `npm run db:reset`, `supabase/seed.sql`) | Dev Supabase project `iacvrqgbtfnqkfserxmo` (free org "VineMe Dev", dummy data only; [ADR-0011](../decisions/0011-separate-dev-supabase-project.md)) | Supabase Production project (Pro plan; migrations and changed Edge Functions applied by the `Release` workflow after approval; see §5) |
 
@@ -48,6 +48,20 @@ Env var locations per environment: [environment-setup.md](./environment-setup.md
   | `SENDGRID_API_KEY`, `CONTACT_FROM_EMAIL`, `CONTACT_NOTIFY_EMAILS` | set (sensitive) | not set |
 
   Previews have no service role key or SendGrid key, so the contact form (`/api/contact`) doesn't send from a preview link. That's deliberate: a preview can't bypass RLS or email real people.
+
+### Website staging (real data)
+
+Real data is messy, and it shows design problems that dummy data hides. So there is one exception to the rule above: the Vercel custom environment **`staging`** (set up 19 Dec 2026, issue #551).
+
+- **What runs there:** only code merged to `dev`, which has been reviewed. Vercel deploys every merge to `dev` that changes the web app to `staging` (branch tracking `dev`). PR previews never use it. Because of this, `dev` itself no longer gets a dummy-data Preview deployment.
+- **Data:** the production Supabase project, through `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the production publishable key) set on `staging` only. There's no service role key, SendGrid key or PostHog key, so it can't bypass RLS, send contact-form email or send analytics. RLS shows each person only what they'd see in the live dashboard, and no data is copied.
+- **Who can open it:** Vercel team members only (Standard Deployment Protection; the team is Jacob and Olly). There's no custom domain, because custom domains skip protection. Don't make Vercel share links for staging, and remember that anyone added to the Vercel team gets staging access too.
+- **Address:** `vineme-website-env-staging-vineme.vercel.app` (Vercel login needed). Sign in with your normal production account. Production sends email sign-in codes, so no Supabase redirect URL is needed.
+- **Everything is real.** Approving a join request, writing a note or editing a group on staging changes production and can notify real people.
+- **Schema lag:** staging runs `dev` code on production's schema, which is behind `dev` until the next release applies the migrations. A page that breaks on staging may just be waiting for a migration; check the pending list in the last `Release` run summary.
+- Sentry tags staging errors `staging` (from `VERCEL_TARGET_ENV`), so they don't count as production.
+
+Use it as the last check before a release: open the dashboard and website on staging and look for layouts that break with real names, counts and missing photos.
 - The Supabase GitHub branching integration on production is connected. Opening a PR creates a preview branch on the production organisation (billed per branch hour), built from the repo's migrations and `seed.sql`. Production's migration history was repaired on 8 Dec 2026 to match the repo (see §5), so its persistent `main` branch may still show the old "migrations failed" status until it is next rebuilt. On 7 Dec 2026 the preview branches for PRs #456-#458 ran all migrations, `seed.sql` and the Edge Functions successfully, with a "service health check failed" warning.
 - The `Supabase Deploy` workflow (`.github/workflows/supabase-deploy.yml`) applies migrations and deploys Edge Functions to the dev project on every merge to `dev` that touches `supabase/` (see §5).
 
@@ -55,8 +69,9 @@ Env var locations per environment: [environment-setup.md](./environment-setup.md
 
 ## 3. Deploying Web (`apps/web`)
 
-1. **Pull Requests & `dev`:** Every PR and merge to `dev` builds a **Vercel Preview URL**. Authors of Standard (`risk:standard`) PRs verify UI changes on the Preview URL before merging manually to `dev`.
+1. **Pull Requests & `dev`:** Every PR builds a **Vercel Preview URL** on the dev database. Authors of Standard (`risk:standard`) PRs verify UI changes on the Preview URL before merging manually to `dev`. Each merge to `dev` then deploys to [website staging](#website-staging-real-data), on real data.
 2. **Release to Production (`dev` → `main`):**
+   - Check the website and dashboard on [staging](#website-staging-real-data) with real data first.
    - Open a release PR from `dev` into `main` (always use **Create a merge commit**).
    - If GitHub says the PR has conflicts that `git merge origin/main` on your machine doesn't show, release from a branch instead. GitHub's conflict check doesn't follow renamed files (the first release after the monorepo move hits this on `app.config.ts`). Cut `release/<yyyy-mm-dd>` from `dev`, run `git merge origin/main` (it should change no files), push, and open the release PR from that branch into `main`. Delete the branch after the merge. This is the one place where merging `main` in is fine, because the branch never goes back into `dev`.
    - Ensure `test (20.x)`, `supabase-gate`, `codeowner-gate` (enforcing Code Owner approval on `CODEOWNERS` paths when not authored by `@hugheshallettj` or `@tomoakley`), and **1 approving review** pass. The `Protect main branch` ruleset doesn't require the branch to be up to date: `main` gets a merge commit on every release that never goes back to `dev`, so a release PR would otherwise always be "out of date". Don't press "Update branch" on a release PR, because it would merge `main` into `dev`.

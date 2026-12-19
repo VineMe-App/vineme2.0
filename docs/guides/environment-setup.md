@@ -9,7 +9,7 @@ Last verified against code: 2026-11-23
 | | Local | Preview / staging | Production |
 | --- | --- | --- | --- |
 | **Mobile** | `apps/mobile/.env` | expo.dev environment variables, `preview` and `development` environments (dev project values) | expo.dev environment variables, `production` environment |
-| **Web** | `apps/web/.env.local` | Vercel preview environment variables | Vercel production environment variables |
+| **Web** | `apps/web/.env.local` | Vercel Preview environment variables (dev project). Vercel `staging` environment: production URL and publishable key only ([website staging](./deployment.md#website-staging-real-data)) | Vercel production environment variables |
 | **Edge Functions** | `supabase/functions/.env` (the Supabase CLI's default) | Dev project `iacvrqgbtfnqkfserxmo` → Edge Functions → Secrets ([ADR-0011](../decisions/0011-separate-dev-supabase-project.md)) | Supabase dashboard → Edge Functions → Secrets, or `supabase secrets set` |
 | **Database (Vault, settings)** | Created by migrations, overridden by `supabase/seed.sql` | Dev project: created by migrations; `edge_functions_base_url` points at the dev project | Created by migrations; some set by hand (see [Database](#database-vault-secrets-and-settings)) |
 
