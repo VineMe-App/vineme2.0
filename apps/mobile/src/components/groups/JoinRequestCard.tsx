@@ -29,6 +29,7 @@ import type {
   MembershipJourneyStatus,
 } from '../../types/database';
 import { getDisplayName, getFullName } from '@/utils/name';
+import { getStageColor } from '@/theme/tokens/colors';
 // expo-clipboard is optional in dev client; gate usage to avoid native module errors
 // Lazy load to prevent module initialization errors at load time
 let Clipboard: typeof import('expo-clipboard') | null | undefined = undefined;
@@ -451,9 +452,19 @@ export const JoinRequestCard: React.FC<JoinRequestCardProps> = ({
       <View style={styles.progressSection}>
         <View style={styles.progressHeader}>
           <Text style={styles.progressLabel}>Journey progress</Text>
-          <Text style={styles.progressStatus}>
-            {journeyUpdating ? 'Updating…' : journeyStageLabel}
-          </Text>
+          <View style={styles.progressStatusRow}>
+            {!journeyUpdating && (
+              <View
+                style={[
+                  styles.progressStatusDot,
+                  { backgroundColor: getStageColor(journeyStatus) },
+                ]}
+              />
+            )}
+            <Text style={styles.progressStatus}>
+              {journeyUpdating ? 'Updating…' : journeyStageLabel}
+            </Text>
+          </View>
         </View>
         <View style={styles.progressSteps}>
           {journeySteps.map((step, index) => {
@@ -466,7 +477,10 @@ export const JoinRequestCard: React.FC<JoinRequestCardProps> = ({
                     onPress={() => handleJourneyStepPress(step.value)}
                     style={[
                       styles.progressCircle,
-                      isActive && styles.progressCircleActive,
+                      isActive && {
+                        borderColor: getStageColor(step.value),
+                        backgroundColor: getStageColor(step.value),
+                      },
                       journeyUpdating && styles.progressCircleDisabled,
                     ]}
                     disabled={journeyUpdating}
@@ -476,7 +490,11 @@ export const JoinRequestCard: React.FC<JoinRequestCardProps> = ({
                     <Text
                       style={[
                         styles.progressCircleText,
-                        isActive && styles.progressCircleTextActive,
+                        !isActive
+                          ? styles.progressCircleTextInactive
+                          : step.value === 1
+                            ? styles.progressCircleTextOnPlum
+                            : styles.progressCircleTextActive,
                       ]}
                     >
                       {step.value}
@@ -712,9 +730,19 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#1f2937',
   },
+  progressStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  progressStatusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
   progressStatus: {
     fontSize: 12,
-    color: '#6b7280',
+    color: '#374151',
   },
   progressSteps: {
     flexDirection: 'row',
@@ -736,20 +764,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#fff',
   },
-  progressCircleActive: {
-    borderColor: '#ec4899',
-    backgroundColor: '#fce7f3',
-  },
   progressCircleDisabled: {
     opacity: 0.6,
   },
   progressCircleText: {
     fontSize: 14,
     fontWeight: '600',
+  },
+  progressCircleTextInactive: {
     color: '#9ca3af',
   },
   progressCircleTextActive: {
-    color: '#ec4899',
+    color: '#2C2235',
+  },
+  progressCircleTextOnPlum: {
+    color: '#ffffff',
   },
   progressStepLabel: {
     fontSize: 12,

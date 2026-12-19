@@ -1,5 +1,9 @@
-import type { FollowUp, FollowUpStep } from "@/lib/dashboard/types";
-import { stages } from "@/lib/dashboard/terms";
+import type {
+  FollowUp,
+  FollowUpState,
+  FollowUpStep,
+} from "@/lib/dashboard/types";
+import { followUpStateAfter, stages } from "@/lib/dashboard/terms";
 
 export type FollowUpSectionId = "needs-attention" | "on-track" | "attended";
 
@@ -20,6 +24,33 @@ export function getFollowUpStage(person: FollowUp): FollowUpStage {
   if (person.progress.invited) return "invited";
   if (person.progress.reachedOut) return "reached-out";
   return "not-reached";
+}
+
+/** Each stage as its `journey_status` number, for its colour and label. */
+export const stageNumbers: Record<FollowUpStage, number> = {
+  "not-reached": 0,
+  "reached-out": 1,
+  invited: 2,
+  attended: 3,
+};
+
+export interface FollowUpCount {
+  state: FollowUpState;
+  count: number;
+  /** The words that follow the number, e.g. "need attention". */
+  label: string;
+}
+
+/** How many people are in each follow-up state, leaving out the empty ones. */
+export function getFollowUpCounts(
+  people: Pick<FollowUp, "followUp">[],
+): FollowUpCount[] {
+  return (["needs_attention", "on_track", "needs_first_contact"] as const)
+    .map((state) => {
+      const count = people.filter((person) => person.followUp === state).length;
+      return { state, count, label: followUpStateAfter(state, count) };
+    })
+    .filter(({ count }) => count > 0);
 }
 
 /** Longest overdue first, then longest waiting. */

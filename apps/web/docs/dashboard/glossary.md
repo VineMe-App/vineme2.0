@@ -51,7 +51,7 @@ Lines marked **Decision needed** are recommendations waiting for sign-off. The m
 | Left | Was added and has since left (status `inactive`). |
 | Archived | Closed with a reason (status `archived`). |
 | Resolved | Added or Archived. |
-| Archive reasons | No longer interested, Not contactable, Not suitable for group, Group at capacity, and any others where the app defines them. Read the list from that definition; never keep a second copy. |
+| Archive reasons | No longer interested, Not contactable, Not suitable for group, Group at capacity, and any others where the app defines them (`ARCHIVE_REASONS` in `apps/mobile/src/components/groups/ArchiveRequestModal.tsx`). Read the list from that definition. Until both apps use `@vineme/shared`, the dashboard keeps one copy in `lib/dashboard/archive-reasons.ts`, and a test fails if the two differ. |
 | Last action | The latest of: a stage moving forward (by a leader or clergy), a status change, a leader's note (`note_type` `manual`; the type doesn't prove who wrote it, since some manual notes come from people who aren't leaders of that group, and DEV-7 records who and in what role), or a clergy note marked "spoken to them". Other clergy notes don't count, so a note alone can't make an untouched request look on track. Counted in calendar days. |
 | Clergy note | A note added by clergy in the dashboard (FU-6), stored with its own note type so it never counts as a leader's note. It can be marked "spoken to them", which resets the clock without changing the stage. |
 
@@ -120,13 +120,12 @@ Every pending request is in one of three follow-up states, which add up to all p
 
 `reference/follow-ups.sql` holds the agreed logic, in its `follow_up` column.
 
-**Card wording.** Cards say what happened and when, in plain words, and never count days past a limit:
+**Card wording.** Each card has a badge with the stage, then says how long it has been in plain words. It never counts days past a limit:
 
 - Not contacted: "No contact in 5 days", counted from the request ("Requested today" on the first day)
-- Reached out: "Reached out today", "Reached out yesterday", "Reached out 3 days ago"
-- Spoken to and Attended: the same pattern
+- Reached out, Spoken to and Attended: "Updated today", "Updated yesterday", "Updated 3 days ago"
 
-The time comes from the stage date. If a later note or contact has reset the clock, the card adds it: "Reached out 12 days ago, updated 3 days ago". Cards don't say when the next contact is due; the page shows each stage's limit instead.
+"Updated" counts from the stage date, or from a later note or contact if that has reset the clock. If neither was recorded, the card says "Date not recorded". Cards don't say when the next contact is due; the guide on the page shows each stage's limit instead.
 
 ## Measures on Insights
 
@@ -180,11 +179,12 @@ This answers a different question from needs attention. Needs attention asks "is
 | Needs attention | Red | `--chart-needs-attention` (`--destructive`) |
 | On track | Green (emerald) | `--chart-on-track` (`--success`) |
 | Needs first contact | Grey lilac `#A79FAD`, neither red nor green | `--chart-needs-first-contact` |
-| Not contacted | Lavender `#D9B8E8` | `--chart-stage-1` |
-| Reached out | Plum `#9A569F` | `--chart-stage-2` |
-| Spoken to | Soft pink `#FE7EA7` | `--chart-stage-3` |
-| Attended | Joyful Flame `#FF0083` | `--chart-stage-4` |
-| Archived | Purple-grey `#7D7489` | `--chart-archived` |
-| No requests | Pale lilac `#E6E1EC` | `--chart-no-requests` |
+| Not contacted | Blackberry `#41223D`, or Blush `#FFE8EA` on dark | `--chart-stage-1`, `--chart-stage-1-on-dark` |
+| Reached out | Plum `#A4519C` | `--chart-stage-2` |
+| Spoken to | Orchid `#D989D8` | `--chart-stage-3` |
+| Attended | Soft pink `#FF75A3` | `--chart-stage-4` |
+| Left | Raspberry `#B1105B` | `--chart-left` |
+| Archived | Mauve grey `#8C6E89` | `--chart-archived` |
+| No requests | Thistle `#CDBCCE` | `--chart-no-requests` |
 
-The chart palette (DEV-10) is set in the root `DESIGN.md` ("Chart colours") and stored as tokens in `.admin-theme` in `app/globals.css`. Each colour is the same in light and dark mode. Never hard-code a chart colour.
+The chart palette (DEV-10) is set in the root `DESIGN.md` ("Chart colours") and stored as tokens in `.admin-theme` in `app/globals.css`. Only Not contacted changes between light and dark. Never hard-code a chart colour.

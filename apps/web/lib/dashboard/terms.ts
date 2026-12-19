@@ -90,6 +90,18 @@ export const followUpStates = {
   },
 } satisfies Record<string, Term>;
 
+/**
+ * Each stage's time limit in days, as in the glossary's "Follow-up states and
+ * time limits" table and `dashboard_requests.limit_days`. Shown as a key on
+ * Follow-ups, because the cards don't show due dates.
+ */
+export const stageLimits = [
+  { stage: stages.notContacted.label, days: 6, from: "the request" },
+  { stage: stages.reachedOut.label, days: 10, from: "the last action" },
+  { stage: stages.spokenTo.label, days: 14, from: "the last action" },
+  { stage: followUpStates.attendedNotAdded.label, days: 30, from: "the last action" },
+] as const;
+
 /** "Needs attention" agreeing with a count: "Needs attention" for 1, "Need attention" otherwise. */
 export function needsAttentionLabel(count: number): string {
   const label = followUpStates.needsAttention.label;
@@ -99,6 +111,17 @@ export function needsAttentionLabel(count: number): string {
 /** The same, to follow a count in a sentence: "1 needs attention", "2 need attention". */
 export function needsAttentionAfter(count: number): string {
   return needsAttentionLabel(count).toLowerCase();
+}
+
+/** A follow-up state in words after its count: "2 need first contact", "1 on track". */
+export function followUpStateAfter(
+  state: "needs_attention" | "on_track" | "needs_first_contact",
+  count: number,
+): string {
+  if (state === "needs_attention") return needsAttentionAfter(count);
+  if (state === "on_track") return followUpStates.onTrack.label.toLowerCase();
+  const label = followUpStates.needsFirstContact.label.toLowerCase();
+  return count === 1 ? label : label.replace(/^needs\b/, "need");
 }
 
 /** Where each person who has requested has got to, decided by their best request. */

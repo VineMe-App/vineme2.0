@@ -25,7 +25,7 @@ brand styling and must not use anything described here.
 | Route | Purpose |
 |---|---|
 | `/dashboard` | Overview (home): header, stats, the "Pending requests by group" chart, user preview. The chart switches between By stage (stage colours, sorted by total) and By follow-up state (needs attention, on track, needs first contact; groups with the most needing attention first). Rows slide to their new places when the view changes, except under reduced motion. "View as table" shows the same numbers |
-| `/dashboard/follow-ups` | People waiting on a follow-up, split into "Needs attention", "On track" and "Attended, not yet added". Each section is a `CardFrame` + `Table`. Each row ends with a "Review" button (chevron) and the whole row is clickable; both open a Sheet editor |
+| `/dashboard/follow-ups` | People waiting on a follow-up. A "View guide" button opens the "How this works" popover: the three follow-up states, each stage's time limit and what restarts the clock. Below it, the total pending (it matches Overview), then Needs attention, On track and Needs first contact together in one tray, then Attended, not yet added on its own. Requests are grouped by leader (default) or stage in dark accordion bars, each with its follow-up states as dot counts (`FollowUpCounts`) and its total in a white circle. Stage bars and headings start with a stage dot. Each card has a stage badge and a plain phrase from `getCardWording` ("No contact in 5 days", "Updated 3 days ago"), counted in UK days and coloured by follow-up state; cards never show due dates. View and Add to group are icon buttons. The drawer (`FollowUpSheet`) has a `ContactBlock` for the person and one for the group's leaders, the stage ticks, the full history and archive reasons from `lib/dashboard/archive-reasons.ts` |
 | `/dashboard/groups` | Compact group cards. Map is the default: two columns of cards beside a MapLibre map (OpenFreeMap tiles) that fills the screen under the nav and stays put while the cards scroll. Cards shows the grid only. On a small screen the map sits above the cards. A pin opens the same `GroupSheet`. Pins use `location.coordinates` |
 | `/dashboard/members` | Searchable members table. Rows (and the Overview "User database" rows) open a `MemberSheet` with badges, phone (looked up on open) with Call and WhatsApp, bio, group memberships, and links to the follow-ups and groups pages |
 | `/dashboard/insights` | Headed "How are people getting connected at [church name]?". Page-wide filters (Everyone or Newcomers, dates, and week, month or quarter) sit above four underline tabs (Activity, Results, Groups, Team), and all of them live in the URL (`?tab=results&who=newcomers&range=6m&by=week`). The old `/dashboard/reports` address redirects here. Each panel's heading is a plain question, with a line saying who and when it counts. Charts are Recharts, church-scoped, and only where the views have the data. Activity: people by the date they signed up and requests by the date they were made. Results: the connected rate, the plugged-in rate, the connection bar and archive reasons. Team: the three followed up in time measures from Q1 2026, with a "How are these counted?" popover. Groups: a sortable scorecard (`?group=<id>` shows one group, linked from the group drawer's "See stats"), with a bar chart per measure |
@@ -40,6 +40,19 @@ Live data comes from `lib/dashboard/queries.ts` (one fetch function per page, ru
   avatar on the right. Active tab has a `border-b-2` underline and
   `aria-current="page"`. Tabs scroll horizontally on small screens.
 - Page background is `bg-muted` (light grey) so white coss cards stand out.
+
+## Contact block
+
+- `components/dashboard/ContactBlock.tsx` is the one contact block, used by the follow-up and member drawers. It has a heading and one card per person: avatar, name, the number formatted by `formatPhone` (+44 7700 900123), and Call and WhatsApp icon buttons. Numbers are looked up with `get_user_contact_admin` only when a drawer opens. Email comes with DATA-4.
+
+## Stages, states and icon buttons
+
+Use these shared pieces instead of drawing your own. The colour rules are in the root `DESIGN.md`, under "Showing a stage outside a chart".
+
+- `StageBadge` and `StageDot`: a stage as a white badge with a coloured dot, or the dot alone beside a heading. Pass `onDark` on dark bars.
+- `FollowUpCounts` with `getFollowUpCounts`: "3 need attention", "1 on track", "1 needs first contact", each with a dot. States with nobody in them are left out.
+- `IconAction`: an outlined icon button with a tooltip and a screen reader label. Use it for actions that repeat on every card (40px) or table row (32px, `size="row"`), so pink stays for the one main action on a screen.
+- `HistoryEntry`: one line of a request's history. Circles are stages and results in their chart colours. Anything else, such as a note, gets a blue diamond.
 
 ## Sheet editor pattern
 
@@ -66,7 +79,7 @@ Live data comes from `lib/dashboard/queries.ts` (one fetch function per page, ru
   new tokens under `.admin-theme` so the marketing pages stay untouched.
 - Installed today: `button`, `input`, `field`, `label`, `form`, `spinner`,
   `card`, `table`, `badge`, `avatar`, `sheet`, `checkbox`, `select`,
-  `textarea`, `scroll-area`, `progress`, `popover`.
+  `textarea`, `scroll-area`, `progress`, `popover`, `tooltip`.
 - Use `Field` + `FieldLabel` + `Input` for form controls. Do not pass `id` /
   `htmlFor`; Base UI links the label and control automatically.
 - `Button` renders `type="button"` by default. Set `type="submit"` explicitly
@@ -97,8 +110,10 @@ site. coss tokens are mapped onto them inside `.admin-theme`.
 | `--muted-foreground` | brand-dark at 65% | Helper text, descriptions |
 | `--destructive` (+ `-foreground`) | red 500 / 700 | Errors, destructive actions |
 | `--success`, `--warning`, `--info` | emerald / amber / blue | Status badges, alerts |
-| `--chart-stage-1` to `--chart-stage-4` | Lavender, Plum, Soft pink, Joyful Flame | Stages, in order: Not contacted, Reached out, Spoken to, Attended |
-| `--chart-archived`, `--chart-no-requests` | Purple-grey, Pale lilac | Archived and no requests, in every chart |
+| `--chart-stage-1` to `--chart-stage-4` | Blackberry, Plum, Orchid, Soft pink | Stages, in order: Not contacted, Reached out, Spoken to, Attended |
+| `--chart-stage-1-on-dark` | Blush | Not contacted on a dark row or card |
+| `--chart-left` | Raspberry | Joined a group, then left it |
+| `--chart-archived`, `--chart-no-requests` | Mauve grey, Thistle | Archived and no requests, in every chart |
 | `--chart-needs-attention`, `--chart-on-track`, `--chart-needs-first-contact` | red, emerald, grey lilac | Follow-up state |
 | `--chart-shade-1` to `--chart-shade-4` | four pink steps | Table cells shaded by share of the column's top value |
 
@@ -112,7 +127,7 @@ Rules:
 - `.admin-theme *` sets the default border colour to `--border` (coss expects
   this; Tailwind's default is `currentColor`). Keep it in `@layer base`.
 - Dark mode is not supported. The `dark:` variants in coss files are inert.
-- Charts use the chart tokens only (values and rules in the root `DESIGN.md`, "Chart colours"). Stages use `--chart-stage-1` to `--chart-stage-4` (pale = earliest), archived uses `--chart-archived`, and a single-measure series uses `--brand-pink` (never green). Red and green in a chart only ever mean needs attention and on track. Status badges still use emerald, amber and blue.
+- Charts use the chart tokens only (values and rules in the root `DESIGN.md`, "Chart colours"). Stages use `--chart-stage-1` to `--chart-stage-4`, archived uses `--chart-archived`, and a single-measure series uses `--chart-stage-4` (never green, and never `--brand-pink`, which is for things people can act on). Red and green in a chart only ever mean needs attention and on track. Status badges still use emerald, amber and blue.
 
 ## Typography
 

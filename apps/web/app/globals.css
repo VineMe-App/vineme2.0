@@ -101,26 +101,29 @@
   --ring: var(--brand-pink);
   /*
    * Chart palette (DEV-10). Values come from the colours in DESIGN.md
-   * ("Chart colours"); change them there first, then here. Each colour is the
-   * same in light and dark mode.
+   * ("Chart colours"); change them there first, then here. Only stage 1
+   * changes in dark mode (--chart-stage-1-on-dark), which the dashboard also
+   * needs on its dark rows.
    *
-   * Stages read as an order from pale (Not contacted) to Joyful Flame
-   * (Attended). None is red or green: those mean needs attention and on track.
+   * No stage is red or green: those mean needs attention and on track. Joyful
+   * Flame is for things people can act on, so it is not a chart colour.
    */
-  --chart-stage-1: #d9b8e8;
-  --chart-stage-2: #9a569f;
-  --chart-stage-3: #fe7ea7;
-  --chart-stage-4: #ff0083;
-  --chart-archived: #7d7489;
-  --chart-no-requests: #e6e1ec;
+  --chart-stage-1: #41223d;
+  --chart-stage-1-on-dark: #ffe8ea;
+  --chart-stage-2: #a4519c;
+  --chart-stage-3: #d989d8;
+  --chart-stage-4: #ff75a3;
+  --chart-left: #b1105b;
+  --chart-archived: #8c6e89;
+  --chart-no-requests: #cdbcce;
   --chart-needs-attention: var(--destructive);
   --chart-on-track: var(--success);
   --chart-needs-first-contact: #a79fad;
   /* Table shading by share of the column's top value: <25, <50, <75, >=75%. */
-  --chart-shade-1: #ffebf5;
-  --chart-shade-2: #ffd1e9;
-  --chart-shade-3: #ffb3da;
-  --chart-shade-4: #ff8fc8;
+  --chart-shade-1: #ffeaf1;
+  --chart-shade-2: #ffcbdc;
+  --chart-shade-3: #ffa4c2;
+  --chart-shade-4: #ff75a3;
   --sidebar: var(--color-neutral-50);
   --sidebar-foreground: color-mix(in srgb, var(--foreground) 64%, var(--sidebar));
   --sidebar-primary: var(--primary);
