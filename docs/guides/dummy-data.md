@@ -56,7 +56,7 @@ ChurchSuite isn't connected. The seed turns off the ChurchSuite contact triggers
 
 ## Hosted dev project
 
-The dev project (`iacvrqgbtfnqkfserxmo`, [ADR-0011](../decisions/0011-separate-dev-supabase-project.md)) was loaded on 2026-12-07 with the earlier, tidy version of this data. It doesn't have the messy data yet: _TODO: confirm when the dev project is reloaded._ Because the seed inserts with `ON CONFLICT DO NOTHING`, loading it over existing seeded rows doesn't update them. To reload it on an empty database, run the file with `SET vineme.seed_target = 'hosted';` first, which skips the local-only Vault overrides at the top.
+The dev project (`iacvrqgbtfnqkfserxmo`, [ADR-0011](../decisions/0011-separate-dev-supabase-project.md)) has the same data, reloaded on 2026-12-19. Because the seed inserts with `ON CONFLICT DO NOTHING`, loading it over existing seeded rows doesn't update them, so a reload first empties the app's tables and deletes the seeded accounts, keeping any real sign-in accounts. To reload it on an empty database, run the file with `SET vineme.seed_target = 'hosted';` first, which skips the local-only Vault overrides at the top.
 
 Sign-ups are turned off on the dev project, so only the seeded people can sign in there. Two ways in:
 
