@@ -24,6 +24,7 @@ beforeAll(() => {
   Object.assign(globalThis, {
     window: dom.window,
     document: dom.window.document,
+    Element: dom.window.Element,
     HTMLElement: dom.window.HTMLElement,
     Node: dom.window.Node,
     SVGElement: dom.window.SVGElement,
@@ -60,7 +61,7 @@ function createTrackedArray<T>(items: T[]) {
 }
 
 describe("GroupsTab memoization regression", () => {
-  it("does not re-run request aggregation or columnRanks when sort or chart state changes", () => {
+  it("does not re-run request aggregation or the whole church row when sort or chart state changes", () => {
     const groups: InsightsGroup[] = [
       { id: "g1", name: "Alpha", atCapacity: false },
       { id: "g2", name: "Beta", atCapacity: false },
@@ -146,12 +147,17 @@ describe("GroupsTab memoization regression", () => {
     assert.ok(trackedRequests.getReads() > 0);
     assert.ok(trackedGroups.getReads() > 0);
 
+    // The first row is always the whole church, whatever the sort.
     const getRowOrder = () =>
-      Array.from(container.querySelectorAll("tbody tr")).map(
-        (tr) => tr.querySelector("td")?.textContent?.trim(),
-      );
+      Array.from(container.querySelectorAll("tbody tr"))
+        .map((tr) => tr.querySelector("td")?.textContent?.trim())
+        .filter((name) => name !== "Whole church");
 
     // Default sort is needsAttention descending: Beta (5) before Alpha (0)
+    assert.equal(
+      container.querySelector("tbody tr td")?.textContent?.trim(),
+      "Whole church",
+    );
     assert.deepEqual(getRowOrder(), ["Beta", "Alpha"]);
 
     // Click sort header for Requests -> Alpha (6) before Beta (5), ZERO request/group scans
@@ -176,23 +182,31 @@ describe("GroupsTab memoization regression", () => {
     assert.equal(trackedRequests.getReads(), 0);
     assert.equal(trackedGroups.getReads(), 0);
 
-    // Toggle measure chart on -> chart appears, ZERO scans
-    const chartToggleBtn = container.querySelector<HTMLButtonElement>(
-      'button[aria-label^="Show a chart of"]',
+    // Reached out is the chart on show from the start
+    const chartToggles = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(
+        'button[aria-label^="Chart of"]',
+      ),
     );
-    assert.ok(chartToggleBtn, "Expected chart toggle button");
+    assert.equal(chartToggles.length, 3, "Expected three chart toggles");
+    const [reachedOutToggle, spokenToToggle] = chartToggles;
+    assert.equal(reachedOutToggle.getAttribute("aria-pressed"), "true");
+    assert.equal(spokenToToggle.getAttribute("aria-pressed"), "false");
+
+    // Switch chart -> ZERO scans
     act(() => {
-      chartToggleBtn.click();
+      spokenToToggle.click();
     });
-    assert.equal(chartToggleBtn.getAttribute("aria-pressed"), "true");
+    assert.equal(spokenToToggle.getAttribute("aria-pressed"), "true");
+    assert.equal(reachedOutToggle.getAttribute("aria-pressed"), "false");
     assert.equal(trackedRequests.getReads(), 0);
     assert.equal(trackedGroups.getReads(), 0);
 
-    // Toggle measure chart off -> still ZERO scans
+    // Pressing the open chart again keeps it open -> still ZERO scans
     act(() => {
-      chartToggleBtn.click();
+      spokenToToggle.click();
     });
-    assert.equal(chartToggleBtn.getAttribute("aria-pressed"), "false");
+    assert.equal(spokenToToggle.getAttribute("aria-pressed"), "true");
     assert.equal(trackedRequests.getReads(), 0);
     assert.equal(trackedGroups.getReads(), 0);
 
@@ -226,5 +240,75 @@ describe("GroupsTab memoization regression", () => {
       );
     });
     assert.ok(trackedRequests.getReads() > 0);
+  });
+});
+
+describe("GroupsTab tints", () => {
+  it("marks needs attention and below-average cells in words, not by colour alone", () => {
+    const request = (
+      groupId: string,
+      day: number,
+      reachedOut: "hit" | "miss",
+      followUp: InsightsRequest["followUp"] = null,
+    ): InsightsRequest => ({
+      groupId,
+      isNewcomer: false,
+      status: "pending",
+      requestedAt: `2026-03-${String(day).padStart(2, "0")}T10:00:00Z`,
+      archivedAt: null,
+      archiveReason: null,
+      followUp,
+      reachedOn: { reachedOut: null, spokenTo: null, attended: null },
+      inTime: { reachedOut, spokenTo: null, attended: null },
+    });
+    // Alpha: all reached out in time. Beta: none, and one needs attention.
+    // Church: 6 of 11 = 55%, so only Beta is below it.
+    const requests = [
+      ...Array.from({ length: 6 }, (_, i) => request("g1", 10 + i, "hit")),
+      ...Array.from({ length: 5 }, (_, i) =>
+        request("g2", 10 + i, "miss", i === 0 ? "needs_attention" : null),
+      ),
+    ];
+    const data: InsightsData = {
+      people: [],
+      requests,
+      groups: [
+        { id: "g1", name: "Alpha", atCapacity: false },
+        { id: "g2", name: "Beta", atCapacity: false },
+      ],
+      measuresAvailable: true,
+    };
+
+    act(() => {
+      root.render(
+        <GroupsTab
+          data={data}
+          filters={{
+            tab: "groups",
+            who: "everyone",
+            range: "12m",
+            from: null,
+            to: null,
+            by: "month",
+            group: null,
+          }}
+          range={{ start: new Date(2026, 0, 1), end: new Date(2026, 11, 31) }}
+          onChange={() => {}}
+        />,
+      );
+    });
+
+    const rowText = (name: string) =>
+      Array.from(container.querySelectorAll("tbody tr")).find(
+        (tr) => tr.querySelector("td")?.textContent?.trim() === name,
+      )?.textContent ?? "";
+
+    assert.match(rowText("Whole church"), /55%/);
+    assert.match(rowText("Whole church"), /6 of 11/);
+    assert.match(rowText("Beta"), /Below church average/);
+    assert.match(rowText("Beta"), /1 needs attention/);
+    assert.doesNotMatch(rowText("Alpha"), /Below church average|need/);
+    // No rank numbers any more.
+    assert.equal(container.querySelector("sup"), null);
   });
 });

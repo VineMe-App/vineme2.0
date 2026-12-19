@@ -50,11 +50,13 @@ export function ChartCard({
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <CardTitle className="text-xl">{title}</CardTitle>
           {action}
         </div>
-        {description ? <CardDescription>{description}</CardDescription> : null}
+        {description ? (
+          <CardDescription className="text-pretty">{description}</CardDescription>
+        ) : null}
       </CardHeader>
       <CardPanel className="flex flex-1 flex-col">{children}</CardPanel>
     </Card>
@@ -99,7 +101,7 @@ export function ChartTip({
 
 /** Says who and when a tab counts, so every number says what it counts. */
 export function Scope({ children }: { children: ReactNode }) {
-  return <p className="mt-2 max-w-2xl text-muted-foreground text-sm">{children}</p>;
+  return <p className="mt-2 max-w-2xl text-pretty text-muted-foreground text-sm">{children}</p>;
 }
 
 export function TabHeading({ children }: { children: ReactNode }) {

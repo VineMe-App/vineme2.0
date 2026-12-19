@@ -155,6 +155,8 @@ Stage dates only exist from 7 January 2026, when the app started recording stage
 
 This answers a different question from needs attention. Needs attention asks "is this request slipping right now?" Followed up in time asks "how quickly did we get people through?" Never use one name for both.
 
+**Groups scorecard** (the Groups tab). One row per active group, with a **Whole church** row at the top. The Whole church row adds up the groups' requests, members and needs attention, and its three measures are the church's own figures, worked out exactly as on the Team tab. A group's measure is **Below church average** when it's lower than the Whole church figure; groups with fewer than 5 requests in the period are never marked, because small numbers swing a long way. Only two kinds of cell are tinted: any requests needing attention now (red), and a measure below church average (amber). There are no ranks.
+
 **Connected rate** (the Results tab headline). Of people who requested, the share who are connected, counted in people, not requests. On 22 October 2026 that was 182 of 259 (70%).
 
 **Plugged-in rate** (the Results tab). Of people who are connected, the share who were added to a group, including those who've since left.
