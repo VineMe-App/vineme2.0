@@ -403,34 +403,6 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     alignSelf: 'flex-start',
   },
-  quickActionsSection: {
-    borderTopWidth: 1,
-    borderTopColor: '#e5e7eb',
-    paddingTop: 16,
-  },
-  quickActionsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  quickActionBtn: {
-    backgroundColor: '#f3f4f6',
-    borderRadius: 8,
-    padding: 12,
-    alignItems: 'center',
-    minWidth: 80,
-    flex: 1,
-  },
-  quickActionIcon: {
-    fontSize: 20,
-    marginBottom: 4,
-  },
-  quickActionText: {
-    fontSize: 12,
-    color: '#374151',
-    textAlign: 'center',
-    fontWeight: '500',
-  },
 });
 
 function StyleGuidePanel({
@@ -445,118 +417,22 @@ function StyleGuidePanel({
     router.push(path);
   };
 
-  const styleGuidePages = [
-    {
-      title: 'Complete Style Guide',
-      description: 'Full component showcase with all variants and states',
-      path: '/styling-system-example',
-      icon: '🎨',
-    },
-    {
-      title: 'Simple Style Guide',
-      description: 'Basic component examples and usage patterns',
-      path: '/styling-system-example-simple',
-      icon: '📝',
-    },
-    {
-      title: 'Interactive Demo',
-      description: 'Interactive theme switching and component testing',
-      path: '/styling-system-demo',
-      icon: '🔧',
-    },
-    {
-      title: 'Performance Demo',
-      description: 'Performance monitoring and optimization tools',
-      path: '/styling-system-performance-demo',
-      icon: '⚡',
-    },
-  ];
-
   return (
     <View>
-      <Text style={styles.sectionTitle}>Style Guide & Design System</Text>
-      <Text style={{ marginBottom: 16, color: '#6b7280', fontSize: 14 }}>
-        Navigate to different style guide pages to test and develop components
-      </Text>
-
-      {styleGuidePages.map((page, index) => (
-        <TouchableOpacity
-          key={index}
-          style={styles.styleGuideCard}
-          onPress={() => navigateToStyleGuide(page.path)}
-        >
-          <View style={styles.styleGuideCardHeader}>
-            <Text style={styles.styleGuideIcon}>{page.icon}</Text>
-            <Text style={styles.styleGuideTitle}>{page.title}</Text>
-          </View>
-          <Text style={styles.styleGuideDescription}>{page.description}</Text>
-          <Text style={styles.styleGuidePath}>{page.path}</Text>
-        </TouchableOpacity>
-      ))}
-
-      <View style={styles.quickActionsSection}>
-        <Text
-          style={[styles.sectionTitle, { marginTop: 24, marginBottom: 12 }]}
-        >
-          Quick Actions
-        </Text>
-
-        <View style={styles.quickActionsGrid}>
-          <TouchableOpacity
-            style={styles.quickActionBtn}
-            onPress={() => {
-              // Open the styling system README
-              console.log('📖 Styling System Guide: src/theme/README.md');
-              console.log('📖 Quick Reference: src/theme/QUICK_REFERENCE.md');
-              console.log(
-                '📖 Component Examples: src/components/ui/__examples__/'
-              );
-            }}
-          >
-            <Text style={styles.quickActionIcon}>📖</Text>
-            <Text style={styles.quickActionText}>Docs</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.quickActionBtn}
-            onPress={() => {
-              // Log current theme info
-              console.log('🎨 Theme tokens location: src/theme/tokens/');
-              console.log('🎨 Theme configuration: src/theme/themes/');
-            }}
-          >
-            <Text style={styles.quickActionIcon}>🎨</Text>
-            <Text style={styles.quickActionText}>Theme Info</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.quickActionBtn}
-            onPress={() => {
-              // Log component locations
-              console.log('🧩 UI Components: src/components/ui/');
-              console.log(
-                '🧩 Component examples: src/components/ui/__examples__/'
-              );
-            }}
-          >
-            <Text style={styles.quickActionIcon}>🧩</Text>
-            <Text style={styles.quickActionText}>Components</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.quickActionBtn}
-            onPress={() => {
-              // Log testing info
-              console.log('🧪 Run tests: npm run test');
-              console.log('🧪 Run unit tests: npm run test:unit');
-              console.log('🧪 Run integration tests: npm run test:integration');
-            }}
-          >
-            <Text style={styles.quickActionIcon}>🧪</Text>
-            <Text style={styles.quickActionText}>Tests</Text>
-          </TouchableOpacity>
+      <Text style={styles.sectionTitle}>Design system</Text>
+      <TouchableOpacity
+        style={styles.styleGuideCard}
+        onPress={() => navigateToStyleGuide('/dev/design-system')}
+      >
+        <View style={styles.styleGuideCardHeader}>
+          <Text style={styles.styleGuideIcon}>🎨</Text>
+          <Text style={styles.styleGuideTitle}>Design system</Text>
         </View>
-      </View>
+        <Text style={styles.styleGuideDescription}>
+          Every theme token and shared UI component, in light and dark
+        </Text>
+        <Text style={styles.styleGuidePath}>/dev/design-system</Text>
+      </TouchableOpacity>
     </View>
   );
 }

@@ -30,7 +30,7 @@ flowchart TB
 | `event/[id]`, `user/[id]`, `friends`, `notifications` | Detail screens |
 | `referral`, `referral-landing` | Referral flow and deep-link landing |
 | `admin/` | Church admin tools: join requests, groups, users, notifications, ChurchSuite |
-| `styling-system-*` | Dev demos of the theme system |
+| `dev/*` | Dev-only screens, only where the 🐞 DevTools are (Metro and VineMe (Dev)); elsewhere they redirect home. `dev/design-system` is the design system showcase |
 
 ## Key modules
 

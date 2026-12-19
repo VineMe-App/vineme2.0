@@ -149,7 +149,4 @@ npm run test:integration
 
 ## 🎯 Style Guide Pages
 
-- `/styling-system-example` - Complete showcase
-- `/styling-system-example-simple` - Basic examples
-- `/styling-system-demo` - Interactive demo
-- `/styling-system-performance-demo` - Performance tools
+- `/dev/design-system` - Every token and shared component, light and dark (🐞 → Styles)

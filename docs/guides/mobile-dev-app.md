@@ -41,6 +41,12 @@ The live app from the App Store or Play Store can't open these QR codes, and nei
 
 A PR that only changes JavaScript publishes in a few minutes. A PR that changes native code (new native library, permission, most `app.config.ts` changes) makes a new dev build first. That build goes through the EAS queue (often 30 to 60 minutes) and, on iOS, through TestFlight processing. Install the new build before scanning, otherwise the update won't load (it's for a different fingerprint).
 
+## Design system showcase
+
+To check the shared components and theme tokens on a phone, open VineMe (Dev), tap 🐞 → **Styles** → **Design system**. It shows every colour, type style, spacing step, radius and shadow from the theme, then each component in `src/components/ui/` with its variants and states (disabled, loading, error and so on). Press a component to see its pressed state. The **Dark mode** switch at the top changes only this screen.
+
+It works signed in or out, and on any PR you've opened by QR code, so you can check a component change before it merges. It isn't in VineMe (Preview) or the live app. The tokens shown come from the code theme (`src/theme/`), not from `DESIGN.md`; where the two differ, `DESIGN.md` is right.
+
 ## Who owns what
 
 | Thing | Where | Who can change it |
