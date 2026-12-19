@@ -111,9 +111,22 @@ export interface Member {
   id: string;
   name: string;
   avatarUrl: string | null;
+  /** Admin, Leader, Newcomer or Existing member, from `dashboard_people.role`. */
   role: string;
+  /** The outcome's label: Connected, Not yet connected, Archived or No requests. */
   status: string;
-  group: string;
+  outcome: PersonOutcome;
+  furthestStage: FurthestStage;
+  /** Every request they've made, in any service, from `dashboard_people.requests`. */
+  requestCount: number;
+  /** Open (pending) requests, from `dashboard_people.pending_requests`. */
+  pendingRequests: number;
+  /** Pending requests that need attention, from `dashboard_people.needs_attention_requests`. */
+  needsAttentionCount: number;
+  /** Pressed "I can't find a group" and it hasn't been resolved. */
+  needsHelp: boolean;
+  /** Groups they're in now (active memberships), A to Z. */
+  groups: string[];
   joined: string;
   joinedOn: string;
   bio: string;
@@ -124,6 +137,34 @@ export interface Member {
   joinedAt: string;
   /** Signed up in the last 30 days (New), from `dashboard_people.is_new`. */
   isNew: boolean;
+}
+
+/** One request in the member drawer, from `dashboard_requests`. */
+export interface MemberRequest {
+  id: string;
+  group: string;
+  groupClosed: boolean;
+  role: string;
+  /** pending, active (Added), inactive (Left) or archived. */
+  status: string;
+  stage: number;
+  requestedAt: string;
+  stageAt: string | null;
+  lastActionAt: string | null;
+  followUp: FollowUpState | null;
+  archivedAt: string | null;
+  archiveReason: string | null;
+}
+
+/** A line in the member drawer's notes history: a history entry with its group. */
+export interface MemberNote extends FollowUpHistoryEntry {
+  group: string;
+}
+
+export interface MemberHistory {
+  requests: MemberRequest[];
+  /** Every note, stage change and status change across their requests, newest first. */
+  notes: MemberNote[];
 }
 
 export interface OverviewData {

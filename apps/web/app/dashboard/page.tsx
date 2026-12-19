@@ -94,13 +94,14 @@ export default function OverviewPage() {
                 : "The newest people at your church. See everyone under Members."}
             </CardFrameDescription>
           </CardFrameHeader>
-          <Table variant="card" className="min-w-[640px]">
+          <Table variant="card" className="min-w-[760px]">
             <TableHeader>
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Role</TableHead>
-                <TableHead>Group</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>Groups</TableHead>
+                <TableHead>Pending requests</TableHead>
+                <TableHead>Furthest stage</TableHead>
                 <TableHead>
                   <span className="sr-only">Actions</span>
                 </TableHead>

@@ -3,8 +3,13 @@ import type {
   FollowUp,
   FollowUpHistoryEntry,
   FollowUpState,
+  FurthestStage,
   Group,
   Member,
+  MemberHistory,
+  MemberNote,
+  MemberRequest,
+  PersonOutcome,
   OverviewData,
   InsightsGroup,
   InsightsPerson,
@@ -104,17 +109,24 @@ type PersonRow = {
   newcomer: boolean;
   is_admin: boolean;
   is_leader: boolean;
-  outcome:
-    | "connected"
-    | "not_yet_connected"
-    | "archived"
-    | "no_requests"
-    | "check_data";
+  role: "admin" | "leader" | "newcomer" | "existing_member";
+  outcome: PersonOutcome;
+  furthest_stage: FurthestStage;
+  requests: number;
+  pending_requests: number;
+  needs_attention_requests: number;
   needs_help: boolean;
 };
 
 const personColumns =
-  "person_id, person_name, person_avatar_url, signed_up_at, is_new, newcomer, is_admin, is_leader, outcome, needs_help";
+  "person_id, person_name, person_avatar_url, signed_up_at, is_new, newcomer, is_admin, is_leader, role, outcome, furthest_stage, requests, pending_requests, needs_attention_requests, needs_help";
+
+const roleLabels: Record<PersonRow["role"], string> = {
+  admin: people.admin.label,
+  leader: people.leader.label,
+  newcomer: people.newcomer.label,
+  existing_member: people.existingMember.label,
+};
 
 /** A `dashboard_requests` row (DATA-1): one per request. */
 type RequestRow = {
@@ -157,34 +169,38 @@ type MemberDetailRow = {
 const memberDetailColumns =
   "id, bio, group_memberships(id, role, status, journey_status, created_at, groups(title, status))";
 
-/**
- * The status shown on Members and Overview, from the person's outcome in
- * `dashboard_people`. Archived and No requests share one status until MEM-1
- * gives each its own card.
- */
-function memberStatus(outcome: PersonRow["outcome"]): string {
+/** The outcome's label, shown on Members and Overview. */
+export function outcomeLabel(outcome: PersonOutcome): string {
   if (outcome === "connected") return outcomes.connected.label;
   if (outcome === "not_yet_connected") return outcomes.notYetConnected.label;
-  return "Looking for a group";
+  if (outcome === "archived") return outcomes.archived.label;
+  if (outcome === "no_requests") return outcomes.noRequests.label;
+  return "Check data";
 }
 
 function toMember(person: PersonRow, detail: MemberDetailRow | undefined): Member {
   const memberships = detail?.group_memberships ?? [];
-  const active = memberships.find((m) => m.status === "active");
-  const pending = memberships.find((m) => m.status === "pending");
-  const current = active ?? pending;
 
   return {
     id: person.person_id,
     name: person.person_name || "Unnamed",
     avatarUrl: person.person_avatar_url || null,
-    role: person.is_admin
-      ? people.admin.label
-      : person.is_leader
-        ? people.leader.label
-        : "Congregation",
-    status: memberStatus(person.outcome),
-    group: one(current?.groups)?.title ?? "Unassigned",
+    role: roleLabels[person.role] ?? people.existingMember.label,
+    status: outcomeLabel(person.outcome),
+    outcome: person.outcome,
+    furthestStage: person.furthest_stage,
+    requestCount: person.requests,
+    pendingRequests: person.pending_requests,
+    needsAttentionCount: person.needs_attention_requests,
+    needsHelp: person.needs_help,
+    groups: [
+      ...new Set(
+        memberships
+          .filter((m) => m.status === "active")
+          .map((m) => one(m.groups)?.title)
+          .filter((title): title is string => Boolean(title)),
+      ),
+    ].sort((a, b) => a.localeCompare(b)),
     joined: formatMonthYear(person.signed_up_at),
     joinedAt: person.signed_up_at,
     joinedOn: new Date(person.signed_up_at).toLocaleDateString("en-GB", {
@@ -277,6 +293,88 @@ export async function fetchMember(
   if (!result.data) return null;
   const details = await fetchMemberDetails(admin, [userId]);
   return toMember(result.data as unknown as PersonRow, details.get(userId));
+}
+
+type MemberRequestRow = {
+  request_id: string;
+  group_title: string;
+  group_status: string;
+  role: string;
+  status: string;
+  stage: number | null;
+  requested_at: string;
+  reached_out_at: string | null;
+  spoken_to_at: string | null;
+  attended_at: string | null;
+  last_action_at: string | null;
+  follow_up: FollowUpState | null;
+  archived_at: string | null;
+  archive_reason: string | null;
+};
+
+/**
+ * Every request one person has made, in any status (closed groups included),
+ * from `dashboard_requests`, and every note on them, newest first. Loaded
+ * when the member drawer opens.
+ */
+export async function fetchMemberHistory(
+  admin: AdminContextValue,
+  personId: string,
+): Promise<MemberHistory> {
+  const requestsResult = await inScope(
+    admin.supabase
+      .from("dashboard_requests")
+      .select(
+        "request_id, group_title, group_status, role, status, stage, requested_at, reached_out_at, spoken_to_at, attended_at, last_action_at, follow_up, archived_at, archive_reason",
+      ),
+    admin,
+  )
+    .eq("person_id", personId)
+    .order("requested_at", { ascending: false });
+  check(requestsResult);
+  const rows = (requestsResult.data ?? []) as unknown as MemberRequestRow[];
+
+  const requests: MemberRequest[] = rows.map((row) => {
+    const stage = row.stage ?? 0;
+    return {
+      id: row.request_id,
+      group: row.group_title,
+      groupClosed: row.group_status === "closed",
+      role: row.role,
+      status: row.status,
+      stage,
+      requestedAt: row.requested_at,
+      stageAt:
+        [null, row.reached_out_at, row.spoken_to_at, row.attended_at][stage] ?? null,
+      lastActionAt: row.last_action_at,
+      followUp: row.follow_up,
+      archivedAt: row.archived_at,
+      archiveReason: row.archive_reason,
+    };
+  });
+
+  if (requests.length === 0) return { requests, notes: [] };
+
+  const groupOf = new Map(requests.map((request) => [request.id, request.group]));
+  const notesResult = await admin.supabase
+    .from("group_membership_notes")
+    .select(
+      "membership_id, note_type, note_text, previous_journey_status, new_journey_status, new_role, reason, created_at, creator:users!group_membership_notes_created_by_user_id_fkey(name)",
+    )
+    .in("membership_id", [...groupOf.keys()])
+    .order("created_at", { ascending: false });
+  check(notesResult);
+
+  const notes = ((notesResult.data ?? []) as unknown as NoteRow[])
+    .map((note): MemberNote | null => {
+      const entry = historyEntry(note);
+      return entry
+        ? { ...entry, group: groupOf.get(note.membership_id) ?? "Unknown group" }
+        : null;
+    })
+    .filter((note): note is MemberNote => note !== null);
+
+  return { requests, notes };
 }
 
 export async function fetchOverview(
