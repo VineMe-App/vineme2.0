@@ -1,0 +1,89 @@
+name: Design Review
+
+# When a PR to dev changes design tokens (DESIGN.md, design/, the mobile
+# theme tokens or the web CSS/Tailwind tokens), request the design reviewers.
+# reviewer-gate then blocks the merge until everyone requested has reviewed.
+# Paths and reviewers live in scripts/request-design-review.mjs (#563).
+#
+# Reviewers requested with GITHUB_TOKEN don't fire `review_requested`, so
+# reviewer-gate-rerun.yml won't run. This workflow re-runs the Reviewer Gate
+# itself, the same way, so the required check sees the new request.
+
+on:
+  pull_request:
+    branches: [dev]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: design-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  actions: write
+  contents: read
+  pull-requests: write
+
+jobs:
+  request-design-review:
+    # Draft PRs wait until they're ready. Fork PRs get a read-only token.
+    if: >-
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Run the script from dev, not from the PR.
+      - name: Checkout dev
+        uses: actions/checkout@v4
+        with:
+          ref: dev
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+
+      - name: Request design reviewers
+        id: request
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          # Until this is merged into dev, dev has no copy of the script, so
+          # use the PR's copy (only on the PR that adds it).
+          if [ ! -f scripts/request-design-review.mjs ]; then
+            git fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+            git checkout --quiet "$GITHUB_SHA" -- scripts/request-design-review.mjs
+          fi
+          node scripts/request-design-review.mjs
+
+      - name: Re-run the PR's Reviewer Gate
+        if: steps.request.outputs.requested == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          runs_url="repos/${GITHUB_REPOSITORY}/actions/workflows/reviewer-gate.yml/runs?event=pull_request&head_sha=${HEAD_SHA}&per_page=1"
+
+          # A run can only be re-run once it has completed. If it hasn't
+          # started yet, it will read the new request when it does.
+          for attempt in $(seq 1 40); do
+            run="$(gh api "$runs_url" --jq '.workflow_runs[0] // empty | "\(.id) \(.status)"')"
+            if [ -z "$run" ]; then
+              echo "No Reviewer Gate run for PR #${PR_NUMBER} at ${HEAD_SHA} yet; it will see the request."
+              exit 0
+            fi
+            read -r run_id status <<< "$run"
+            if [ "$status" = "completed" ]; then
+              echo "Re-running Reviewer Gate run ${run_id} for PR #${PR_NUMBER} (${HEAD_SHA:0:7})."
+              gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}/rerun" --silent
+              exit 0
+            fi
+            echo "Run ${run_id} is ${status}; waiting (${attempt}/40)."
+            sleep 20
+          done
+
+          echo "Reviewer Gate run ${run_id} did not finish in time; re-run it by hand." >&2
+          exit 1
