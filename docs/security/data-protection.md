@@ -32,7 +32,7 @@ Each one needs a data processing agreement. _TODO: record whether each is in pla
 | Supplier | What it receives |
 | --- | --- |
 | Supabase | Everything (database, auth, storage). Production project region: `eu-west-2` (London), checked 2026-12-07. |
-| Vercel | Web app traffic; the contact form passes through it |
+| Vercel | Web app traffic; the contact form passes through it. Also hosts website staging, which reads production data through the anon key and each person's login, for Vercel team members only ([deployment](../guides/deployment.md#website-staging-real-data)) |
 | SendGrid | Email addresses and email content (exports, contact form, missing-service emails) |
 | Twilio | Phone numbers (SMS sign-in codes) |
 | Expo Push | Push tokens and notification text |
@@ -53,3 +53,4 @@ Each one needs a data processing agreement. _TODO: record whether each is in pla
 - [ ] Privacy notice in the app and on any embed. The website's privacy policy is at `apps/web/app/legal/privacy-policy`.
 - [ ] Data processing agreements with every supplier above.
 - [ ] Check whether ICO registration is needed.
+- [ ] **Website staging** (issue #551): real personal data, including special category data, is shown by code that is reviewed and merged to `dev` but not released. Safeguards: reviewed code only, Vercel login for two people, RLS with their own accounts, no service role key, no data copied. Record the lawful basis (assumed to be the same as running the service, since checking a change before release is part of providing it) once the lawful-basis work above is done.
