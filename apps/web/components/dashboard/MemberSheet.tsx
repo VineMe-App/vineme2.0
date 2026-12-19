@@ -43,9 +43,17 @@ export function MemberSheet({ member, open, onOpenChange }: MemberSheetProps) {
   );
 }
 
+type MemberLookup =
+  | { status: "loading" }
+  | { status: "ready"; member: Member }
+  | { status: "missing" }
+  | { status: "error" };
+
 /**
  * The member drawer for someone known only by user ID, for example from a
- * follow-up drawer. Loads them the same way the Members page does.
+ * follow-up drawer. Opens straight away and loads them the same way the
+ * Members page does, so a slow or failed lookup shows in the drawer instead
+ * of the click seeming to do nothing.
  */
 export function MemberSheetById({
   userId,
@@ -56,32 +64,86 @@ export function MemberSheetById({
   onClose: () => void;
 }) {
   const admin = useAdmin();
-  const [member, setMember] = useState<Member | null>(null);
+  // Each result is tagged with the person and attempt it is for, so a new
+  // person or a retry shows "loading" at once, never the previous result.
+  const [result, setResult] = useState<{
+    key: string;
+    lookup: MemberLookup;
+  } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const key = `${userId}:${attempt}`;
+  const lookup: MemberLookup =
+    result?.key === key ? result.lookup : { status: "loading" };
 
   useEffect(() => {
     if (!userId) return;
     let isMounted = true;
+    const done = (next: MemberLookup) => {
+      if (isMounted) setResult({ key: `${userId}:${attempt}`, lookup: next });
+    };
     fetchMember(admin, userId)
-      .catch(() => null)
-      .then((found) => {
-        if (!isMounted) return;
-        if (found) setMember(found);
-        else onClose();
-      });
+      .then((found) =>
+        done(found ? { status: "ready", member: found } : { status: "missing" }),
+      )
+      .catch(() => done({ status: "error" }));
     return () => {
       isMounted = false;
-      setMember(null);
     };
-  }, [admin, userId, onClose]);
+  }, [admin, userId, attempt]);
 
   return (
-    <MemberSheet
-      member={member}
-      open={Boolean(userId && member)}
+    <Sheet
+      open={Boolean(userId)}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-    />
+    >
+      <SheetPopup className="sm:max-w-lg">
+        {lookup.status === "ready" ? (
+          <MemberDetails key={lookup.member.id} member={lookup.member} />
+        ) : (
+          <MemberLookupMessage
+            lookup={lookup}
+            onRetry={() => setAttempt((count) => count + 1)}
+          />
+        )}
+      </SheetPopup>
+    </Sheet>
+  );
+}
+
+function MemberLookupMessage({
+  lookup,
+  onRetry,
+}: {
+  lookup: Exclude<MemberLookup, { status: "ready" }>;
+  onRetry: () => void;
+}) {
+  const title =
+    lookup.status === "loading"
+      ? "Loading their details..."
+      : lookup.status === "missing"
+        ? "We could not find this person"
+        : "We could not load their details";
+  const description =
+    lookup.status === "loading"
+      ? "This can take a few seconds."
+      : lookup.status === "missing"
+        ? "They are not in the member list for your church and service."
+        : "Check your connection and try again.";
+
+  return (
+    <SheetHeader>
+      <SheetTitle>{title}</SheetTitle>
+      <SheetDescription>{description}</SheetDescription>
+      {lookup.status === "error" ? (
+        <div className="mt-3">
+          <Button variant="outline" onClick={onRetry}>
+            Try again
+          </Button>
+        </div>
+      ) : null}
+    </SheetHeader>
   );
 }
 
