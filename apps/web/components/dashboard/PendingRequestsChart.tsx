@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs";
 import { getFollowUpStage } from "@/lib/dashboard/follow-up-utils";
-import type { FollowUp } from "@/lib/dashboard/types";
+import type { PendingRequestChartItem } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
 import { followUpStates, stages as stageTerms } from "@/lib/dashboard/terms";
 
@@ -45,7 +45,12 @@ const followUpSeries: Series[] = [
 
 const views: Record<
   PendingChartView,
-  { label: string; description: string; series: Series[]; seriesOf: (person: FollowUp) => string }
+  {
+    label: string;
+    description: string;
+    series: Series[];
+    seriesOf: (person: PendingRequestChartItem) => string;
+  }
 > = {
   stage: {
     label: "By stage",
@@ -68,7 +73,10 @@ type GroupRow = {
   counts: Record<string, number>;
 };
 
-export function buildRows(people: FollowUp[], view: PendingChartView): GroupRow[] {
+export function buildRows(
+  people: PendingRequestChartItem[],
+  view: PendingChartView,
+): GroupRow[] {
   const { series, seriesOf } = views[view];
   const rows = new Map<string, GroupRow>();
   for (const person of people) {
@@ -142,7 +150,7 @@ export function PendingRequestsChart({
   people,
   hasError,
 }: {
-  people: FollowUp[] | null;
+  people: PendingRequestChartItem[] | null;
   hasError: boolean;
 }) {
   const [showTable, setShowTable] = useState(false);
