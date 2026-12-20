@@ -1,6 +1,6 @@
 -- Policy count, SQL helper metadata, service-scoped read parity, and
 -- church-admin write parity for
--- 20261220120000_consolidate_group_membership_rls_policies.sql.
+-- 20261220160000_consolidate_group_membership_rls_policies.sql.
 --
 -- Runs via `supabase test db` (pgTAP).
 
