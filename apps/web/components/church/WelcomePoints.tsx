@@ -29,8 +29,8 @@ export default function WelcomePoints() {
         src="/images/welcome-points-bg.jpeg"
         alt=""
         fill
-        className="object-cover object-center md:origin-right md:scale-[1.2] md:object-contain md:object-right md:translate-y-[30px] -z-10 md:opacity-80 -z-10"
-        priority
+        sizes="100vw"
+        className="object-cover object-center md:origin-right md:scale-[1.2] md:object-contain md:object-right md:translate-y-[30px] -z-10 md:opacity-80"
       />
       <div className="absolute inset-y-0 left-0 w-full lg:w-3/5 bg-gradient-to-r from-white via-white/85 to-transparent -z-[5]" />
       <div className="mx-auto w-full max-w-6xl">

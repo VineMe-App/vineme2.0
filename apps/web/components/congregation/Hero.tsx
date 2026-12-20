@@ -1,4 +1,5 @@
 import Image from "next/image";
+import PhoneMockupFan from "@/components/shared/PhoneMockupFan";
 
 const storeLinks = [
   {
@@ -42,7 +43,10 @@ export default function Hero() {
             <div
               aria-hidden="true"
               className="pointer-events-none absolute left-[-130px] top-[188px] -z-10 h-[750px] w-[750px] bg-contain bg-center bg-no-repeat"
-              style={{ backgroundImage: "url('/images/vineme-logo-pink.png')" }}
+              style={{
+                backgroundImage:
+                  "url('/images/vineme-assets/LOGO/vineme_svg-02.svg')",
+              }}
             />
 
             <div className="relative z-10 flex items-end gap-8">
@@ -84,82 +88,29 @@ export default function Hero() {
         </div>
 
         <div>
-          {/* MOBILE: two-phone fan */}
-          <div className="relative mx-auto h-[420px] w-full max-w-sm md:hidden">
-            <div className="absolute left-1/2 top-0 z-10 -translate-x-[calc(25%-25px)] rotate-[12deg]">
-              <Image
-                src="/images/app-screenshots/maps-iphone.png"
-                alt="VineMe map view"
-                width={1125}
-                height={2279}
-                className="h-auto w-[210px] drop-shadow-[0_18px_24px_rgba(44,34,53,0.22)]"
-                priority
-              />
-            </div>
-            <div className="absolute left-1/2 top-4 z-20 -translate-x-[calc(60%+25px)] -rotate-[8deg]">
-              <Image
-                src="/images/app-screenshots/manage-groups-iphone.png"
-                alt="VineMe manage groups view"
-                width={1125}
-                height={2279}
-                className="h-auto w-[230px] drop-shadow-[0_24px_30px_rgba(44,34,53,0.34)]"
-                priority
-              />
-            </div>
-          </div>
+          <PhoneMockupFan prioritizeHero className="md:translate-y-[10px]" />
 
           <div className="relative mt-6 flex flex-col items-center md:hidden">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-[180px] -z-10 h-[550px] w-[550px] -translate-x-[60%] -translate-y-1/2 bg-contain bg-center bg-no-repeat"
-            style={{ backgroundImage: "url('/images/vineme-logo-pink.png')" }}
-          />
-          <div className="relative z-10 w-[13.2rem] rounded-lg border border-brand-dark/10 bg-white p-3 shadow-sm">
-            <Image
-              src="/images/vineme-qr.png"
-              alt="QR code to download VineMe"
-              width={200}
-              height={200}
-              className="h-auto w-full"
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 top-[180px] -z-10 h-[550px] w-[550px] -translate-x-[60%] -translate-y-1/2 bg-contain bg-center bg-no-repeat"
+              style={{
+                backgroundImage:
+                  "url('/images/vineme-assets/LOGO/vineme_svg-02.svg')",
+              }}
             />
-          </div>
-          <p className="relative z-10 mt-4 rounded-full bg-white/90 px-4 py-2 text-lg font-medium leading-snug text-brand-dark">
-            Share VineMe
-          </p>
-        </div>
-
-          {/* DESKTOP: three-phone fan */}
-          <div className="relative hidden h-[560px] w-full translate-y-[10px] md:block lg:h-[590px]">
-            <div className="absolute left-1/2 top-0 z-10 -translate-x-[calc(110%+25px)] -rotate-[14deg]">
+            <div className="relative z-10 w-[13.2rem] rounded-lg border border-brand-dark/10 bg-white p-3 shadow-sm">
               <Image
-                src="/images/app-screenshots/maps-iphone.png"
-                alt="VineMe map view"
-                width={1125}
-                height={2279}
-                className="h-auto w-[209px] drop-shadow-[0_18px_24px_rgba(44,34,53,0.22)] lg:w-[228px]"
-                priority
+                src="/images/vineme-qr.png"
+                alt="QR code to download VineMe"
+                width={200}
+                height={200}
+                className="h-auto w-full"
               />
             </div>
-            <div className="absolute left-1/2 top-0 z-10 translate-x-[calc(10%+25px)] rotate-[14deg]">
-              <Image
-                src="/images/app-screenshots/home-page-iphone.png"
-                alt="VineMe home page showing user's groups"
-                width={1125}
-                height={2279}
-                className="h-auto w-[209px] drop-shadow-[0_18px_24px_rgba(44,34,53,0.22)] lg:w-[228px]"
-                priority
-              />
-            </div>
-            <div className="absolute left-1/2 top-0 z-20 -translate-x-1/2">
-              <Image
-                src="/images/app-screenshots/manage-groups-iphone.png"
-                alt="VineMe manage groups view"
-                width={1125}
-                height={2279}
-                className="h-auto w-[228px] drop-shadow-[0_24px_30px_rgba(44,34,53,0.34)] lg:w-[251px]"
-                priority
-              />
-            </div>
+            <p className="relative z-10 mt-4 rounded-full bg-white/90 px-4 py-2 text-lg font-medium leading-snug text-brand-dark">
+              Share VineMe
+            </p>
           </div>
         </div>
       </div>
