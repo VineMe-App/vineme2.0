@@ -15,7 +15,9 @@ export type FollowUpStage =
   | "invited"
   | "attended";
 
-export function getFollowUpStage(person: FollowUp): FollowUpStage {
+export function getFollowUpStage(
+  person: Pick<FollowUp, "progress">,
+): FollowUpStage {
   if (person.progress.attended) return "attended";
   if (person.progress.invited) return "invited";
   if (person.progress.reachedOut) return "reached-out";

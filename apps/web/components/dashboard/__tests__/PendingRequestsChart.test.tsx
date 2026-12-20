@@ -5,7 +5,11 @@ import {
   buildRows,
   PendingRequestsChart,
 } from '@/components/dashboard/PendingRequestsChart';
-import type { FollowUp, FollowUpState } from '@/lib/dashboard/types';
+import type {
+  FollowUp,
+  FollowUpState,
+  PendingRequestChartItem,
+} from '@/lib/dashboard/types';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -102,5 +106,35 @@ describe('PendingRequestsChart', () => {
         '[aria-label="Beta, Needs attention: 2 requests"]'
       )
     ).not.toBeNull();
+  });
+
+  it('accepts minimal PendingRequestChartItem records and toggles table view', () => {
+    const minimalItems: PendingRequestChartItem[] = [
+      {
+        group: 'Alpha',
+        followUp: 'on_track',
+        progress: { reachedOut: 'Mon', invited: null, attended: null },
+      },
+      {
+        group: 'Alpha',
+        followUp: 'needs_attention',
+        progress: { reachedOut: null, invited: null, attended: null },
+      },
+    ];
+
+    act(() => {
+      root.render(
+        <PendingRequestsChart people={minimalItems} hasError={false} />
+      );
+    });
+
+    expect(groupOrder()).toEqual(['Alpha']);
+    const toggle = [...container.querySelectorAll('button')].find(
+      (el) => el.textContent === 'View as table'
+    ) as HTMLElement;
+    act(() => toggle.click());
+
+    expect(container.querySelector('table')?.textContent).toContain('Alpha');
+    expect(container.querySelector('table')?.textContent).toContain('2');
   });
 });

@@ -6,6 +6,12 @@ export type FollowUpState =
   | "on_track"
   | "needs_attention";
 
+export interface PendingRequestChartItem {
+  group: string;
+  followUp: FollowUpState;
+  progress: Record<FollowUpStep, string | null>;
+}
+
 export interface FollowUp {
   id: string;
   userId: string;

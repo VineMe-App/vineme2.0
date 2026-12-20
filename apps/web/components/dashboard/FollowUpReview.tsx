@@ -7,7 +7,7 @@ import {
   addFollowUpNote,
   toggleFollowUpStep,
 } from "@/lib/dashboard/follow-up-utils";
-import { fetchContactPhone, fetchFollowUps } from "@/lib/dashboard/queries";
+import { fetchContactPhone, fetchFollowUpById } from "@/lib/dashboard/queries";
 import type { FollowUp } from "@/lib/dashboard/types";
 
 /**
@@ -29,9 +29,8 @@ export function FollowUpReview({
     if (!requestId) return;
     let isMounted = true;
 
-    fetchFollowUps(admin)
-      .then(async (followUps) => {
-        const found = followUps.find((followUp) => followUp.id === requestId);
+    fetchFollowUpById(admin, requestId)
+      .then(async (found) => {
         if (!found) return null;
         // Phone numbers are private, so look one up only when the drawer opens.
         const phone = await fetchContactPhone(admin, found.userId).catch(

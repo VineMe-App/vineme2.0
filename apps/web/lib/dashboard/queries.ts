@@ -2,9 +2,11 @@ import type { AdminContextValue } from "@/lib/dashboard/admin-context";
 import type {
   FollowUp,
   FollowUpState,
+  FollowUpStep,
   Group,
   Member,
   OverviewData,
+  PendingRequestChartItem,
   InsightsGroup,
   InsightsPerson,
   InsightsRequest,
@@ -510,6 +512,31 @@ export async function fetchGroups(admin: AdminContextValue): Promise<Group[]> {
     .sort((a, b) => b.pendingFollowUps - a.pendingFollowUps);
 }
 
+/** Max membership UUIDs per PostgREST `.in()` filter to stay well under URL limits. */
+export const NOTES_MEMBERSHIP_CHUNK_SIZE = 100;
+
+const FOLLOW_UP_NOTE_TYPES = ["manual", "journey_status_change"] as const;
+
+const followUpRequestColumns =
+  "request_id, person_id, person_name, person_avatar_url, group_id, group_title, leaders, role, status, stage, requested_at, reached_out_at, spoken_to_at, attended_at, last_action_at, limit_days, days_until_due, follow_up";
+
+const pendingChartRequestColumns =
+  "request_id, group_title, stage, reached_out_at, spoken_to_at, attended_at, follow_up";
+
+const followUpNoteColumns =
+  "membership_id, note_type, note_text, new_journey_status, created_at, groups!inner(church_id)";
+
+type PendingChartRequestRow = Pick<
+  RequestRow,
+  | "request_id"
+  | "group_title"
+  | "stage"
+  | "reached_out_at"
+  | "spoken_to_at"
+  | "attended_at"
+  | "follow_up"
+>;
+
 type NoteRow = {
   membership_id: string;
   note_type: string;
@@ -528,106 +555,211 @@ function dueReason(stage: number, limitDays: number | null): string | undefined 
   return `Follow up within ${limitDays} days of the last action`;
 }
 
+function buildProgress(
+  row: Pick<
+    RequestRow,
+    "stage" | "reached_out_at" | "spoken_to_at" | "attended_at"
+  >,
+): Record<FollowUpStep, string | null> {
+  const stage = row.stage ?? 0;
+  const stageDate = (at: string | null) => (at ? formatDay(at) : "earlier");
+  return {
+    reachedOut: stage >= 1 ? stageDate(row.reached_out_at) : null,
+    invited: stage >= 2 ? stageDate(row.spoken_to_at) : null,
+    attended: stage >= 3 ? stageDate(row.attended_at) : null,
+  };
+}
+
+function toFollowUp(row: RequestRow, notes: NoteRow[], now: number): FollowUp {
+  // Only notes from this request, not an earlier one on the same row.
+  const history = notes.filter((note) => note.created_at >= row.requested_at);
+  const stage = row.stage ?? 0;
+  const lastJourneyNote = history
+    .filter((note) => note.note_type === "journey_status_change")
+    .at(-1);
+  const needsAttention = row.follow_up === "needs_attention";
+  const leaderNames = (row.leaders ?? [])
+    .map((leader) => leader.name)
+    .filter((name): name is string => Boolean(name));
+
+  return {
+    id: row.request_id,
+    userId: row.person_id,
+    name: row.person_name || "Unnamed",
+    avatarUrl: row.person_avatar_url || null,
+    group: row.group_title,
+    groupId: row.group_id,
+    leader: leaderNames.join(" & ") || "No leader yet",
+    requestedOn: formatDay(row.requested_at),
+    requestedAt: row.requested_at,
+    requestedDaysAgo: daysSince(row.requested_at, now),
+    followUp: row.follow_up ?? "needs_first_contact",
+    overdueDays:
+      needsAttention && row.days_until_due != null
+        ? Math.max(1, -row.days_until_due)
+        : undefined,
+    dueInDays:
+      !needsAttention && row.days_until_due != null
+        ? Math.max(0, row.days_until_due)
+        : undefined,
+    dueReason: dueReason(stage, row.limit_days),
+    phone: "",
+    progress: buildProgress(row),
+    lastUpdatedOn: lastJourneyNote
+      ? formatDay(lastJourneyNote.created_at)
+      : undefined,
+    lastUpdateNote: lastJourneyNote?.note_text ?? undefined,
+    notes: history
+      .filter((note) => note.note_type === "manual" && note.note_text)
+      .map((note) => note.note_text as string),
+    outcome: "active" as const,
+  };
+}
+
 /**
- * Every pending request, from `dashboard_requests`, with its stage dates and
- * follow-up state. Notes are only loaded for their text.
+ * Minimal pending request fields for the Overview chart, from
+ * `dashboard_requests` only (no notes query).
  */
-export async function fetchFollowUps(
+export async function fetchPendingRequestsForChart(
   admin: AdminContextValue,
-): Promise<FollowUp[]> {
-  const { supabase, churchId } = admin;
-  const [requests, notes] = await Promise.all([
-    fetchAllRows<RequestRow>((from, to, includeCount) =>
+): Promise<PendingRequestChartItem[]> {
+  const rows = await fetchAllRows<PendingChartRequestRow>(
+    (from, to, includeCount) =>
       inScope(
-        supabase
+        admin.supabase
           .from("dashboard_requests")
           .select(
-            "request_id, person_id, person_name, person_avatar_url, group_id, group_title, leaders, role, status, stage, requested_at, reached_out_at, spoken_to_at, attended_at, last_action_at, limit_days, days_until_due, follow_up",
+            pendingChartRequestColumns,
             includeCount ? { count: "exact" } : undefined,
           ),
         admin,
       )
         .eq("status", "pending")
-        .order("requested_at", { ascending: true })
         .order("request_id", { ascending: true })
         .range(from, to),
-    ),
-    fetchAllRows<NoteRow>((from, to, includeCount) =>
+  );
+
+  return rows.map((row) => ({
+    group: row.group_title,
+    followUp: row.follow_up ?? "needs_first_contact",
+    progress: buildProgress(row),
+  }));
+}
+
+/**
+ * One pending request by ID, from `dashboard_requests`, with only the notes
+ * belonging to that `membership_id` since `requested_at`.
+ */
+export async function fetchFollowUpById(
+  admin: AdminContextValue,
+  requestId: string,
+): Promise<FollowUp | null> {
+  const { supabase, churchId } = admin;
+  const result = await inScope(
+    supabase.from("dashboard_requests").select(followUpRequestColumns),
+    admin,
+  )
+    .eq("request_id", requestId)
+    .eq("status", "pending")
+    .maybeSingle();
+  check(result);
+  if (!result.data) return null;
+
+  const row = result.data as unknown as RequestRow;
+  const notes = await fetchAllRows<NoteRow>((from, to, includeCount) =>
+    supabase
+      .from("group_membership_notes")
+      .select(
+        followUpNoteColumns,
+        includeCount ? { count: "exact" } : undefined,
+      )
+      .eq("groups.church_id", churchId)
+      .eq("membership_id", requestId)
+      .in("note_type", [...FOLLOW_UP_NOTE_TYPES])
+      .gte("created_at", row.requested_at)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
+
+  return toFollowUp(row, notes, Date.now());
+}
+
+/**
+ * Every pending request, from `dashboard_requests`, with its stage dates and
+ * follow-up state. Notes are fetched only for pending membership IDs in
+ * bounded chunks.
+ */
+export async function fetchFollowUps(
+  admin: AdminContextValue,
+): Promise<FollowUp[]> {
+  const { supabase, churchId } = admin;
+  const requests = await fetchAllRows<RequestRow>((from, to, includeCount) =>
+    inScope(
       supabase
-        .from("group_membership_notes")
+        .from("dashboard_requests")
         .select(
-          "membership_id, note_type, note_text, new_journey_status, created_at, groups!inner(church_id)",
+          followUpRequestColumns,
           includeCount ? { count: "exact" } : undefined,
-        )
-        .eq("groups.church_id", churchId)
-        .in("note_type", ["manual", "journey_status_change"])
-        .order("created_at", { ascending: true })
-        .order("id", { ascending: true })
-        .range(from, to),
+        ),
+      admin,
+    )
+      .eq("status", "pending")
+      .order("requested_at", { ascending: true })
+      .order("request_id", { ascending: true })
+      .range(from, to),
+  );
+
+  if (requests.length === 0) return [];
+
+  let minRequestedAt = requests[0].requested_at;
+  let minRequestedMs = new Date(minRequestedAt).getTime();
+  for (let i = 1; i < requests.length; i += 1) {
+    const candidate = requests[i].requested_at;
+    const candidateMs = new Date(candidate).getTime();
+    if (candidateMs < minRequestedMs) {
+      minRequestedAt = candidate;
+      minRequestedMs = candidateMs;
+    }
+  }
+
+  const membershipIds = [...new Set(requests.map((row) => row.request_id))];
+  const chunks: string[][] = [];
+  for (let i = 0; i < membershipIds.length; i += NOTES_MEMBERSHIP_CHUNK_SIZE) {
+    chunks.push(membershipIds.slice(i, i + NOTES_MEMBERSHIP_CHUNK_SIZE));
+  }
+
+  const noteChunks = await Promise.all(
+    chunks.map((chunk) =>
+      fetchAllRows<NoteRow>((from, to, includeCount) =>
+        supabase
+          .from("group_membership_notes")
+          .select(
+            followUpNoteColumns,
+            includeCount ? { count: "exact" } : undefined,
+          )
+          .eq("groups.church_id", churchId)
+          .in("membership_id", chunk)
+          .in("note_type", [...FOLLOW_UP_NOTE_TYPES])
+          .gte("created_at", minRequestedAt)
+          .order("created_at", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
     ),
-  ]);
+  );
 
   const notesByMembership = new Map<string, NoteRow[]>();
-  for (const note of notes) {
+  for (const note of noteChunks.flat()) {
     const list = notesByMembership.get(note.membership_id) ?? [];
     list.push(note);
     notesByMembership.set(note.membership_id, list);
   }
 
   const now = Date.now();
-
-  return requests.map((row) => {
-    // Only notes from this request, not an earlier one on the same row.
-    const history = (notesByMembership.get(row.request_id) ?? []).filter(
-      (note) => note.created_at >= row.requested_at,
-    );
-    const stage = row.stage ?? 0;
-    const stageDate = (at: string | null) => (at ? formatDay(at) : "earlier");
-    const lastJourneyNote = history
-      .filter((note) => note.note_type === "journey_status_change")
-      .at(-1);
-    const needsAttention = row.follow_up === "needs_attention";
-    const leaderNames = (row.leaders ?? [])
-      .map((leader) => leader.name)
-      .filter((name): name is string => Boolean(name));
-
-    return {
-      id: row.request_id,
-      userId: row.person_id,
-      name: row.person_name || "Unnamed",
-      avatarUrl: row.person_avatar_url || null,
-      group: row.group_title,
-      groupId: row.group_id,
-      leader: leaderNames.join(" & ") || "No leader yet",
-      requestedOn: formatDay(row.requested_at),
-      requestedAt: row.requested_at,
-      requestedDaysAgo: daysSince(row.requested_at, now),
-      followUp: row.follow_up ?? "needs_first_contact",
-      overdueDays:
-        needsAttention && row.days_until_due != null
-          ? Math.max(1, -row.days_until_due)
-          : undefined,
-      dueInDays:
-        !needsAttention && row.days_until_due != null
-          ? Math.max(0, row.days_until_due)
-          : undefined,
-      dueReason: dueReason(stage, row.limit_days),
-      phone: "",
-      progress: {
-        reachedOut: stage >= 1 ? stageDate(row.reached_out_at) : null,
-        invited: stage >= 2 ? stageDate(row.spoken_to_at) : null,
-        attended: stage >= 3 ? stageDate(row.attended_at) : null,
-      },
-      lastUpdatedOn: lastJourneyNote
-        ? formatDay(lastJourneyNote.created_at)
-        : undefined,
-      lastUpdateNote: lastJourneyNote?.note_text ?? undefined,
-      notes: history
-        .filter((note) => note.note_type === "manual" && note.note_text)
-        .map((note) => note.note_text as string),
-      outcome: "active" as const,
-    };
-  });
+  return requests.map((row) =>
+    toFollowUp(row, notesByMembership.get(row.request_id) ?? [], now),
+  );
 }
 
 /**

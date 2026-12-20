@@ -21,7 +21,10 @@ import {
 } from "@/components/ui/table";
 import { PendingRequestsChart } from "@/components/dashboard/PendingRequestsChart";
 import { useAdmin } from "@/lib/dashboard/admin-context";
-import { fetchFollowUps, fetchOverview } from "@/lib/dashboard/queries";
+import {
+  fetchOverview,
+  fetchPendingRequestsForChart,
+} from "@/lib/dashboard/queries";
 import { useDashboardQuery } from "@/lib/dashboard/use-dashboard-query";
 import { DashboardPage } from "@/components/dashboard/DashboardPage";
 import { requestStatuses } from "@/lib/dashboard/terms";
@@ -40,7 +43,7 @@ export default function OverviewPage() {
     setSelectedId(id);
     setIsSheetOpen(true);
   };
-  const followUps = useDashboardQuery(fetchFollowUps);
+  const pendingChart = useDashboardQuery(fetchPendingRequestsForChart);
   const stats = [
     ["Total users", overview?.totalPeople],
     [`${requestStatuses.pending.label} requests`, overview?.pendingFollowUps],
@@ -79,8 +82,8 @@ export default function OverviewPage() {
 
       <div className="mt-8">
         <PendingRequestsChart
-          people={followUps.data}
-          hasError={followUps.status === "error"}
+          people={pendingChart.data}
+          hasError={pendingChart.status === "error"}
         />
       </div>
 
