@@ -1,4 +1,4 @@
-import Image from "next/image";
+import PhoneMockupFan from "@/components/shared/PhoneMockupFan";
 
 type TestimonialProps = {
   quote: string;
@@ -51,70 +51,14 @@ export default function ProductOverview() {
         </div>
 
         <div className="flex flex-col">
-        {/* MOBILE: two-phone fan */}
-        <div className="relative mx-auto h-[420px] w-full max-w-sm md:hidden">
-          <div className="absolute left-1/2 top-0 z-10 -translate-x-[calc(25%-25px)] rotate-[12deg]">
-            <Image
-              src="/images/app-screenshots/maps-iphone.png"
-              alt="VineMe map view"
-              width={1125}
-              height={2279}
-              className="h-auto w-[210px] drop-shadow-[0_18px_24px_rgba(44,34,53,0.22)]"
-              priority
-            />
-          </div>
-          <div className="absolute left-1/2 top-4 z-20 -translate-x-[calc(60%+25px)] -rotate-[8deg]">
-            <Image
-              src="/images/app-screenshots/manage-groups-iphone.png"
-              alt="VineMe manage groups view"
-              width={1125}
-              height={2279}
-              className="h-auto w-[230px] drop-shadow-[0_24px_30px_rgba(44,34,53,0.34)]"
-              priority
-            />
-          </div>
-        </div>
+          <PhoneMockupFan className="md:translate-x-[50px] md:translate-y-[50px]" />
 
-        {/* DESKTOP: three-phone fan */}
-        <div className="relative hidden h-[560px] w-full translate-x-[50px] translate-y-[50px] md:block lg:h-[590px]">
-          <div className="absolute left-1/2 top-0 z-10 -translate-x-[calc(110%+25px)] -rotate-[14deg]">
-            <Image
-              src="/images/app-screenshots/maps-iphone.png"
-              alt="VineMe map view"
-              width={1125}
-              height={2279}
-              className="h-auto w-[209px] drop-shadow-[0_18px_24px_rgba(44,34,53,0.22)] lg:w-[228px]"
-              priority
-            />
-          </div>
-          <div className="absolute left-1/2 top-0 z-10 translate-x-[calc(10%+25px)] rotate-[14deg]">
-            <Image
-              src="/images/app-screenshots/home-page-iphone.png"
-              alt="VineMe home page showing user's groups"
-              width={1125}
-              height={2279}
-              className="h-auto w-[209px] drop-shadow-[0_18px_24px_rgba(44,34,53,0.22)] lg:w-[228px]"
-              priority
-            />
-          </div>
-          <div className="absolute left-1/2 top-0 z-20 -translate-x-1/2">
-            <Image
-              src="/images/app-screenshots/manage-groups-iphone.png"
-              alt="VineMe manage groups view"
-              width={1125}
-              height={2279}
-              className="h-auto w-[228px] drop-shadow-[0_24px_30px_rgba(44,34,53,0.34)] lg:w-[251px]"
-              priority
-            />
-          </div>
-        </div>
-
-        <p className="-mt-8 max-w-2xl text-center text-lg leading-8 text-brand-dark/80 sm:text-xl md:mt-2 md:translate-x-[50px]">
-          I am the Vine, you are the branches
-          <span className="block text-brand-pink md:inline">
-            {" "}John 15:5
-          </span>
-        </p>
+          <p className="-mt-8 max-w-2xl text-center text-lg leading-8 text-brand-dark/80 sm:text-xl md:mt-2 md:translate-x-[50px]">
+            I am the Vine, you are the branches
+            <span className="block text-brand-pink md:inline">
+              {" "}John 15:5
+            </span>
+          </p>
         </div>
       </div>
     </section>
