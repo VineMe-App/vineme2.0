@@ -24,6 +24,10 @@ We will keep every "can this person see that profile?" rule in `public.can_view_
 - the person is an active leader or admin of an approved group
 - the person has a membership row in an approved group where the caller is an active member (fellow members, and requesters as seen by that group's leaders)
 - one of them referred the other
+- the person hosts a public event
+- Focus Festival: the person hosts a tent or drives a car, or has applied to the caller's tent or car
+
+The last two rules don't need a shared church, so they let people see profiles across churches.
 
 A friend request can only be sent to someone the sender can already see (`friendships` INSERT policy). Only the recipient can accept or reject it. A trigger stops clients changing `user_id`, `friend_id` or `created_at`, or moving a request out of `accepted`.
 
