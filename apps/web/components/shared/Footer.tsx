@@ -33,6 +33,7 @@ export default function Footer() {
             <div className="mt-3 hidden flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-500 md:mt-0 md:flex">
               <Link
                 href="/legal/end-user-terms"
+                prefetch={false}
                 className="transition-colors hover:text-neutral-700"
               >
                 End User Terms
@@ -40,6 +41,7 @@ export default function Footer() {
               <span aria-hidden="true">·</span>
               <Link
                 href="/legal/church-terms"
+                prefetch={false}
                 className="transition-colors hover:text-neutral-700"
               >
                 Church Terms
@@ -47,6 +49,7 @@ export default function Footer() {
               <span aria-hidden="true">·</span>
               <Link
                 href="/legal/privacy-policy"
+                prefetch={false}
                 className="transition-colors hover:text-neutral-700"
               >
                 Privacy Policy
@@ -64,6 +67,7 @@ export default function Footer() {
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-500 md:hidden">
             <Link
               href="/legal/end-user-terms"
+              prefetch={false}
               className="transition-colors hover:text-neutral-700"
             >
               End User Terms
@@ -71,6 +75,7 @@ export default function Footer() {
             <span aria-hidden="true">·</span>
             <Link
               href="/legal/church-terms"
+              prefetch={false}
               className="transition-colors hover:text-neutral-700"
             >
               Church Terms
@@ -78,6 +83,7 @@ export default function Footer() {
             <span aria-hidden="true">·</span>
             <Link
               href="/legal/privacy-policy"
+              prefetch={false}
               className="transition-colors hover:text-neutral-700"
             >
               Privacy Policy
