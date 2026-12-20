@@ -10,6 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryProvider } from '@/providers/QueryProvider';
 import { AuthProvider } from '@/providers/AuthProvider';
 import { AnalyticsProvider } from '@/providers/AnalyticsProvider';
+import { NotificationRealtimeProvider } from '@/providers/NotificationRealtimeProvider';
 import { ThemeProvider } from '@/theme/provider';
 import { useAuthStore } from '@/stores/auth';
 import { STORAGE_KEYS } from '@/utils/constants';
@@ -172,7 +173,7 @@ function RootLayoutNav() {
   }, [user, userProfile, segments, isInitialized, onboardingCompleted]);
 
   return (
-    <>
+    <NotificationRealtimeProvider>
       <OfflineBanner />
       <Stack
         screenOptions={{
@@ -207,7 +208,7 @@ function RootLayoutNav() {
         />
       </Stack>
       {devToolsEnabled() && <DevToolsOverlay />}
-    </>
+    </NotificationRealtimeProvider>
   );
 }
 
