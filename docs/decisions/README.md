@@ -52,6 +52,7 @@ Don't write one for bug fixes, refactors that keep behaviour, or copy and UI twe
 | [0024](./0024-design-md-from-stitch.md) | Keep one DESIGN.md in the repo as the design source of truth | **Proposed** | 2026-12-09 |
 | [0025](./0025-run-every-test-in-ci.md) | Run every test in CI, with one runner per part of the repo | **Proposed** | 2026-12-12 |
 | [0027](./0027-posthog-product-analytics.md) | PostHog for product analytics, consent first and no personal data | **Proposed** | 2026-12-18 |
+| [0028](./0028-profile-visibility-rules.md) | Decide who can see a profile in one database function | **Proposed** | 2026-12-20 |
 | [0006](./0006-join-requests-share-contact-details-by-notice.md) | Join requests share contact details by notice, not opt-in consent | **Proposed** (confirm) | 2026-11-21 |
 | [0007](./0007-keep-own-database.md) | Keep VineMe's own database rather than relying on ChurchSuite's | **Proposed** (add reasoning) | 2026-11-21 |
 | [0008](./0008-churchsuite-contacts-only.md) | ChurchSuite sync is contacts only; group membership lives in VineMe | **Proposed** | 2026-11-21 |

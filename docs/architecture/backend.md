@@ -2,7 +2,7 @@
 
 > **Summary.** One Supabase project serves both apps. Most reads and writes go straight from the client through PostgREST, protected by RLS. Privileged work (deleting auth users, creating referred users, anything with ChurchSuite or SendGrid secrets) runs in Edge Functions. Background jobs are `pg_cron` schedules and Postgres triggers that call Edge Functions over `pg_net`.
 
-Last verified against code: 2026-12-18
+Last verified against code: 2026-12-20
 
 ## Layout
 
@@ -134,6 +134,9 @@ Per-function settings (`verify_jwt`, entrypoint, import map) live in `supabase/c
 | Default notification settings | `AFTER INSERT ON users` trigger | on insert | SQL only |
 | In-app notification triggers | `AFTER INSERT/UPDATE/DELETE` triggers on `friendships`, `groups`, `users`, `group_memberships` (`trg_notify_on_*`) | on change | SQL only (`public.notifications`) |
 | Events immutable columns guard | `BEFORE UPDATE ON events` trigger (`trg_events_guard_immutable_columns`) | on update | SQL only |
+| Groups protected columns guard | `BEFORE UPDATE ON groups` trigger (`trg_groups_guard_protected_columns`) | on update | SQL only |
+| Friendships immutable columns guard | `BEFORE UPDATE ON friendships` trigger (`trg_friendships_guard_immutable_columns`) | on update | SQL only |
+| Group memberships protected columns guard | `BEFORE UPDATE ON group_memberships` trigger (`trg_group_memberships_guard_protected_columns`) | on update | SQL only |
 
 Local helpers: `npm run cron:status`, `npm run cron:disable`, `npm run cron:enable`.
 

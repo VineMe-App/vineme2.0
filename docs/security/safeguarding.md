@@ -2,13 +2,14 @@
 
 > **Summary.** Who can see whom in VineMe, and the safeguarding questions still open. Churches will ask these as adoption grows, so answers here should point to the code that enforces them.
 
-Last verified against code: 2026-12-18
+Last verified against code: 2026-12-20
 
 ## What the system does today
 
 | Question | Today | Where |
 | --- | --- | --- |
 | Who sees a requester's contact details? | Active leaders of an **approved** group (`groups.status = 'approved'`), as soon as the request is sent. Join requests are restricted to approved groups, and the app warns first. | [ADR-0006](../decisions/0006-join-requests-share-contact-details-by-notice.md), `GroupDetail.tsx`, `get_user_contact_admin`, `can_view_user` |
+| Who can see someone's profile? | `can_view_user()` decides. You can see yourself; people in your church; church admins; accepted friends, and anyone who has sent you a friend request that is still pending; active leaders of approved groups; anyone with a membership row in an approved group you're active in; the person who referred you, or whom you referred; hosts of public events; and, for Focus Festival, every tent host and car driver, plus anyone who applied to your tent or car. The last three don't need a shared church. Superadmins see everyone. A friend request can only be sent to someone you can already see. | `can_view_user` (latest in `20261218131300_guard_group_memberships_and_approved_groups.sql`), [ADR-0028](../decisions/0028-profile-visibility-rules.md) |
 | Who sees members' contact details otherwise? | Church admins (same church) and active leaders of an approved group the member belongs to, through `get_user_contact_admin` | [backend.md](../architecture/backend.md#access-control) |
 | Are requests vetted before reaching leaders? | No. Requests go straight to leaders. | [groups & join requests](../features/groups-and-join-requests/README.md#not-built-yet) |
 | Vulnerable people | `users.is_vulnerable`, from the ChurchSuite tag, synced daily | [ADR-0005](../decisions/0005-churchsuite-source-of-truth-for-vulnerable-flag.md) |

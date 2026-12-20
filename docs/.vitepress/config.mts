@@ -157,6 +157,7 @@ const sidebar = [
       { text: '0024 DESIGN.md as design source of truth', link: '/decisions/0024-design-md-from-stitch' },
       { text: '0025 Run every test in CI', link: '/decisions/0025-run-every-test-in-ci' },
       { text: '0027 PostHog product analytics', link: '/decisions/0027-posthog-product-analytics' },
+      { text: '0028 Who can see a profile', link: '/decisions/0028-profile-visibility-rules' },
     ] },
     ],
   },

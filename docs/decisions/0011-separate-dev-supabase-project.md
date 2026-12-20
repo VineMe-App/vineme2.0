@@ -4,7 +4,7 @@
 - **Date:** 2026-12-07
 - **Deciders:** Jacob
 - **Scope:** db, infra
-- **Related:** [guides/dummy-data.md](../guides/dummy-data.md), [guides/deployment.md](../guides/deployment.md), [security/access-and-secrets.md](../security/access-and-secrets.md)
+- **Related:** [guides/dummy-data.md](../guides/dummy-data.md), [guides/deployment.md](../guides/deployment.md), [security/access-and-secrets.md](../security/access-and-secrets.md), [#451](https://github.com/VineMe-App/vineme2.0/issues/451)
 
 ## Context
 
