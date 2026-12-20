@@ -29,10 +29,10 @@ import {
   getNotificationCountWithSettings,
   deleteNotification,
   deleteMultipleNotifications,
-  subscribeToUserNotifications,
   getEnhancedNotificationSettings,
   updateEnhancedNotificationSettings,
 } from '../services/notifications';
+import { useNotificationRealtime } from '../providers/NotificationRealtimeProvider';
 import { useAuthStore } from '../stores/auth';
 import { supabase } from '../services/supabase';
 import { validateActionUrl } from '../utils/notificationFormatting';
@@ -40,7 +40,6 @@ import type {
   Notification,
   NotificationQueryOptions,
   NotificationSettings,
-  NotificationSubscription,
 } from '../types/notifications';
 
 /**
@@ -216,46 +215,10 @@ export const useNotificationPermissions = () => {
  */
 export const useEnhancedNotifications = (userId?: string) => {
   const queryClient = useQueryClient();
-  const [realtimeSubscription, setRealtimeSubscription] = useState<
-    (() => void) | null
-  >(null);
+  const { isSubscribed: isRealtimeSubscribed, userId: realtimeUserId } =
+    useNotificationRealtime();
 
-  // Real-time notification subscription management
-  useEffect(() => {
-    if (!userId) return;
-
-    const subscription = subscribeToUserNotifications({
-      userId,
-      onNotificationReceived: (notification) => {
-        // Invalidate and refetch count query to refetch with proper settings filtering
-        // This ensures the count respects notification settings
-        queryClient.invalidateQueries({
-          queryKey: ['notifications', 'count', userId, { read: false }],
-        });
-
-        // Invalidate and refetch notification lists to refresh them
-        queryClient.invalidateQueries({
-          queryKey: ['notifications', 'list', userId],
-        });
-        // Explicitly refetch to ensure new notifications appear immediately
-        queryClient.refetchQueries({
-          queryKey: ['notifications', 'list', userId],
-        });
-
-        queryClient.invalidateQueries({
-          queryKey: ['notifications', 'unread', userId],
-        });
-      },
-    });
-
-    setRealtimeSubscription(() => subscription.unsubscribe);
-
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, [userId, queryClient]);
-
-  // Get unread notification count with live updates
+  // Get unread notification count with live updates managed by NotificationRealtimeProvider
   const {
     data: unreadCount,
     isLoading: isLoadingCount,
@@ -265,7 +228,6 @@ export const useEnhancedNotifications = (userId?: string) => {
     queryKey: ['notifications', 'count', userId, { read: false }],
     queryFn: () => getNotificationCountWithSettings(userId!, { read: false }),
     enabled: !!userId,
-    refetchInterval: 30000, // Fallback polling every 30 seconds
   });
 
   // Get paginated notifications with infinite query
@@ -305,7 +267,6 @@ export const useEnhancedNotifications = (userId?: string) => {
     },
     enabled: !!userId,
     refetchOnMount: true,
-    refetchOnWindowFocus: true,
   });
 
   // Get unread notifications
@@ -576,7 +537,7 @@ export const useEnhancedNotifications = (userId?: string) => {
     error: notificationsError || countError || unreadError,
 
     // Real-time subscription status
-    isSubscribed: !!realtimeSubscription,
+    isSubscribed: !!userId && isRealtimeSubscribed && realtimeUserId === userId,
   };
 };
 
@@ -821,7 +782,15 @@ export const useNotificationPanel = (userId?: string) => {
  * Specialized hook for notification badge count management
  */
 export const useNotificationBadge = (userId?: string) => {
-  const { unreadCount, isLoading, error } = useEnhancedNotifications(userId);
+  const {
+    data: unreadCount,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ['notifications', 'count', userId, { read: false }],
+    queryFn: () => getNotificationCountWithSettings(userId!, { read: false }),
+    enabled: !!userId,
+  });
 
   // Ensure unreadCount is always a number (default to 0 if undefined or null)
   const count = typeof unreadCount === 'number' ? unreadCount : 0;

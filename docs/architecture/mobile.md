@@ -40,7 +40,7 @@ flowchart TB
 | Permissions | `services/permissions.ts`, `hooks/usePermissions.ts` | Role checks for admin / leader UI |
 | Groups & join requests | `services/groups.ts`, `services/joinRequests.ts`, `hooks/useGroups.ts`, `hooks/useJoinRequests.ts` | |
 | Referrals | `services/referrals.ts`, `services/referralDatabase.ts` | Calls `create-referred-user`. See [features/referrals](../features/referrals/README.md) |
-| Notifications | `services/notifications.ts`, `hooks/useNotifications.ts` | Expo push token registration |
+| Notifications | `services/notifications.ts`, `hooks/useNotifications.ts`, `providers/NotificationRealtimeProvider.tsx` | Expo push token registration and centralized Realtime sync |
 | Feature flags | `hooks/useFeatureFlag.ts` | supaflag RPC |
 | Theme / UI | `src/theme/`, `src/components/ui/` | Own READMEs: [theme](../../apps/mobile/src/theme/README.md), [ui](../../apps/mobile/src/components/ui/README.md) |
 | Errors | `utils/globalErrorHandler.ts`, Sentry in `app/_layout.tsx` | |
