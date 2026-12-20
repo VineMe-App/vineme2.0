@@ -281,9 +281,61 @@ export const useEnhancedNotifications = (userId?: string) => {
     enabled: !!userId,
   });
 
+  const getUnreadDecrementCount = (
+    notificationIds: string[],
+    assumeUnreadIfUncached: boolean
+  ): number => {
+    const uniqueIds = Array.from(new Set(notificationIds));
+    const listData = queryClient.getQueryData<
+      InfiniteData<{
+        notifications: Notification[];
+        hasMore: boolean;
+        total: number;
+      }>
+    >(['notifications', 'list', userId]);
+    const cachedById = new Map<string, Notification>();
+
+    listData?.pages?.forEach((page) => {
+      page.notifications.forEach((notification) => {
+        cachedById.set(notification.id, notification);
+      });
+    });
+    unreadNotifications?.forEach((notification) => {
+      if (!cachedById.has(notification.id)) {
+        cachedById.set(notification.id, notification);
+      }
+    });
+
+    return uniqueIds.reduce((count, id) => {
+      const cached = cachedById.get(id);
+      if (!cached) {
+        return assumeUnreadIfUncached ? count + 1 : count;
+      }
+      return cached.read ? count : count + 1;
+    }, 0);
+  };
+
   // Mark notification as read mutation
   const markAsReadMutation = useMutation({
     mutationFn: markNotificationAsRead,
+    onMutate: async (notificationId: string) => {
+      const countQueryKey = ['notifications', 'count', userId, { read: false }];
+      await queryClient.cancelQueries({ queryKey: countQueryKey });
+      const previousCount = queryClient.getQueryData<number>(countQueryKey);
+      const decrementBy = getUnreadDecrementCount([notificationId], true);
+
+      if (decrementBy > 0) {
+        queryClient.setQueryData(
+          countQueryKey,
+          (oldCount: number | undefined) =>
+            typeof oldCount === 'number'
+              ? Math.max(0, oldCount - decrementBy)
+              : oldCount
+        );
+      }
+
+      return { previousCount };
+    },
     onSuccess: (_, notificationId) => {
       // Update the notification in the cache
       queryClient.setQueryData(
@@ -310,16 +362,20 @@ export const useEnhancedNotifications = (userId?: string) => {
         }
       );
 
-      // Update unread count
-      queryClient.setQueryData(
-        ['notifications', 'count', userId, { read: false }],
-        (oldCount: number = 0) => Math.max(0, oldCount - 1)
-      );
-
-      // Invalidate unread notifications
+      // Reconcile unread count and unread notifications with server state
+      queryClient.invalidateQueries({
+        queryKey: ['notifications', 'count', userId, { read: false }],
+      });
       queryClient.invalidateQueries({
         queryKey: ['notifications', 'unread', userId],
       });
+    },
+    onError: (_error, _notificationId, context) => {
+      const countQueryKey = ['notifications', 'count', userId, { read: false }];
+      if (context?.previousCount !== undefined) {
+        queryClient.setQueryData(countQueryKey, context.previousCount);
+      }
+      queryClient.invalidateQueries({ queryKey: countQueryKey });
     },
   });
 
@@ -327,6 +383,24 @@ export const useEnhancedNotifications = (userId?: string) => {
   const markMultipleAsReadMutation = useMutation({
     mutationFn: (notificationIds: string[]) =>
       markNotificationsAsRead(notificationIds),
+    onMutate: async (notificationIds: string[]) => {
+      const countQueryKey = ['notifications', 'count', userId, { read: false }];
+      await queryClient.cancelQueries({ queryKey: countQueryKey });
+      const previousCount = queryClient.getQueryData<number>(countQueryKey);
+      const decrementBy = getUnreadDecrementCount(notificationIds, true);
+
+      if (decrementBy > 0) {
+        queryClient.setQueryData(
+          countQueryKey,
+          (oldCount: number | undefined) =>
+            typeof oldCount === 'number'
+              ? Math.max(0, oldCount - decrementBy)
+              : oldCount
+        );
+      }
+
+      return { previousCount };
+    },
     onSuccess: (_, notificationIds) => {
       // Update notifications in cache
       queryClient.setQueryData(
@@ -353,22 +427,35 @@ export const useEnhancedNotifications = (userId?: string) => {
         }
       );
 
-      // Update unread count
-      queryClient.setQueryData(
-        ['notifications', 'count', userId, { read: false }],
-        (oldCount: number = 0) => Math.max(0, oldCount - notificationIds.length)
-      );
-
-      // Invalidate unread notifications
+      // Reconcile unread count and unread notifications with server state
+      queryClient.invalidateQueries({
+        queryKey: ['notifications', 'count', userId, { read: false }],
+      });
       queryClient.invalidateQueries({
         queryKey: ['notifications', 'unread', userId],
       });
+    },
+    onError: (_error, _notificationIds, context) => {
+      const countQueryKey = ['notifications', 'count', userId, { read: false }];
+      if (context?.previousCount !== undefined) {
+        queryClient.setQueryData(countQueryKey, context.previousCount);
+      }
+      queryClient.invalidateQueries({ queryKey: countQueryKey });
     },
   });
 
   // Mark all notifications as read mutation
   const markAllAsReadMutation = useMutation({
     mutationFn: () => markAllNotificationsAsRead(userId!),
+    onMutate: async () => {
+      const countQueryKey = ['notifications', 'count', userId, { read: false }];
+      await queryClient.cancelQueries({ queryKey: countQueryKey });
+      const previousCount = queryClient.getQueryData<number>(countQueryKey);
+
+      queryClient.setQueryData(countQueryKey, 0);
+
+      return { previousCount };
+    },
     onSuccess: () => {
       // Update all notifications in cache to read
       queryClient.setQueryData(
@@ -392,22 +479,44 @@ export const useEnhancedNotifications = (userId?: string) => {
         }
       );
 
-      // Reset unread count to 0
-      queryClient.setQueryData(
-        ['notifications', 'count', userId, { read: false }],
-        0
-      );
-
-      // Invalidate unread notifications
+      // Reconcile unread count and unread notifications with server state
+      queryClient.invalidateQueries({
+        queryKey: ['notifications', 'count', userId, { read: false }],
+      });
       queryClient.invalidateQueries({
         queryKey: ['notifications', 'unread', userId],
       });
+    },
+    onError: (_error, _variables, context) => {
+      const countQueryKey = ['notifications', 'count', userId, { read: false }];
+      if (context?.previousCount !== undefined) {
+        queryClient.setQueryData(countQueryKey, context.previousCount);
+      }
+      queryClient.invalidateQueries({ queryKey: countQueryKey });
     },
   });
 
   // Delete notification mutation
   const deleteNotificationMutation = useMutation({
     mutationFn: deleteNotification,
+    onMutate: async (notificationId: string) => {
+      const countQueryKey = ['notifications', 'count', userId, { read: false }];
+      await queryClient.cancelQueries({ queryKey: countQueryKey });
+      const previousCount = queryClient.getQueryData<number>(countQueryKey);
+      const decrementBy = getUnreadDecrementCount([notificationId], false);
+
+      if (decrementBy > 0) {
+        queryClient.setQueryData(
+          countQueryKey,
+          (oldCount: number | undefined) =>
+            typeof oldCount === 'number'
+              ? Math.max(0, oldCount - decrementBy)
+              : oldCount
+        );
+      }
+
+      return { previousCount };
+    },
     onSuccess: (_, notificationId) => {
       // Remove notification from cache
       queryClient.setQueryData(
@@ -428,21 +537,20 @@ export const useEnhancedNotifications = (userId?: string) => {
         }
       );
 
-      // Update unread count if notification was unread
-      const wasUnread = unreadNotifications?.some(
-        (n) => n.id === notificationId && !n.read
-      );
-      if (wasUnread) {
-        queryClient.setQueryData(
-          ['notifications', 'count', userId, { read: false }],
-          (oldCount: number = 0) => Math.max(0, oldCount - 1)
-        );
-      }
-
-      // Invalidate unread notifications
+      // Reconcile unread count and unread notifications with server state
+      queryClient.invalidateQueries({
+        queryKey: ['notifications', 'count', userId, { read: false }],
+      });
       queryClient.invalidateQueries({
         queryKey: ['notifications', 'unread', userId],
       });
+    },
+    onError: (_error, _notificationId, context) => {
+      const countQueryKey = ['notifications', 'count', userId, { read: false }];
+      if (context?.previousCount !== undefined) {
+        queryClient.setQueryData(countQueryKey, context.previousCount);
+      }
+      queryClient.invalidateQueries({ queryKey: countQueryKey });
     },
   });
 
@@ -450,6 +558,24 @@ export const useEnhancedNotifications = (userId?: string) => {
   const deleteMultipleMutation = useMutation({
     mutationFn: (notificationIds: string[]) =>
       deleteMultipleNotifications(notificationIds),
+    onMutate: async (notificationIds: string[]) => {
+      const countQueryKey = ['notifications', 'count', userId, { read: false }];
+      await queryClient.cancelQueries({ queryKey: countQueryKey });
+      const previousCount = queryClient.getQueryData<number>(countQueryKey);
+      const decrementBy = getUnreadDecrementCount(notificationIds, false);
+
+      if (decrementBy > 0) {
+        queryClient.setQueryData(
+          countQueryKey,
+          (oldCount: number | undefined) =>
+            typeof oldCount === 'number'
+              ? Math.max(0, oldCount - decrementBy)
+              : oldCount
+        );
+      }
+
+      return { previousCount };
+    },
     onSuccess: (_, notificationIds) => {
       // Remove notifications from cache
       queryClient.setQueryData(
@@ -470,23 +596,20 @@ export const useEnhancedNotifications = (userId?: string) => {
         }
       );
 
-      // Update unread count for deleted unread notifications
-      const deletedUnreadCount =
-        unreadNotifications?.filter(
-          (n) => notificationIds.includes(n.id) && !n.read
-        ).length || 0;
-
-      if (deletedUnreadCount > 0) {
-        queryClient.setQueryData(
-          ['notifications', 'count', userId, { read: false }],
-          (oldCount: number = 0) => Math.max(0, oldCount - deletedUnreadCount)
-        );
-      }
-
-      // Invalidate unread notifications
+      // Reconcile unread count and unread notifications with server state
+      queryClient.invalidateQueries({
+        queryKey: ['notifications', 'count', userId, { read: false }],
+      });
       queryClient.invalidateQueries({
         queryKey: ['notifications', 'unread', userId],
       });
+    },
+    onError: (_error, _notificationIds, context) => {
+      const countQueryKey = ['notifications', 'count', userId, { read: false }];
+      if (context?.previousCount !== undefined) {
+        queryClient.setQueryData(countQueryKey, context.previousCount);
+      }
+      queryClient.invalidateQueries({ queryKey: countQueryKey });
     },
   });
 

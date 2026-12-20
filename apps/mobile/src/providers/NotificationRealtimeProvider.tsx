@@ -74,6 +74,8 @@ export function NotificationRealtimeProvider(
     }
 
     let isActive = true;
+    let hasSubscribedOnce = false;
+    let shouldReconcileOnSubscribe = false;
     setConnectionState('CLOSED');
 
     const invalidateNotifications = () => {
@@ -98,6 +100,20 @@ export function NotificationRealtimeProvider(
       onConnectionStateChange: (state) => {
         if (!isActive) return;
         setConnectionState(state);
+
+        if (state === 'SUBSCRIBED') {
+          if (shouldReconcileOnSubscribe) {
+            shouldReconcileOnSubscribe = false;
+            invalidateNotifications();
+          }
+          hasSubscribedOnce = true;
+        } else if (
+          hasSubscribedOnce ||
+          state === 'TIMED_OUT' ||
+          state === 'CHANNEL_ERROR'
+        ) {
+          shouldReconcileOnSubscribe = true;
+        }
       },
     });
 

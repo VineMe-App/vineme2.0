@@ -141,6 +141,12 @@ const mockGetUserNotificationsPaginatedWithSettings = jest.fn(
 const mockGetUnreadNotificationsWithSettings = jest.fn(
   async (_userId: string) => []
 );
+const mockMarkNotificationAsRead = jest.fn(
+  async (_id: string): Promise<void> => {}
+);
+const mockMarkNotificationsAsRead = jest.fn(
+  async (_ids: string[]): Promise<void> => {}
+);
 
 jest.mock('../../services/notifications', () => {
   const actual = jest.requireActual(
@@ -159,6 +165,9 @@ jest.mock('../../services/notifications', () => {
     }) => mockGetUserNotificationsPaginatedWithSettings(options),
     getUnreadNotificationsWithSettings: (userId: string) =>
       mockGetUnreadNotificationsWithSettings(userId),
+    markNotificationAsRead: (id: string) => mockMarkNotificationAsRead(id),
+    markNotificationsAsRead: (ids: string[]) =>
+      mockMarkNotificationsAsRead(ids),
   };
 });
 
@@ -199,6 +208,8 @@ describe('NotificationRealtimeProvider and split notification hooks', () => {
       total: 0,
     });
     mockGetUnreadNotificationsWithSettings.mockResolvedValue([]);
+    mockMarkNotificationAsRead.mockResolvedValue(undefined);
+    mockMarkNotificationsAsRead.mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -514,6 +525,177 @@ describe('NotificationRealtimeProvider and split notification hooks', () => {
     expect(mockGetUserNotificationsPaginatedWithSettings).toHaveBeenCalledTimes(
       1
     );
+
+    unmount();
+  });
+
+  it('reconciles notification queries when the realtime channel reconnects after a disconnect, without redundant invalidation on initial connect', () => {
+    const queryClient = createTestQueryClient();
+    const invalidateSpy = jest
+      .spyOn(queryClient, 'invalidateQueries')
+      .mockResolvedValue(undefined);
+    const userId = 'user-1';
+
+    const { unmount } = render(
+      <QueryClientProvider client={queryClient}>
+        <NotificationRealtimeProvider userId={userId}>
+          <React.Fragment />
+        </NotificationRealtimeProvider>
+      </QueryClientProvider>
+    );
+
+    // Clean initial connect -> no redundant invalidation
+    act(() => {
+      mockChannels[0].emitStatus('SUBSCRIBED');
+    });
+    expect(invalidateSpy).toHaveBeenCalledTimes(0);
+
+    // Duplicate SUBSCRIBED without a disconnect -> still no invalidation
+    act(() => {
+      mockChannels[0].emitStatus('SUBSCRIBED');
+    });
+    expect(invalidateSpy).toHaveBeenCalledTimes(0);
+
+    // Disconnect and reconnect -> invalidates count, list, and unread once
+    act(() => {
+      mockChannels[0].emitStatus('CLOSED');
+    });
+    expect(invalidateSpy).toHaveBeenCalledTimes(0);
+
+    act(() => {
+      mockChannels[0].emitStatus('SUBSCRIBED');
+    });
+    expect(invalidateSpy).toHaveBeenCalledTimes(3);
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: ['notifications', 'count', userId, { read: false }],
+    });
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: ['notifications', 'list', userId],
+    });
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: ['notifications', 'unread', userId],
+    });
+
+    // Another transient error then reconnect -> reconciles again
+    invalidateSpy.mockClear();
+    act(() => {
+      mockChannels[0].emitStatus('TIMED_OUT');
+      mockChannels[0].emitStatus('SUBSCRIBED');
+    });
+    expect(invalidateSpy).toHaveBeenCalledTimes(3);
+
+    unmount();
+  });
+
+  it('does not double-decrement unread count when a Realtime UPDATE refetches count before markAsRead or markMultipleAsRead HTTP completes', async () => {
+    const queryClient = createTestQueryClient();
+    const userId = 'user-1';
+    let serverUnreadCount = 3;
+
+    mockGetNotificationCountWithSettings.mockImplementation(
+      async () => serverUnreadCount
+    );
+
+    let resolveMarkAsRead: (() => void) | undefined;
+    mockMarkNotificationAsRead.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveMarkAsRead = resolve;
+        })
+    );
+
+    let resolveMarkMultiple: (() => void) | undefined;
+    mockMarkNotificationsAsRead.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveMarkMultiple = resolve;
+        })
+    );
+
+    let latestBadgeCount = 0;
+    let hookResult: ReturnType<typeof useEnhancedNotifications> | undefined;
+
+    function TestConsumer() {
+      const badge = useNotificationBadge(userId);
+      hookResult = useEnhancedNotifications(userId);
+      latestBadgeCount = badge.count;
+      return null;
+    }
+
+    const { unmount } = render(
+      <QueryClientProvider client={queryClient}>
+        <NotificationRealtimeProvider userId={userId}>
+          <TestConsumer />
+        </NotificationRealtimeProvider>
+      </QueryClientProvider>
+    );
+
+    await waitFor(() => {
+      expect(latestBadgeCount).toBe(3);
+    });
+
+    act(() => {
+      mockChannels[0].emitStatus('SUBSCRIBED');
+    });
+
+    // 1. Single markAsRead race: Realtime UPDATE refetches server count (2) BEFORE HTTP resolves
+    act(() => {
+      hookResult!.markAsRead('notif-1');
+    });
+
+    await waitFor(() => {
+      expect(latestBadgeCount).toBe(2);
+    });
+
+    serverUnreadCount = 2;
+    act(() => {
+      mockChannels[0].emitEvent('UPDATE', {
+        new: { id: 'notif-1', user_id: userId, read: true },
+      });
+    });
+
+    await waitFor(() => {
+      expect(latestBadgeCount).toBe(2);
+    });
+
+    await act(async () => {
+      resolveMarkAsRead?.();
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(hookResult?.isMarkingAsRead).toBe(false);
+    });
+
+    // Must stay at 2 (not double-decremented to 1)
+    expect(latestBadgeCount).toBe(2);
+
+    // 2. Bulk markMultipleAsRead race: Realtime UPDATE refetches server count (0) BEFORE HTTP resolves
+    act(() => {
+      hookResult!.markMultipleAsRead(['notif-2', 'notif-3']);
+    });
+
+    await waitFor(() => {
+      expect(latestBadgeCount).toBe(0);
+    });
+
+    serverUnreadCount = 0;
+    act(() => {
+      mockChannels[0].emitEvent('UPDATE', {
+        new: { id: 'notif-2', user_id: userId, read: true },
+      });
+    });
+
+    await act(async () => {
+      resolveMarkMultiple?.();
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(hookResult?.isMarkingMultipleAsRead).toBe(false);
+    });
+
+    expect(latestBadgeCount).toBe(0);
 
     unmount();
   });
