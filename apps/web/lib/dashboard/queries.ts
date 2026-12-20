@@ -66,29 +66,81 @@ function check(...results: { error: unknown }[]) {
 }
 
 /** Rows per request when a query loads everything. */
-const BATCH = 500;
+const BATCH = 1000;
+
+/** Maximum concurrent follow-up page requests per `fetchAllRows` call. */
+const MAX_PAGE_CONCURRENCY = 4;
 
 /**
  * Every row a query matches, fetched in batches, so nothing is cut off by a
  * row limit (Supabase's own cap included). `page` must ask for an exact count
- * and keep a stable order.
+ * when `includeCount` is true (first batch only) and keep a stable order.
  */
-async function fetchAllRows<T>(
+export async function fetchAllRows<T>(
   page: (
     from: number,
     to: number,
-  ) => PromiseLike<{ data: unknown[] | null; error: unknown; count: number | null }>,
+    includeCount: boolean,
+  ) => PromiseLike<{
+    data: unknown[] | null;
+    error: unknown;
+    count?: number | null;
+  }>,
 ): Promise<T[]> {
-  const rows: T[] = [];
-  let total = Infinity;
-  while (rows.length < total) {
-    const result = await page(rows.length, rows.length + BATCH - 1);
+  const first = await page(0, BATCH - 1, true);
+  check(first);
+  const firstData = (first.data ?? []) as T[];
+  if (firstData.length === 0) return [];
+
+  if (first.count != null) {
+    const total = first.count;
+    if (firstData.length >= total) return firstData;
+
+    // Derive stride from the actual first-page size so a lower PostgREST
+    // max_rows cap never skips rows.
+    const stride = firstData.length;
+    const ranges: [number, number][] = [];
+    for (let from = stride; from < total; from += stride) {
+      ranges.push([from, from + stride - 1]);
+    }
+
+    const pages: T[][] = new Array(ranges.length);
+    let nextIndex = 0;
+    let failed = false;
+    const workerCount = Math.min(MAX_PAGE_CONCURRENCY, ranges.length);
+    const workers = Array.from({ length: workerCount }, async () => {
+      while (!failed && nextIndex < ranges.length) {
+        const index = nextIndex++;
+        const [from, to] = ranges[index];
+        try {
+          const result = await page(from, to, false);
+          check(result);
+          pages[index] = (result.data ?? []) as T[];
+        } catch (error) {
+          failed = true;
+          throw error;
+        }
+      }
+    });
+    await Promise.all(workers);
+
+    const rows: T[] = [...firstData];
+    for (const batch of pages) {
+      rows.push(...batch);
+    }
+    return rows;
+  }
+
+  // Without a count, continue sequentially while batches come back full.
+  const rows: T[] = [...firstData];
+  if (firstData.length < BATCH) return rows;
+  while (true) {
+    const result = await page(rows.length, rows.length + BATCH - 1, false);
     check(result);
     const data = (result.data ?? []) as T[];
     if (data.length === 0) break;
     rows.push(...data);
-    // Without a count, keep going while batches come back full.
-    total = result.count ?? (data.length === BATCH ? Infinity : rows.length);
+    if (data.length < BATCH) break;
   }
   return rows;
 }
@@ -242,10 +294,10 @@ async function fetchMemberDetails(
             check(result);
             return (result.data ?? []) as unknown as MemberDetailRow[];
           })
-    : await fetchAllRows<MemberDetailRow>((from, to) => {
+    : await fetchAllRows<MemberDetailRow>((from, to, includeCount) => {
         let query = supabase
           .from("users")
-          .select(memberDetailColumns, { count: "exact" })
+          .select(memberDetailColumns, includeCount ? { count: "exact" } : undefined)
           .eq("church_id", churchId);
         if (serviceId) query = query.eq("service_id", serviceId);
         return query.order("id", { ascending: true }).range(from, to);
@@ -261,11 +313,11 @@ async function fetchMemberDetails(
  */
 export async function fetchMembers(admin: AdminContextValue): Promise<Member[]> {
   const [rows, details] = await Promise.all([
-    fetchAllRows<PersonRow>((from, to) =>
+    fetchAllRows<PersonRow>((from, to, includeCount) =>
       inScope(
         admin.supabase
           .from("dashboard_people")
-          .select(personColumns, { count: "exact" }),
+          .select(personColumns, includeCount ? { count: "exact" } : undefined),
         admin,
       )
         .order("signed_up_at", { ascending: false })
@@ -347,13 +399,13 @@ async function fetchGroupRequests(
   admin: AdminContextValue,
 ): Promise<Map<string, GroupRequestRow[]>> {
   const rows = await fetchAllRows<GroupRequestRow & { request_id: string }>(
-    (from, to) =>
+    (from, to, includeCount) =>
       inScope(
         admin.supabase
           .from("dashboard_requests")
           .select(
             "request_id, group_id, person_name, person_avatar_url, role, status",
-            { count: "exact" },
+            includeCount ? { count: "exact" } : undefined,
           ),
         admin,
       )
@@ -485,13 +537,13 @@ export async function fetchFollowUps(
 ): Promise<FollowUp[]> {
   const { supabase, churchId } = admin;
   const [requests, notes] = await Promise.all([
-    fetchAllRows<RequestRow>((from, to) =>
+    fetchAllRows<RequestRow>((from, to, includeCount) =>
       inScope(
         supabase
           .from("dashboard_requests")
           .select(
             "request_id, person_id, person_name, person_avatar_url, group_id, group_title, leaders, role, status, stage, requested_at, reached_out_at, spoken_to_at, attended_at, last_action_at, limit_days, days_until_due, follow_up",
-            { count: "exact" },
+            includeCount ? { count: "exact" } : undefined,
           ),
         admin,
       )
@@ -500,12 +552,12 @@ export async function fetchFollowUps(
         .order("request_id", { ascending: true })
         .range(from, to),
     ),
-    fetchAllRows<NoteRow>((from, to) =>
+    fetchAllRows<NoteRow>((from, to, includeCount) =>
       supabase
         .from("group_membership_notes")
         .select(
           "membership_id, note_type, note_text, new_journey_status, created_at, groups!inner(church_id)",
-          { count: "exact" },
+          includeCount ? { count: "exact" } : undefined,
         )
         .eq("groups.church_id", churchId)
         .in("note_type", ["manual", "journey_status_change"])
@@ -630,8 +682,7 @@ type InsightsRequestRow = {
 };
 
 /** The followed up in time columns on `dashboard_requests` (INS-4). */
-type InTimeRow = {
-  request_id: string;
+type InTimeColumns = {
   reached_out_on: string | null;
   spoken_to_on: string | null;
   attended_on: string | null;
@@ -639,6 +690,13 @@ type InTimeRow = {
   spoken_to_in_time: InTimeResult;
   attended_in_time: InTimeResult;
 };
+
+type InsightsRequestWithInTimeRow = InsightsRequestRow & Partial<InTimeColumns>;
+
+const insightsRequestBaseColumns =
+  "request_id, group_id, newcomer, status, requested_at, archived_at, archive_reason, follow_up";
+
+const insightsRequestAllColumns = `${insightsRequestBaseColumns}, reached_out_on, spoken_to_on, attended_on, reached_out_in_time, spoken_to_in_time, attended_in_time`;
 
 type InsightsGroupRow = {
   id: string;
@@ -652,27 +710,35 @@ function isMissingColumn(error: unknown) {
 }
 
 /**
- * The followed up in time results for every request, or null while the
- * database doesn't have them yet, so the rest of Insights still loads.
+ * Every request for Insights, including the followed up in time columns in a
+ * single scan. If the database doesn't have those columns yet (Postgres
+ * 42703), retries with the base 8 columns so the rest of Insights still loads.
  */
-async function fetchInTime(admin: AdminContextValue): Promise<InTimeRow[] | null> {
-  try {
-    return await fetchAllRows<InTimeRow>((from, to) =>
+async function fetchInsightsRequests(admin: AdminContextValue): Promise<{
+  rows: InsightsRequestWithInTimeRow[];
+  measuresAvailable: boolean;
+}> {
+  const load = <R>(columns: string) =>
+    fetchAllRows<R>((from, to, includeCount) =>
       inScope(
         admin.supabase
           .from("dashboard_requests")
-          .select(
-            "request_id, reached_out_on, spoken_to_on, attended_on, reached_out_in_time, spoken_to_in_time, attended_in_time",
-            { count: "exact" },
-          ),
+          .select(columns, includeCount ? { count: "exact" } : undefined),
         admin,
       )
         .order("request_id", { ascending: true })
         .range(from, to),
     );
+
+  try {
+    const rows = await load<InsightsRequestRow & InTimeColumns>(
+      insightsRequestAllColumns,
+    );
+    return { rows, measuresAvailable: true };
   } catch (error) {
-    if (isMissingColumn(error)) return null;
-    throw error;
+    if (!isMissingColumn(error)) throw error;
+    const rows = await load<InsightsRequestRow>(insightsRequestBaseColumns);
+    return { rows, measuresAvailable: false };
   }
 }
 
@@ -685,33 +751,21 @@ export async function fetchInsights(
   admin: AdminContextValue,
 ): Promise<InsightsData> {
   const { supabase, churchId } = admin;
-  const [peopleRows, requestRows, inTimeRows, groupsResult] = await Promise.all([
-    fetchAllRows<InsightsPersonRow>((from, to) =>
+  const [peopleRows, requestResult, groupsResult] = await Promise.all([
+    fetchAllRows<InsightsPersonRow>((from, to, includeCount) =>
       inScope(
         supabase
           .from("dashboard_people")
-          .select("person_id, signed_up_at, newcomer, outcome, furthest_stage, plugged_in", {
-            count: "exact",
-          }),
+          .select(
+            "person_id, signed_up_at, newcomer, outcome, furthest_stage, plugged_in",
+            includeCount ? { count: "exact" } : undefined,
+          ),
         admin,
       )
         .order("person_id", { ascending: true })
         .range(from, to),
     ),
-    fetchAllRows<InsightsRequestRow>((from, to) =>
-      inScope(
-        supabase
-          .from("dashboard_requests")
-          .select(
-            "request_id, group_id, newcomer, status, requested_at, archived_at, archive_reason, follow_up",
-            { count: "exact" },
-          ),
-        admin,
-      )
-        .order("request_id", { ascending: true })
-        .range(from, to),
-    ),
-    fetchInTime(admin),
+    fetchInsightsRequests(admin),
     supabase
       .from("groups")
       .select("id, title, at_capacity")
@@ -720,8 +774,6 @@ export async function fetchInsights(
       .order("title", { ascending: true }),
   ]);
   check(groupsResult);
-
-  const inTime = new Map((inTimeRows ?? []).map((row) => [row.request_id, row]));
 
   const people = peopleRows.map(
     (person): InsightsPerson => ({
@@ -733,9 +785,8 @@ export async function fetchInsights(
     }),
   );
 
-  const requests = requestRows.map((row): InsightsRequest => {
-    const measures = inTime.get(row.request_id);
-    return {
+  const requests = requestResult.rows.map(
+    (row): InsightsRequest => ({
       groupId: row.group_id,
       isNewcomer: row.newcomer ?? false,
       status: row.status,
@@ -744,17 +795,17 @@ export async function fetchInsights(
       archiveReason: row.archive_reason,
       followUp: row.follow_up,
       reachedOn: {
-        reachedOut: measures?.reached_out_on ?? null,
-        spokenTo: measures?.spoken_to_on ?? null,
-        attended: measures?.attended_on ?? null,
+        reachedOut: row.reached_out_on ?? null,
+        spokenTo: row.spoken_to_on ?? null,
+        attended: row.attended_on ?? null,
       },
       inTime: {
-        reachedOut: measures?.reached_out_in_time ?? null,
-        spokenTo: measures?.spoken_to_in_time ?? null,
-        attended: measures?.attended_in_time ?? null,
+        reachedOut: row.reached_out_in_time ?? null,
+        spokenTo: row.spoken_to_in_time ?? null,
+        attended: row.attended_in_time ?? null,
       },
-    };
-  });
+    }),
+  );
 
   const groups = ((groupsResult.data ?? []) as unknown as InsightsGroupRow[]).map(
     (group): InsightsGroup => ({
@@ -764,5 +815,10 @@ export async function fetchInsights(
     }),
   );
 
-  return { people, requests, groups, measuresAvailable: inTimeRows !== null };
+  return {
+    people,
+    requests,
+    groups,
+    measuresAvailable: requestResult.measuresAvailable,
+  };
 }
