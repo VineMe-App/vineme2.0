@@ -1,10 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  createBrowserSupabaseClient,
-  isSupabaseConfigured,
-} from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 type LoginStep = "identifier" | "code";
 type LoginMethod = "email" | "phone";
@@ -61,6 +58,9 @@ export default function AdminLoginForm() {
     setIsSubmitting(true);
 
     try {
+      const { createBrowserSupabaseClient } = await import(
+        "@/lib/supabase/client"
+      );
       const supabase = createBrowserSupabaseClient();
       const { error: signInError } =
         parsedIdentifier.method === "email"
@@ -111,6 +111,9 @@ export default function AdminLoginForm() {
     setIsSubmitting(true);
 
     try {
+      const { createBrowserSupabaseClient } = await import(
+        "@/lib/supabase/client"
+      );
       const supabase = createBrowserSupabaseClient();
       const { data, error: verifyError } =
         loginMethod === "email"

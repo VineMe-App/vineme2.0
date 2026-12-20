@@ -94,6 +94,7 @@ export default function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={false}
                   className={`transition-colors ${
                     isActive
                       ? "text-brand-pink"
@@ -120,6 +121,7 @@ export default function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 onClick={() => setIsOpen(false)}
                 className={`w-full px-5 py-4 text-left font-black transition-colors ${
                   isActive
