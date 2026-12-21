@@ -9,6 +9,8 @@
   "scripts": {
     "prepare": "node .husky/install.mjs",
     "dev:mobile": "npm --workspace=@vineme/mobile run start",
+    "dev:mobile:adb": "npm --workspace=@vineme/mobile run start:adb",
+    "dev:mobile:tunnel": "npm --workspace=@vineme/mobile run start:tunnel",
     "dev:web": "npm --workspace=@vineme/web run dev",
     "ios": "npm --workspace=@vineme/mobile run ios",
     "android": "npm --workspace=@vineme/mobile run android",

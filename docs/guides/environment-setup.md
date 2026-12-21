@@ -30,7 +30,7 @@ Last verified against code: 2026-11-23
 7. **ChurchSuite mocks** (only for ChurchSuite work): `docker-compose.yml` reads a root `.env` file, so create one (it can be empty) before `docker compose up churchsuite mocks`.
 8. Sign in with a test phone number from `[auth.sms.test_otp]` in `supabase/config.toml`. The named seed accounts are listed in [Dummy data](./dummy-data.md). Twilio isn't needed locally: its values in `config.toml` are placeholders.
 
-Then run `npm run dev:mobile` or `npm run dev:web`.
+Then run `npm run dev:mobile` or `npm run dev:web`. To load the app on a real phone, follow [Run the app from your laptop](./run-the-app-from-your-laptop.md).
 
 ## Mobile app
 

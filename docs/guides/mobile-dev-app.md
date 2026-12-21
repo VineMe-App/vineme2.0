@@ -11,7 +11,7 @@
 "VineMe (Dev)" (`com.pilotlight.vineme.dev`) is a separate app from the live VineMe app. Both can sit side by side on a phone. It is a **development build**: it contains the native code but downloads its JavaScript from somewhere else. That can be either:
 
 - an **update** published by EAS (what the QR code on a PR points at), or
-- **Metro** on your own computer (`npm run start:mobile` with a dev client).
+- **Metro** on your own computer (`npm run dev:mobile`). See [Run the app from your laptop](./run-the-app-from-your-laptop.md) for the steps by cable, over Wi-Fi and on iOS.
 
 It talks to the dev Supabase project (dummy data only), not production.
 
