@@ -5,11 +5,20 @@ import {
   circleFrame,
   circleLogo,
   subscribeCircle,
+  pulseFrame,
+  pulseLogo,
+  subscribePulse,
 } from "@vineme/shared/src/circle-loader";
 import { cn } from "@/lib/utils";
 
-export function Spinner({ className, ...props }: ComponentProps<"svg">) {
-  const [frame, setFrame] = useState(() => circleFrame(0));
+export function Spinner({
+  className,
+  page = false,
+  ...props
+}: ComponentProps<"svg"> & { page?: boolean }) {
+  const [frame, setFrame] = useState(() =>
+    page ? circleFrame(0) : pulseFrame(0),
+  );
   useEffect(() => {
     if (!window.matchMedia) return;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -17,9 +26,9 @@ export function Spinner({ className, ...props }: ComponentProps<"svg">) {
     function sync() {
       stop?.();
       if (motion.matches) {
-        setFrame(circleFrame(0));
+        setFrame(page ? circleFrame(0) : pulseFrame(0));
         stop = undefined;
-      } else stop = subscribeCircle(setFrame);
+      } else stop = page ? subscribeCircle(setFrame) : subscribePulse(setFrame);
     }
     sync();
     motion.addEventListener("change", sync);
@@ -27,7 +36,7 @@ export function Spinner({ className, ...props }: ComponentProps<"svg">) {
       stop?.();
       motion.removeEventListener("change", sync);
     };
-  }, []);
+  }, [page]);
   return (
     <svg
       viewBox="0 0 1000 1000"
@@ -40,10 +49,10 @@ export function Spinner({ className, ...props }: ComponentProps<"svg">) {
       role="status"
       {...props}
     >
-      <path d={circleLogo} opacity={frame.logoOpacity} />
+      <path d={page ? circleLogo : pulseLogo} opacity={frame.logoOpacity} />
       {frame.bridges.map((bridge, i) => bridge && <path key={i} {...bridge} />)}
       {frame.points.map((point, i) => (
-        <circle key={i} {...point} r={frame.radius} />
+        <circle key={i} {...point} />
       ))}
     </svg>
   );

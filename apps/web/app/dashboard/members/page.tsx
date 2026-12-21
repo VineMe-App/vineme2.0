@@ -1,6 +1,6 @@
 "use client";
 
-import { Spinner } from "@/components/ui/spinner";
+import { DashboardLoader } from "@/components/dashboard/DashboardLoader";
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { MemberSheet } from "@/components/dashboard/MemberSheet";
@@ -187,6 +187,10 @@ export default function MembersPage() {
 
   const isReady = result.status === "ready";
 
+  if (result.status === "loading") {
+    return <DashboardLoader label="Loading members" />;
+  }
+
   return (
     <DashboardPage>
       <h1 className="font-heading text-3xl font-bold sm:text-4xl">Members</h1>
@@ -220,9 +224,7 @@ export default function MembersPage() {
             {status === "all" ? "All members" : status}
           </CardFrameTitle>
           <CardFrameDescription>
-            {result.status === "loading"
-              ? "Loading..."
-              : result.status === "error"
+            {result.status === "error"
                 ? "We could not load your members. Refresh to try again."
                 : `${filtered.length} of ${members.length} people`}
           </CardFrameDescription>
@@ -329,9 +331,7 @@ export default function MembersPage() {
                   className="py-8 text-center text-muted-foreground"
                 >
                   {!isReady
-                    ? result.status === "error"
-                      ? "We could not load your members."
-                      : <Spinner />
+                    ? "We could not load your members."
                     : members.length === 0
                       ? "No members yet."
                       : "No members match these filters."}

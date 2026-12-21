@@ -1,6 +1,6 @@
 "use client";
 
-import { Spinner } from "@/components/ui/spinner";
+import { DashboardLoader } from "@/components/dashboard/DashboardLoader";
 import { useState } from "react";
 import { MemberSheet } from "@/components/dashboard/MemberSheet";
 import { MemberTableRow } from "@/components/dashboard/MemberTableRow";
@@ -51,6 +51,10 @@ export default function OverviewPage() {
     ["Groups at capacity", overview?.groupsAtCapacity],
   ];
 
+  if (query.status === "loading" || pendingChart.status === "loading") {
+    return <DashboardLoader label="Loading overview" />;
+  }
+
   return (
     <DashboardPage>
       <div className="flex flex-col gap-4 rounded-3xl bg-brand-dark px-6 py-5 text-white sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-6">
@@ -74,9 +78,7 @@ export default function OverviewPage() {
                 {label}
               </p>
               <p className="mt-3 font-heading text-4xl font-bold text-foreground">
-                {query.status === "loading" ? (
-                  <Spinner className="block size-10" aria-label={`Loading ${label}`} />
-                ) : (value ?? "-")}
+                {value ?? "-"}
               </p>
             </CardPanel>
           </Card>

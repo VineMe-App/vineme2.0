@@ -1,6 +1,5 @@
 "use client";
 
-import { Spinner } from "@/components/ui/spinner";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -202,7 +201,7 @@ export function PendingRequestsChart({
             We could not load the requests. Refresh to try again.
           </p>
         ) : !people ? (
-          <Spinner className="size-10" aria-label="Loading pending requests" />
+          <p className="text-muted-foreground">Loading...</p>
         ) : rows.length === 0 ? (
           <p className="text-muted-foreground">
             No pending requests. Everyone who asked to join a group has been

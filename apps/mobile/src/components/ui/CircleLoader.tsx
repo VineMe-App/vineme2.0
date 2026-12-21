@@ -5,6 +5,9 @@ import {
   circleFrame,
   circleLogo,
   subscribeCircle,
+  pulseFrame,
+  pulseLogo,
+  subscribePulse,
 } from '@vineme/shared/src/circle-loader';
 import { primaryColors } from '../../theme/tokens/colors';
 
@@ -23,10 +26,13 @@ export function CircleLoader({
   style,
   accessibilityLabel = 'Loading',
 }: Props) {
-  const [frame, setFrame] = useState(() => circleFrame(0));
+  const page = size >= 44;
+  const [frame, setFrame] = useState(() =>
+    page ? circleFrame(0) : pulseFrame(0)
+  );
   useEffect(() => {
     if (!animated) {
-      setFrame(circleFrame(0));
+      setFrame(page ? circleFrame(0) : pulseFrame(0));
       return;
     }
     let active = true;
@@ -35,9 +41,9 @@ export function CircleLoader({
       if (!active) return;
       stop?.();
       if (reduced) {
-        setFrame(circleFrame(0));
+        setFrame(page ? circleFrame(0) : pulseFrame(0));
         stop = undefined;
-      } else stop = subscribeCircle(setFrame);
+      } else stop = page ? subscribeCircle(setFrame) : subscribePulse(setFrame);
     }
     const subscription = AccessibilityInfo.addEventListener(
       'reduceMotionChanged',
@@ -51,7 +57,7 @@ export function CircleLoader({
       stop?.();
       subscription.remove();
     };
-  }, [animated]);
+  }, [animated, page]);
   return (
     <View
       accessible
@@ -60,12 +66,12 @@ export function CircleLoader({
       style={style}
     >
       <Svg width={size} height={size} viewBox="0 0 1000 1000" fill={color}>
-        <Path d={circleLogo} opacity={frame.logoOpacity} />
+        <Path d={page ? circleLogo : pulseLogo} opacity={frame.logoOpacity} />
         {frame.bridges.map(
           (bridge, i) => bridge && <Path key={i} {...bridge} />
         )}
         {frame.points.map((point, i) => (
-          <Circle key={i} {...point} r={frame.radius} />
+          <Circle key={i} {...point} />
         ))}
       </Svg>
     </View>

@@ -281,7 +281,7 @@ rounded:
 
 Motion feels warm, unhurried, and human. Interactive state changes respond in `120ms`, while drawers and group detail sheets enter with a gentle deceleration curve (`240ms`). Nothing loops or bounces purely for decoration, and `prefers-reduced-motion` is respected everywhere.
 
-For an indeterminate wait, use the six-dot Circle loader (`CircleLoader` on mobile and `Spinner` on web). The dots separate, orbit and reconnect over 3.2 seconds. Show the static logo when reduced motion is enabled. Keep visible figures during background refreshes and use a progress bar for measurable work.
+Use one centred six-dot Circle for an initial page load (3.2 seconds per loop). Wait for the page’s figures together. Reserve the three-dot Pulse for an isolated action such as a button. Keep repeated cards and image placeholders still, retain visible data during background refreshes and use a progress bar for measurable work. With reduced motion, show the corresponding static mark.
 
 ```yaml
 motion:

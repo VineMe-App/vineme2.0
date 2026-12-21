@@ -1,6 +1,6 @@
 "use client";
 
-import { Spinner } from "@/components/ui/spinner";
+import { DashboardLoader } from "@/components/dashboard/DashboardLoader";
 import {
   ChevronRightIcon,
   LayoutGridIcon,
@@ -85,13 +85,7 @@ function searchMatch(group: Group, search: string): string | null {
 export default function GroupsPage() {
   // useSearchParams needs a Suspense boundary on prerendered pages.
   return (
-    <Suspense
-      fallback={
-        <DashboardPage wide>
-          <p className="text-muted-foreground"><Spinner aria-hidden="true" className="mr-2" />Loading your groups...</p>
-        </DashboardPage>
-      }
-    >
+    <Suspense fallback={<DashboardLoader label="Loading groups" />}>
       <GroupsView />
     </Suspense>
   );
@@ -187,6 +181,10 @@ function GroupsView() {
     .filter(Boolean)
     .join(" ");
   const isFiltered = Boolean(search || filter);
+
+  if (query.status === "loading") {
+    return <DashboardLoader label="Loading groups" />;
+  }
 
   return (
     <DashboardPage
@@ -322,9 +320,6 @@ function GroupsView() {
         ) : null}
       </div>
 
-      {query.status === "loading" ? (
-        <p className="mt-8 text-muted-foreground"><Spinner aria-hidden="true" className="mr-2" />Loading your groups...</p>
-      ) : null}
       {query.status === "error" ? (
         <p className="mt-8 text-muted-foreground">
           We could not load your groups. Refresh to try again.

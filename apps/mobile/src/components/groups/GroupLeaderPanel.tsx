@@ -382,80 +382,66 @@ export const GroupLeaderPanel: React.FC<GroupLeaderPanelProps> = ({
       </View>
 
       {/* Tab Content */}
-      {activeTab === 'members' ? (
+      {activeTab === 'members' && membersLoading ? (
+        <LoadingSpinner size="medium" />
+      ) : activeTab === 'members' ? (
         <>
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Leaders ({leaders.length})</Text>
-            {membersLoading ? (
-              <LoadingSpinner size="small" />
-            ) : (
-              <View style={styles.membersList}>
-                {leaders.map((leader) => (
-                  <TouchableOpacity
-                    key={leader.id}
-                    style={styles.memberItem}
-                    onPress={() => handleMemberClick(leader)}
-                    activeOpacity={0.7}
-                  >
-                    <Avatar
-                      size={40}
-                      imageUrl={leader.user?.avatar_url}
-                      name={leader.user?.name || 'Unknown'}
-                    />
-                    <View style={styles.memberInfo}>
-                      <Text style={styles.memberName}>
-                        {leader.user?.name || 'Unknown'}
-                      </Text>
-                      <Text style={styles.memberRole}>Leader</Text>
-                    </View>
-                    <Ionicons
-                      name="chevron-forward"
-                      size={20}
-                      color="#9ca3af"
-                    />
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
+            <View style={styles.membersList}>
+              {leaders.map((leader) => (
+                <TouchableOpacity
+                  key={leader.id}
+                  style={styles.memberItem}
+                  onPress={() => handleMemberClick(leader)}
+                  activeOpacity={0.7}
+                >
+                  <Avatar
+                    size={40}
+                    imageUrl={leader.user?.avatar_url}
+                    name={leader.user?.name || 'Unknown'}
+                  />
+                  <View style={styles.memberInfo}>
+                    <Text style={styles.memberName}>
+                      {leader.user?.name || 'Unknown'}
+                    </Text>
+                    <Text style={styles.memberRole}>Leader</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={20} color="#9ca3af" />
+                </TouchableOpacity>
+              ))}
+            </View>
           </View>
 
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>
               Members ({regularMembers.length})
             </Text>
-            {membersLoading ? (
-              <LoadingSpinner size="small" />
-            ) : (
-              <View style={styles.membersList}>
-                {regularMembers.map((member) => (
-                  <TouchableOpacity
-                    key={member.id}
-                    style={styles.memberItem}
-                    onPress={() => handleMemberClick(member)}
-                    activeOpacity={0.7}
-                  >
-                    <Avatar
-                      size={40}
-                      imageUrl={member.user?.avatar_url}
-                      name={member.user?.name || 'Unknown'}
-                    />
-                    <View style={styles.memberInfo}>
-                      <Text style={styles.memberName}>
-                        {member.user?.name || 'Unknown'}
-                      </Text>
-                      <Text style={styles.memberJoinDate}>
-                        Joined {new Date(member.joined_at).toLocaleDateString()}
-                      </Text>
-                    </View>
-                    <Ionicons
-                      name="chevron-forward"
-                      size={20}
-                      color="#9ca3af"
-                    />
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
+            <View style={styles.membersList}>
+              {regularMembers.map((member) => (
+                <TouchableOpacity
+                  key={member.id}
+                  style={styles.memberItem}
+                  onPress={() => handleMemberClick(member)}
+                  activeOpacity={0.7}
+                >
+                  <Avatar
+                    size={40}
+                    imageUrl={member.user?.avatar_url}
+                    name={member.user?.name || 'Unknown'}
+                  />
+                  <View style={styles.memberInfo}>
+                    <Text style={styles.memberName}>
+                      {member.user?.name || 'Unknown'}
+                    </Text>
+                    <Text style={styles.memberJoinDate}>
+                      Joined {new Date(member.joined_at).toLocaleDateString()}
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={20} color="#9ca3af" />
+                </TouchableOpacity>
+              ))}
+            </View>
           </View>
         </>
       ) : (

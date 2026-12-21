@@ -25,7 +25,7 @@ describe("Circle loader", () => {
     expect(third!.opacity).toBeGreaterThan(0);
   });
 
-  it("shares a single frame between dashboard cards and stops after unmount", () => {
+  it("shares a single frame between subscribers and stops after unmount", () => {
     const request = vi.fn((_callback: FrameRequestCallback) => 1);
     const cancel = vi.fn();
     vi.stubGlobal("requestAnimationFrame", request);
@@ -58,6 +58,7 @@ describe("Circle loader", () => {
     const logo = host.querySelector(
       '[role="status"][aria-label="Loading groups"]',
     )!;
+    expect(logo.querySelectorAll("circle")).toHaveLength(3);
     expect(logo.querySelector("path")?.getAttribute("opacity")).toBe("1");
     expect(request).not.toHaveBeenCalled();
     act(() => root.unmount());

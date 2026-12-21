@@ -1,6 +1,6 @@
 "use client";
 
-import { Spinner } from "@/components/ui/spinner";
+import { DashboardLoader } from "@/components/dashboard/DashboardLoader";
 import { XIcon } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
@@ -66,7 +66,7 @@ const stages: (StageMeta & { note: string })[] = [
 export default function FollowUpsPage() {
   // useSearchParams needs a Suspense boundary on prerendered pages.
   return (
-    <Suspense fallback={<PageMessage><Spinner aria-hidden="true" className="mr-2" />Loading your follow-ups...</PageMessage>}>
+    <Suspense fallback={<DashboardLoader label="Loading follow-ups" />}>
       <FollowUpsLoader />
     </Suspense>
   );
@@ -77,7 +77,7 @@ function FollowUpsLoader() {
 
   if (query.status === "loading") {
     return (
-      <PageMessage><Spinner aria-hidden="true" className="mr-2" />Loading your follow-ups...</PageMessage>
+      <DashboardLoader label="Loading follow-ups" />
     );
   }
   if (query.status === "error") {
