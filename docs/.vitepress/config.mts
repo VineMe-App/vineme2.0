@@ -81,6 +81,7 @@ const sidebar = [
     text: 'Everyday tasks',
     items: [
       { text: 'Test a PR on your phone', link: '/guides/test-a-pr-on-your-phone' },
+      { text: 'Run the app from your laptop', link: '/guides/run-the-app-from-your-laptop' },
       { text: 'Change the database', link: '/guides/database-migrations' },
       { text: 'Add or change an Edge Function', link: '/guides/edge-functions' },
       { text: 'Sign in as a test person', link: '/guides/dummy-data' },
