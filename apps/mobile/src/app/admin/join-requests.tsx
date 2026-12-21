@@ -25,6 +25,7 @@ import type { GroupMembershipWithUser } from '@/types/database';
 import { Ionicons } from '@expo/vector-icons';
 import { MembershipNotesSection } from '@/components/groups/MembershipNotesSection';
 import { useGetContactInfo } from '@/hooks/useJoinRequests';
+import { getStageColor } from '@/theme/tokens/colors';
 // expo-clipboard is optional in dev client; gate usage to avoid native module errors
 // Lazy load to prevent module initialization errors at load time
 let Clipboard: typeof import('expo-clipboard') | null | undefined = undefined;
@@ -128,20 +129,6 @@ const JoinRequestCard: React.FC<JoinRequestCardProps> = ({ request }) => {
     }
   };
 
-  // Get journey status color
-  const getJourneyStatusColor = (status: number | null) => {
-    switch (status) {
-      case 1:
-        return '#eab308'; // yellow
-      case 2:
-        return '#3b82f6'; // blue
-      case 3:
-        return '#ff0083'; // primary pink (replacing green)
-      default:
-        return '#9ca3af'; // gray
-    }
-  };
-
   // Extract group leaders from the group data
   const groupLeaders =
     (request.group as any)?.memberships?.filter(
@@ -194,19 +181,18 @@ const JoinRequestCard: React.FC<JoinRequestCardProps> = ({ request }) => {
         {/* Journey Status */}
         <View style={styles.journeyStatus}>
           <Text style={styles.journeyLabel}>Journey Status:</Text>
-          <Badge
-            variant="secondary"
-            style={{
-              backgroundColor: getJourneyStatusColor(
-                request.journey_status || null
-              ),
-            }}
-          >
+          <View style={styles.journeyBadge}>
+            <View
+              style={[
+                styles.journeyDot,
+                { backgroundColor: getStageColor(request.journey_status) },
+              ]}
+            />
             <Text style={styles.journeyBadgeText}>
               {request.journey_status || 0}/3 -{' '}
               {getJourneyStatusLabel(request.journey_status || null)}
             </Text>
-          </Badge>
+          </View>
         </View>
 
         {/* Group Leaders */}
@@ -652,8 +638,24 @@ const styles = StyleSheet.create({
     color: '#6b7280',
     fontWeight: '500',
   },
+  journeyBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 3,
+    paddingHorizontal: 9,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    backgroundColor: '#ffffff',
+  },
+  journeyDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
   journeyBadgeText: {
-    color: '#ffffff',
+    color: '#2C2235',
     fontWeight: '600',
     fontSize: 12,
   },
