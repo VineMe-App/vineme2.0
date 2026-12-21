@@ -25,4 +25,4 @@ These are used in the repo but haven't been checked yet.
 | PostHog | Product analytics after consent (web and mobile), [ADR-0027](../decisions/0027-posthog-product-analytics.md) | EU cloud (`eu.i.posthog.com`), from project settings 2026-12-18 | | | |
 | Expo | Push notifications (`expo-notifications`) | | | | |
 | Mapbox | Maps and geocoding in the mobile app | | | | |
-| Google | Maps in the mobile app (`react-native-maps`), Google Fonts in the web build | | | | |
+| Google | Maps in the mobile app (`react-native-maps`) | | | | |

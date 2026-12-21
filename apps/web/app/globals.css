@@ -17,7 +17,7 @@
  * Marketing pages keep Nunito Black.
  */
 @theme {
-  --font-heading: var(--font-nunito-heading);
+  --font-heading: var(--font-nunito);
 }
 
 @theme inline {
@@ -27,7 +27,7 @@
   --color-brand-dark: var(--brand-dark);
   --color-brand-beige: var(--brand-beige);
 
-  --font-sans: var(--font-nunito-body);
+  --font-sans: var(--font-nunito);
 
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -130,8 +130,8 @@
   --sidebar-border: --alpha(var(--color-black) / 6%);
   --sidebar-ring: var(--ring);
 
-  --font-heading: var(--font-cal-sans), var(--font-nunito-heading);
-  font-family: var(--font-cal-sans), var(--font-nunito-body), sans-serif;
+  --font-heading: var(--font-cal-sans), var(--font-nunito);
+  font-family: var(--font-cal-sans), var(--font-nunito), sans-serif;
 }
 
 @layer base {
@@ -143,5 +143,5 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-nunito-body), sans-serif;
+  font-family: var(--font-nunito), sans-serif;
 }
