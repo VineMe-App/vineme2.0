@@ -47,6 +47,7 @@
     "@supabase/supabase-js": "^2.54.0",
     "@tanstack/react-query": "^5.84.2",
     "@totallymoney/filename-basepath": "^0.1.0",
+    "@vineme/shared": "0.1.0",
     "babel-plugin-module-resolver": "^5.0.2",
     "expo": "~54.0.25",
     "expo-blur": "~15.0.7",

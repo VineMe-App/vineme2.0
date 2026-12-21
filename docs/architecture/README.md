@@ -54,7 +54,7 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | Mobile app | Expo 54, React Native 0.81, expo-router, TanStack Query, Zustand | `apps/mobile` | EAS Build → App Store / Play Store | [mobile.md](./mobile.md) |
 | Web app & dashboard | Next.js 16 (App Router), React 19, Tailwind 4, Base UI, Recharts, MapLibre | `apps/web` | Vercel (root dir `apps/web`) | [web.md](./web.md) |
-| Shared package | TypeScript types & constants | `packages/shared` | npm workspace | — |
+| Shared package | TypeScript types, constants and loader animation logic used at runtime by both apps | `packages/shared` | npm workspace | — |
 | Database | Postgres with RLS, `security_invoker` views, RPCs, `pg_cron`, `pg_net` | `supabase/migrations` | Supabase | [backend.md](./backend.md) |
 | Edge Functions | Deno | `supabase/functions` | Supabase | [backend.md](./backend.md#edge-functions) |
 | Integrations | ChurchSuite, SendGrid, Twilio, Expo Push, Sentry, Vercel Analytics, PostHog | various | third party | [integrations.md](./integrations.md) |
