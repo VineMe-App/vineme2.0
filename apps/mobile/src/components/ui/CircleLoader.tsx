@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { AccessibilityInfo, View, type ViewStyle } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, G, Path } from 'react-native-svg';
 import {
   circleFrame,
   circleLogo,
   subscribeCircle,
-  pulseFrame,
-  pulseLogo,
-  subscribePulse,
+  turnFrame,
+  turnLogo,
+  subscribeTurn,
 } from '@vineme/shared/src/circle-loader';
 import { primaryColors } from '../../theme/tokens/colors';
 
@@ -28,11 +28,11 @@ export function CircleLoader({
 }: Props) {
   const page = size >= 44;
   const [frame, setFrame] = useState(() =>
-    page ? circleFrame(0) : pulseFrame(0)
+    page ? circleFrame(0) : turnFrame(0)
   );
   useEffect(() => {
     if (!animated) {
-      setFrame(page ? circleFrame(0) : pulseFrame(0));
+      setFrame(page ? circleFrame(0) : turnFrame(0));
       return;
     }
     let active = true;
@@ -41,9 +41,9 @@ export function CircleLoader({
       if (!active) return;
       stop?.();
       if (reduced) {
-        setFrame(page ? circleFrame(0) : pulseFrame(0));
+        setFrame(page ? circleFrame(0) : turnFrame(0));
         stop = undefined;
-      } else stop = page ? subscribeCircle(setFrame) : subscribePulse(setFrame);
+      } else stop = page ? subscribeCircle(setFrame) : subscribeTurn(setFrame);
     }
     const subscription = AccessibilityInfo.addEventListener(
       'reduceMotionChanged',
@@ -65,14 +65,21 @@ export function CircleLoader({
       accessibilityLabel={accessibilityLabel}
       style={style}
     >
-      <Svg width={size} height={size} viewBox="0 0 1000 1000" fill={color}>
-        <Path d={page ? circleLogo : pulseLogo} opacity={frame.logoOpacity} />
-        {frame.bridges.map(
-          (bridge, i) => bridge && <Path key={i} {...bridge} />
-        )}
-        {frame.points.map((point, i) => (
-          <Circle key={i} {...point} />
-        ))}
+      <Svg
+        width={size}
+        height={size}
+        viewBox={page ? '0 0 1000 1000' : '-10 -70 1000 1000'}
+        fill={color}
+      >
+        <G transform={frame.transform}>
+          <Path d={page ? circleLogo : turnLogo} opacity={frame.logoOpacity} />
+          {frame.bridges.map(
+            (bridge, i) => bridge && <Path key={i} {...bridge} />
+          )}
+          {frame.points.map((point, i) => (
+            <Circle key={i} {...point} />
+          ))}
+        </G>
       </Svg>
     </View>
   );

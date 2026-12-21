@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { circleFrame, subscribeCircle } from "@vineme/shared/src/circle-loader";
+import {
+  circleFrame,
+  subscribeCircle,
+  turnFrame,
+} from "@vineme/shared/src/circle-loader";
 import { Spinner } from "../spinner";
 
 afterEach(() => {
@@ -15,6 +19,13 @@ describe("Circle loader", () => {
     expect(orbit.logoOpacity).toBe(0);
     expect(orbit.bridges.every((link) => link === null)).toBe(true);
     expect(circleFrame(3200)).toEqual(circleFrame(0));
+  });
+
+  it("turns the mini mark 120 degrees per step and loops after three", () => {
+    expect(turnFrame(442.4).points[0].r).toBeCloseTo(174 * 1.13);
+    expect(turnFrame(1120).transform).toContain("rotate(120)");
+    expect(turnFrame(2240).transform).toContain("rotate(240)");
+    expect(turnFrame(3360)).toEqual(turnFrame(0));
   });
 
   it("gradually reconnects the dots in sequence", () => {
