@@ -24,8 +24,6 @@ import type { PeriodRow } from "@/lib/dashboard/insights-measures";
 
 export const chartFont = { fontFamily: "inherit" } as const;
 export const axisTick = { fill: "var(--muted-foreground)", fontSize: 12 };
-/** The current week, month or quarter is drawn paler, because it isn't over. */
-export const inProgressOpacity = 0.45;
 
 /** Archived, in every chart. */
 export const archivedColor = "var(--chart-archived)";
@@ -144,11 +142,7 @@ function StackSegment<K extends string>({
 
   return (
     <g>
-      <Rectangle
-        {...props}
-        radius={isTop ? [4, 4, 0, 0] : 0}
-        fillOpacity={row.inProgress ? inProgressOpacity : 1}
-      />
+      <Rectangle {...props} radius={isTop ? [4, 4, 0, 0] : 0} />
       {isTop ? (
         <text
           x={x + width / 2}
@@ -178,7 +172,7 @@ export function StackedPeriodChart<K extends string>({
   unit: string;
 }) {
   const order = series.map((item) => item.key);
-  const hasInProgress = rows.some((row) => row.inProgress);
+  const inProgressRow = rows.find((row) => row.inProgress);
 
   return (
     <>
@@ -241,9 +235,10 @@ export function StackedPeriodChart<K extends string>({
           </BarChart>
         </ResponsiveContainer>
       </div>
-      {hasInProgress ? (
+      {inProgressRow ? (
         <p className="mt-2 text-center text-muted-foreground text-xs">
-          The paler bar is this {period}, which is still in progress.
+          {period === "week" ? "The week of " : ""}
+          {inProgressRow.label} is still in progress, so its numbers can change.
         </p>
       ) : null}
     </>

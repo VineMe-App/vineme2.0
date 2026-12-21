@@ -158,6 +158,9 @@ colour: it marks things people can act on.
   colour alone: every chart has a legend, labels or counts, and a table view.
 - Thistle is pale and greyed on purpose: having no requests yet is not good
   news, so it sits back.
+- Never fade a chart colour to mark a week, month or quarter that isn't over:
+  a paler Blackberry looks like Archived. Keep the bar solid and say in text
+  that the period is still in progress.
 - Stacked bars keep a 2px gap between segments so neighbouring colours stay
   apart for colour-blind readers.
 
