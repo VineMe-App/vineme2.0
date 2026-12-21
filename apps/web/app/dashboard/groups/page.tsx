@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import {
   ChevronRightIcon,
   LayoutGridIcon,
@@ -87,7 +88,7 @@ export default function GroupsPage() {
     <Suspense
       fallback={
         <DashboardPage wide>
-          <p className="text-muted-foreground">Loading your groups...</p>
+          <p className="text-muted-foreground"><Spinner aria-hidden="true" className="mr-2" />Loading your groups...</p>
         </DashboardPage>
       }
     >
@@ -322,7 +323,7 @@ function GroupsView() {
       </div>
 
       {query.status === "loading" ? (
-        <p className="mt-8 text-muted-foreground">Loading your groups...</p>
+        <p className="mt-8 text-muted-foreground"><Spinner aria-hidden="true" className="mr-2" />Loading your groups...</p>
       ) : null}
       {query.status === "error" ? (
         <p className="mt-8 text-muted-foreground">

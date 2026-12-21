@@ -1,8 +1,9 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { Check, Copy, ExternalLink, Loader2 } from "lucide-react";
+import { Check, Copy, ExternalLink } from "lucide-react";
 import { buildVerifyEmailDeepLink } from "@/lib/auth/verify-email";
 
 const FALLBACK_DELAY_MS = 2000;
@@ -71,8 +72,8 @@ export default function VerifyEmailPage() {
         {!showFallback ? (
           <div className="text-center" role="status" aria-live="polite">
             <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-[#FFECEF]">
-              <Loader2
-                className="h-7 w-7 animate-spin text-brand-pink motion-reduce:animate-none"
+              <Spinner
+                className="size-7"
                 aria-hidden="true"
               />
             </div>

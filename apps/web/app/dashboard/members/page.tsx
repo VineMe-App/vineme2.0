@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { MemberSheet } from "@/components/dashboard/MemberSheet";
@@ -330,7 +331,7 @@ export default function MembersPage() {
                   {!isReady
                     ? result.status === "error"
                       ? "We could not load your members."
-                      : "Loading..."
+                      : <Spinner />
                     : members.length === 0
                       ? "No members yet."
                       : "No members match these filters."}

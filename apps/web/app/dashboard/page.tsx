@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
 import { MemberSheet } from "@/components/dashboard/MemberSheet";
 import { MemberTableRow } from "@/components/dashboard/MemberTableRow";
@@ -73,7 +74,9 @@ export default function OverviewPage() {
                 {label}
               </p>
               <p className="mt-3 font-heading text-4xl font-bold text-foreground">
-                {value ?? "-"}
+                {query.status === "loading" ? (
+                  <Spinner className="block size-10" aria-label={`Loading ${label}`} />
+                ) : (value ?? "-")}
               </p>
             </CardPanel>
           </Card>

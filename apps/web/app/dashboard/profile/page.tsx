@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { PersonAvatar } from "@/components/dashboard/PersonAvatar";
 import { PencilIcon } from "lucide-react";
 import Link from "next/link";
@@ -180,7 +181,7 @@ export default function ProfilePage() {
                 ? "We could not load your bio."
                 : profile
                   ? profile.bio || "You have not added a bio yet."
-                  : "Loading..."}
+                  : <Spinner />}
             </p>
           )}
         </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { DashboardPage } from "@/components/dashboard/DashboardPage";
@@ -19,7 +20,7 @@ export default function InsightsPage() {
     <Suspense
       fallback={
         <DashboardPage>
-          <p className="text-muted-foreground">Loading your insights...</p>
+          <p className="text-muted-foreground"><Spinner aria-hidden="true" className="mr-2" />Loading your insights...</p>
         </DashboardPage>
       }
     >
@@ -48,7 +49,7 @@ function InsightsView() {
       </h1>
 
       {query.status === "loading" ? (
-        <p className="mt-8 text-muted-foreground">Loading your insights...</p>
+        <p className="mt-8 text-muted-foreground"><Spinner aria-hidden="true" className="mr-2" />Loading your insights...</p>
       ) : null}
       {query.status === "error" ? (
         <p className="mt-8 text-muted-foreground">

@@ -1,5 +1,6 @@
+import { CircleLoader } from '@/components/ui/CircleLoader';
 import React, { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, ActivityIndicator, Alert } from 'react-native';
+import { View, StyleSheet, Alert } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { authService } from '../../services/auth';
 import { useAuthStore } from '../../stores/auth';
@@ -159,7 +160,7 @@ export default function VerifyEmailScreen() {
       <View style={styles.container}>
         <Card style={styles.card}>
           <View style={styles.content}>
-            <ActivityIndicator size="large" color="#007AFF" />
+            <CircleLoader size={36} />
             <Text style={styles.title}>Verifying Your Email</Text>
             <Text style={styles.message}>
               Please wait while we verify your email address...
