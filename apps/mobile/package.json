@@ -6,6 +6,8 @@
     "start": "expo start",
     "start:expo-go": "USE_EXPO_GO=true expo start --clear",
     "start:dev-client": "expo start --dev-client --clear",
+    "start:adb": "expo start --dev-client --localhost",
+    "start:tunnel": "expo start --dev-client --tunnel",
     "android": "expo start --dev-client",
     "android:expo-go": "USE_EXPO_GO=true expo start --clear",
     "android:simulator": "expo start --dev-client --android",

@@ -35,7 +35,8 @@ vineme2.0/
 
 ```bash
 # Development
-npm run dev:mobile       # Start Expo dev server
+npm run dev:mobile       # Start Expo dev server (iPhone on the same Wi-Fi)
+npm run dev:mobile:adb   # Android by cable or wireless debugging, then press `a`
 npm run dev:web          # Start Next.js dev server
 
 # Quality & Tests
