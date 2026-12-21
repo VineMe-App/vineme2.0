@@ -555,12 +555,102 @@ export class AuthService {
    * Build the redirect URL for email verification
    * This URL will be used when users click the verification link in their email
    */
-  private buildEmailVerificationRedirectUrl(): string {
-    // Use the app's deep link scheme for mobile app verification
-    return 'vineme://auth/verify-email';
+  private buildEmailVerificationRedirectUrl(
+    redirectPath?: string,
+    email?: string
+  ): string {
+    const baseUrl = 'https://vineme.app/auth/verify-email';
+    const params = new URLSearchParams();
+    if (redirectPath) {
+      params.set('redirect', redirectPath);
+    }
+    if (email) {
+      params.set('email', email);
+    }
+    const query = params.toString();
+    return query ? `${baseUrl}?${query}` : baseUrl;
   }
 
-  // Email verification methods removed - phone-only verification
+  /**
+   * Resend an email verification link for either a new signup/referral or an
+   * email-linking change on a signed-in account.
+   */
+  async resendVerificationEmail(options?: {
+    email?: string;
+    redirectPath?: string;
+    type?: 'signup' | 'email_change';
+  }): Promise<{ success: boolean; error?: string }> {
+    try {
+      const currentUser = await this.getCurrentUser();
+      const targetEmail =
+        options?.email?.trim() ||
+        currentUser?.new_email?.trim() ||
+        currentUser?.email?.trim();
+
+      if (!targetEmail) {
+        return {
+          success: false,
+          error:
+            'Unable to determine your email address. Please return to settings or sign in again.',
+        };
+      }
+
+      const rawRedirect = options?.redirectPath?.trim();
+      const isSafeRedirect =
+        typeof rawRedirect === 'string' &&
+        rawRedirect.startsWith('/') &&
+        !rawRedirect.startsWith('//') &&
+        !rawRedirect.startsWith('/\\') &&
+        !rawRedirect.includes('\\') &&
+        !rawRedirect.includes('://') &&
+        !/[\u0000-\u001f\u007f]/.test(rawRedirect);
+
+      const resolvedRedirect = isSafeRedirect
+        ? rawRedirect
+        : currentUser
+          ? '/profile/communication'
+          : '/onboarding';
+
+      const emailRedirectTo = this.buildEmailVerificationRedirectUrl(
+        resolvedRedirect,
+        targetEmail
+      );
+
+      const resendType: 'signup' | 'email_change' =
+        options?.type ??
+        (currentUser &&
+        (currentUser.new_email === targetEmail ||
+          (Boolean(currentUser.email_confirmed_at) &&
+            currentUser.email !== targetEmail))
+          ? 'email_change'
+          : 'signup');
+
+      const { error } = await supabase.auth.resend({
+        type: resendType,
+        email: targetEmail,
+        options: {
+          emailRedirectTo,
+        },
+      });
+
+      if (error) {
+        return {
+          success: false,
+          error: error.message || 'Failed to resend verification email.',
+        };
+      }
+
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Failed to resend verification email.',
+      };
+    }
+  }
 
   /**
    * Listen to authentication state changes
