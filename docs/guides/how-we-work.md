@@ -151,6 +151,18 @@ Want someone else, such as Olly, to look at your PR before it merges? Add them u
 
 Changing design tokens (`DESIGN.md`, `design/`, the mobile theme tokens or the web CSS and Tailwind tokens)? Dan and Olly are added under **Reviewers** for you, and both must review (unless one of them wrote the PR). Add screenshots showing the effect across the apps, in light and dark.
 
+### Stacked PRs
+
+A stack is a chain of PRs where each one is built on the branch of the PR below it, and only the bottom one targets `dev`. Stacks pick up conflicts while they wait for review, so avoid them where you can.
+
+- **Default to separate PRs** branched straight from `dev`. Only stack when your new work can't start without code that hasn't merged yet.
+- **Keep a stack to two or three PRs.** Get the bottom one reviewed and merged quickly.
+- **Review from the bottom up.** Don't start reviewing a PR until the one below it is nearly done.
+- **Changes requested low in the stack?** Nothing above that PR can merge until it's fixed. The author fixes that PR first, then clicks **Rebase stack** in the merge box so the PRs above pick up the fix (if the rebase hits conflicts, they fix them locally with `gh stack rebase` and `gh stack push`). An approval survives the rebase when that PR's own diff didn't change. If it did change, ask the reviewer to look again.
+- **Merge the stack from the top PR.** Clicking **Enqueue stack** on it adds that PR and every unmerged PR below it to the merge queue in order, bottom first, and each one lands on `dev` as its own squashed commit. Every PR in the stack needs its own passing checks and reviews first. If one PR fails in the queue, it and every PR above it leave the queue. To merge only part of a stack, queue a lower PR; the ones above stay open and GitHub re-targets the next one at `dev`.
+
+GitHub's reference: [Merging stacked pull requests](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/merging-stacked-pull-requests).
+
 ## 8. What happens after you merge
 
 | What | Where it goes |

@@ -75,6 +75,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for full details:
 - Branch off up-to-date `dev` using lowercase kebab-case: `<type>/<issue>-<short-slug>` (or `<type>/<short-slug>` when not tied to an issue), where `<type>` is `feat`, `fix`, `chore`, `docs`, or `refactor`.
 - Keep branches current with `git fetch origin && git rebase origin/dev`. Never merge `dev` into a feature branch. After a rebase, push with `--force-with-lease`, never plain `--force`.
 - Target feature/fix PRs at `dev` (**Squash and merge**); only release `dev` → `main` via **Merge commit**.
+- Don't stack PRs (base a branch on another unmerged PR's branch) unless the work can't start without that unmerged code. If you must, keep the stack to two or three PRs, say so in the PR, and follow "Stacked PRs" in [docs/guides/how-we-work.md](./docs/guides/how-we-work.md#stacked-prs).
 - Reference issues in PR titles and descriptions as `#<number>` (`Closes #<number>`).
 - Run scoped verification checks before opening or updating a PR:
   - `npm run lint` (`lint:mobile` / `lint:web`)
