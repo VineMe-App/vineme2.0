@@ -1,10 +1,16 @@
 "use client";
 
-import { Spinner } from "@/components/ui/spinner";
+import { usePageLoader } from "@/components/dashboard/DashboardLoader";
 import { PersonAvatar } from "@/components/dashboard/PersonAvatar";
 import { PencilIcon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  fetchProfile,
+  dashboardOptions,
+  useDashboardQuery,
+} from "@/lib/dashboard/use-dashboard-query";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAdmin } from "@/lib/dashboard/admin-context";
@@ -20,34 +26,22 @@ const BIO_MAX_LENGTH = 500;
 type ProfileRow = { bio: string | null; created_at: string };
 
 export default function ProfilePage() {
+  const admin = useAdmin();
   const { supabase, userId, fullName, avatarUrl, churchName, serviceName } =
-    useAdmin();
-  const [profile, setProfile] = useState<ProfileRow | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
+    admin;
+  const client = useQueryClient();
+  const query = useDashboardQuery(fetchProfile);
+  const bioLoader = usePageLoader(
+    query.status === "loading",
+    "Loading bio",
+    true,
+  );
+  const profile = query.data;
+  const loadFailed = query.status === "error";
   const [isEditingBio, setIsEditingBio] = useState(false);
   const [draft, setDraft] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-
-  useEffect(() => {
-    let isMounted = true;
-    supabase
-      .from("users")
-      .select("bio, created_at")
-      .eq("id", userId)
-      .single()
-      .then(({ data, error }) => {
-        if (!isMounted) return;
-        if (error || !data) {
-          setLoadFailed(true);
-          return;
-        }
-        setProfile(data as ProfileRow);
-      });
-    return () => {
-      isMounted = false;
-    };
-  }, [supabase, userId]);
 
   const startEditing = () => {
     setDraft(profile?.bio ?? "");
@@ -69,7 +63,11 @@ export default function ProfilePage() {
       setSaveFailed(true);
       return;
     }
-    setProfile((current) => (current ? { ...current, bio: bio || null } : current));
+    const { queryKey } = dashboardOptions(admin, fetchProfile);
+    await client.cancelQueries({ queryKey });
+    client.setQueryData<ProfileRow>(queryKey, (current) =>
+      current ? { ...current, bio: bio || null } : current,
+    );
     setIsEditingBio(false);
   };
 
@@ -177,11 +175,12 @@ export default function ProfilePage() {
             </div>
           ) : (
             <p className="mt-2 text-muted-foreground">
-              {loadFailed
-                ? "We could not load your bio."
-                : profile
-                  ? profile.bio || "You have not added a bio yet."
-                  : <Spinner />}
+              {bioLoader ??
+                (loadFailed
+                  ? "We could not load your bio."
+                  : profile
+                    ? profile.bio || "You have not added a bio yet."
+                    : null)}
             </p>
           )}
         </div>

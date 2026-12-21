@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { DashboardSession } from "@/lib/dashboard/session";
 import { DashboardNav } from "@/components/dashboard/DashboardNav";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,6 +33,7 @@ interface AdminBase {
   firstName: string;
   fullName: string;
   avatarUrl: string | null;
+  superadmin: boolean;
   homeChurchId: string;
   homeServiceId: string | null;
   homeServiceName: string | null;
@@ -135,8 +137,15 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
 
         if (!isMounted) return;
 
-        const home = { id: profile.church_id, name: church.data?.name ?? "Your church" };
-        const churches = await fetchAccessibleChurches({ supabase }, home, roles);
+        const home = {
+          id: profile.church_id,
+          name: church.data?.name ?? "Your church",
+        };
+        const churches = await fetchAccessibleChurches(
+          { supabase },
+          home,
+          roles,
+        );
 
         if (!isMounted) return;
 
@@ -151,6 +160,7 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
             profile.first_name || profile.name?.split(" ")[0] || "there",
           fullName: profile.name || profile.first_name || "VineMe admin",
           avatarUrl: profile.avatar_url || null,
+          superadmin: roles.includes("superadmin"),
           homeChurchId: home.id,
           homeServiceId: profile.service_id ?? null,
           homeServiceName: service.data?.name ?? null,
@@ -175,13 +185,65 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  // A session change in another tab must also discard this tab's admin data.
+  useEffect(() => {
+    if (!base) return;
+    let active = true;
+    const recheck = async () => {
+      if (document.hidden) return;
+      const { data, error } = await base.supabase
+        .from("users")
+        .select("roles, church_id, service_id")
+        .eq("id", base.userId)
+        .maybeSingle();
+      if (
+        !active ||
+        (error && error.code !== "42501" && !error.code?.startsWith("PGRST30"))
+      )
+        return;
+      const roles = Array.isArray(data?.roles) ? data.roles : [];
+      if (
+        !roles.includes("church_admin") ||
+        roles.includes("superadmin") !== base.superadmin ||
+        data?.church_id !== base.homeChurchId ||
+        (data?.service_id ?? null) !== base.homeServiceId
+      ) {
+        setBase(null);
+        window.location.reload();
+      }
+    };
+    const {
+      data: { subscription },
+    } = base.supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" || session?.user.id !== base.userId) {
+        setBase(null);
+        window.location.replace("/login");
+      } else if (event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
+        // Leave the auth callback before issuing another Supabase request.
+        setTimeout(() => {
+          if (active) void recheck();
+        }, 0);
+      }
+    });
+    document.addEventListener("visibilitychange", recheck);
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", recheck);
+      subscription.unsubscribe();
+    };
+  }, [base]);
+
   if (accessState === "allowed" && admin) {
     return (
       <AdminProvider value={admin}>
-        <div className="min-h-screen bg-muted">
-          <DashboardNav />
-          <main key={admin.churchId}>{children}</main>
-        </div>
+        <DashboardSession
+          key={JSON.stringify([admin.userId, admin.churchId, admin.serviceId])}
+        >
+          <div className="min-h-screen bg-muted">
+            <DashboardNav />
+            <main>{children}</main>
+          </div>
+        </DashboardSession>
       </AdminProvider>
     );
   }

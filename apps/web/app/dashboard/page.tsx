@@ -1,6 +1,6 @@
 "use client";
 
-import { DashboardLoader } from "@/components/dashboard/DashboardLoader";
+import { usePageLoader } from "@/components/dashboard/DashboardLoader";
 import { useState } from "react";
 import { MemberSheet } from "@/components/dashboard/MemberSheet";
 import { MemberTableRow } from "@/components/dashboard/MemberTableRow";
@@ -51,9 +51,8 @@ export default function OverviewPage() {
     ["Groups at capacity", overview?.groupsAtCapacity],
   ];
 
-  if (query.status === "loading" || pendingChart.status === "loading") {
-    return <DashboardLoader label="Loading overview" />;
-  }
+  const loader = usePageLoader(query.status === "loading" || pendingChart.status === "loading", "Loading overview");
+  if (loader) return loader;
 
   return (
     <DashboardPage>

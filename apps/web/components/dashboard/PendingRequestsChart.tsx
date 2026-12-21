@@ -1,6 +1,7 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { usePageState } from "@/lib/dashboard/session";
+import { useLayoutEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -153,8 +154,8 @@ export function PendingRequestsChart({
   people: PendingRequestChartItem[] | null;
   hasError: boolean;
 }) {
-  const [showTable, setShowTable] = useState(false);
-  const [view, setView] = useState<PendingChartView>("stage");
+  const [showTable, setShowTable] = usePageState("chart.showTable", false);
+  const [view, setView] = usePageState<PendingChartView>("chart.view", "stage");
   const { snapshot, register } = useRowReorder(view);
   const { series: stages, description } = views[view];
   const rows = people ? buildRows(people, view) : [];

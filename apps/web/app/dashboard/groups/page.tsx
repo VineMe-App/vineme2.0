@@ -1,6 +1,8 @@
 "use client";
 
-import { DashboardLoader } from "@/components/dashboard/DashboardLoader";
+import { usePageState } from "@/lib/dashboard/session";
+import { useRememberFilters } from "@/lib/dashboard/session";
+import { DashboardLoader, usePageLoader } from "@/components/dashboard/DashboardLoader";
 import {
   ChevronRightIcon,
   LayoutGridIcon,
@@ -97,6 +99,7 @@ function GroupsView() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  useRememberFilters(pathname, searchParams.toString());
   // `?status=closed` and `?filter=at-capacity` (or `taking`) are linkable,
   // e.g. from Overview's groups at capacity card.
   const status: GroupStatus =
@@ -107,11 +110,11 @@ function GroupsView() {
     (filterParam === "taking" || filterParam === "at-capacity")
       ? filterParam
       : null;
-  const [searchText, setSearchText] = useState("");
+  const [searchText, setSearchText] = usePageState("groups.searchText", "");
   const search = searchText.trim().toLowerCase();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const [view, setView] = useState<GroupView>("map");
+  const [view, setView] = usePageState<GroupView>("groups.view", "map");
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const showMap = view === "map";
 
@@ -182,9 +185,8 @@ function GroupsView() {
     .join(" ");
   const isFiltered = Boolean(search || filter);
 
-  if (query.status === "loading") {
-    return <DashboardLoader label="Loading groups" />;
-  }
+  const loader = usePageLoader(query.status === "loading", "Loading groups");
+  if (loader) return loader;
 
   return (
     <DashboardPage
@@ -358,7 +360,7 @@ function GroupsView() {
                 "lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(300px,0.85fr)] lg:gap-x-6",
             )}
           >
-            <div
+            <div data-group-list
               className={cn(
                 showMap &&
                   "order-2 mt-4 lg:mt-0 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1",

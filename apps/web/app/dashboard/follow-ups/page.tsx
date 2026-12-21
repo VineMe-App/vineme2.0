@@ -1,9 +1,14 @@
 "use client";
 
-import { DashboardLoader } from "@/components/dashboard/DashboardLoader";
+import { usePageState } from "@/lib/dashboard/session";
+import { useRememberFilters } from "@/lib/dashboard/session";
+import {
+  DashboardLoader,
+  usePageLoader,
+} from "@/components/dashboard/DashboardLoader";
 import { XIcon } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Accordion } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,7 +30,11 @@ import {
 } from "@/lib/dashboard/follow-up-utils";
 import { useAdmin } from "@/lib/dashboard/admin-context";
 import { fetchContactPhone, fetchFollowUps } from "@/lib/dashboard/queries";
-import type { FollowUp, FollowUpState, FollowUpStep } from "@/lib/dashboard/types";
+import type {
+  FollowUp,
+  FollowUpState,
+  FollowUpStep,
+} from "@/lib/dashboard/types";
 import { useDashboardQuery } from "@/lib/dashboard/use-dashboard-query";
 import { cn } from "@/lib/utils";
 import { DashboardPage } from "@/components/dashboard/DashboardPage";
@@ -75,11 +84,11 @@ export default function FollowUpsPage() {
 function FollowUpsLoader() {
   const query = useDashboardQuery(fetchFollowUps);
 
-  if (query.status === "loading") {
-    return (
-      <DashboardLoader label="Loading follow-ups" />
-    );
-  }
+  const loader = usePageLoader(
+    query.status === "loading",
+    "Loading follow-ups",
+  );
+  if (loader || query.status === "loading") return loader;
   if (query.status === "error") {
     return (
       <PageMessage>
@@ -104,18 +113,28 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
   const router = useRouter();
   const pathname = usePathname();
   // `?group=<id>` narrows the page to one group, e.g. from the group sheet.
-  const groupFilterId = useSearchParams().get("group");
+  const searchParams = useSearchParams();
+  useRememberFilters(pathname, searchParams.toString());
+  const groupFilterId = searchParams.get("group");
   const filterGroupName = groupFilterId
     ? (initialPeople.find((person) => person.groupId === groupFilterId)
         ?.group ?? null)
     : null;
-  const [people, setPeople] = useState<FollowUp[]>(initialPeople);
+  // Keep unsaved edits and private contact lookups local to this visit.
+  const [edits, setEdits] = useState<Record<string, Partial<FollowUp>>>({});
+  const people = useMemo(
+    () => initialPeople.map((person) => ({ ...person, ...edits[person.id] })),
+    [initialPeople, edits],
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   // The person whose member drawer is open, from a follow-up drawer's name.
   const [memberUserId, setMemberUserId] = useState<string | null>(null);
   const closeMember = useCallback(() => setMemberUserId(null), []);
-  const [groupBy, setGroupBy] = useState<"stage" | "leader">("leader");
+  const [groupBy, setGroupBy] = usePageState<"stage" | "leader">(
+    "follow-ups.groupBy",
+    "leader",
+  );
 
   // Phone numbers are private, so look one up only when its sheet opens.
   useEffect(() => {
@@ -127,13 +146,10 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
       .catch(() => "")
       .then((phone) => {
         if (!isMounted) return;
-        setPeople((current) =>
-          current.map((person) =>
-            person.id === target.id
-              ? { ...person, phone, phoneLookedUp: true }
-              : person,
-          ),
-        );
+        setEdits((current) => ({
+          ...current,
+          [target.id]: { ...current[target.id], phone, phoneLookedUp: true },
+        }));
       });
 
     return () => {
@@ -142,9 +158,17 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
   }, [admin, people, selectedId]);
 
   const updatePerson = (id: string, update: (person: FollowUp) => FollowUp) => {
-    setPeople((current) =>
-      current.map((person) => (person.id === id ? update(person) : person)),
-    );
+    const person = initialPeople.find((row) => row.id === id);
+    if (!person) return;
+    setEdits((current) => {
+      const before = { ...person, ...current[id] };
+      const patch = Object.fromEntries(
+        Object.entries(update(before)).filter(
+          ([key, value]) => before[key as keyof FollowUp] !== value,
+        ),
+      );
+      return { ...current, [id]: { ...current[id], ...patch } };
+    });
   };
 
   const handleSelect = (id: string) => {
@@ -262,7 +286,9 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
       {groupFilterId ? (
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
           <p className="text-sm">
-            <span className="text-muted-foreground">Showing follow-ups for </span>
+            <span className="text-muted-foreground">
+              Showing follow-ups for{" "}
+            </span>
             <span className="font-medium text-foreground">
               {filterGroupName ?? "this group"}
             </span>

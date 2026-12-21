@@ -1,3 +1,7 @@
+"use client";
+
+import { useLayoutEffect, useRef } from "react";
+import { usePageMemory } from "@/lib/dashboard/session";
 import { cn } from "@/lib/utils";
 
 /**
@@ -26,8 +30,24 @@ export function DashboardPage({
   /** Extra classes for the centred inner container. */
   innerClassName?: string;
 }) {
+  const memory = usePageMemory();
+  const section = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (!memory) return;
+    const key = "scroll:" + window.location.pathname;
+    const list = section.current?.querySelector("[data-group-list]");
+    const saved = memory.get(key) as { top: number; list: number } | undefined;
+    window.scrollTo({ top: saved?.top ?? 0, behavior: "instant" });
+    if (list) list.scrollTop = saved?.list ?? 0;
+    return () => {
+      memory.set(key, { top: window.scrollY, list: list?.scrollTop ?? 0 });
+    };
+  }, [memory]);
   return (
-    <section className={cn(dashboardGutter, "py-6 lg:py-8", className)}>
+    <section
+      ref={section}
+      className={cn(dashboardGutter, "py-6 lg:py-8", className)}
+    >
       <div
         className={cn(
           "mx-auto w-full",
