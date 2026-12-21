@@ -110,6 +110,7 @@ function RootLayoutNav() {
     const inTabsGroup = segments[0] === '(tabs)';
     const inOnboarding = segments[1] === 'onboarding';
     const inOnboardingLoader = segments[1] === 'onboarding-loader';
+    const inVerifyEmail = inAuthGroup && segments[1] === 'verify-email';
     const inPhoneAuthFlow =
       segments[1] === 'phone-signup' ||
       segments[1] === 'phone-login' ||
@@ -153,6 +154,11 @@ function RootLayoutNav() {
     }
 
     if (user) {
+      // Allow signed-in users to finish email verification without eviction
+      if (inVerifyEmail) {
+        return;
+      }
+
       // User is authenticated
       if (!isOnboardingDone && !(inOnboarding || inOnboardingLoader)) {
         const target = inPhoneAuthFlow

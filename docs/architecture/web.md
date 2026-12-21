@@ -14,9 +14,10 @@ Last verified against code: 2026-11-22
 | `/find`, `/church` | Find a church or group (MapLibre maps, `maplibre-worker/`) |
 | `/legal/*` | Church terms, end-user terms, privacy policy |
 | `/login`, `/reset` | Admin sign-in and password reset |
+| `/auth/verify-email` | Email verification deep-link handoff page with interactive fallback (`/verify-email` and `/auth/verify-email.html` redirect here) |
 | `/dashboard` | Overview, `follow-ups`, `groups`, `members`, `reports` (Insights), `settings`, `profile` |
 | `/api/contact` | Server route that sends contact-form email through SendGrid |
-| `/.well-known/*` | Universal / App Link host files (`public/.well-known`) |
+| `/.well-known/*` | Universal / App Link host files (`public/.well-known/apple-app-site-association`; `/.well-known/assetlinks.json` rewritten to `/api/well-known/assetlinks`) |
 
 ## Dashboard data flow
 

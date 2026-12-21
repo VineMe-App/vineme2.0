@@ -61,6 +61,7 @@ function createMockHarness(options: MockHarnessOptions = {}) {
     authUpdateUserById: [] as Array<{ userId: string; attrs: Record<string, unknown> }>,
     authResend: [] as Array<Record<string, unknown>>,
     authInviteUserByEmail: [] as Array<{ email: string; options: Record<string, unknown> }>,
+    authGenerateLink: [] as Array<Record<string, unknown>>,
     authGetUserById: [] as string[],
     inserts: [] as Array<{ table: string; payload: unknown }>,
     updates: [] as Array<{ table: string; payload: unknown; filters: Record<string, unknown> }>,
@@ -222,7 +223,8 @@ function createMockHarness(options: MockHarnessOptions = {}) {
             error: null,
           };
         },
-        async generateLink() {
+        async generateLink(params: Record<string, unknown>) {
+          calls.authGenerateLink.push(params);
           return { data: {}, error: null };
         },
         async deleteUser() {
@@ -568,5 +570,62 @@ test('response omits reusedExistingUser and keeps userId only for older app buil
     newUserHarness.calls.updates.filter((u) => u.table === 'users').length,
     1,
     'newly created general referral user should still have cannot_find_group set'
+  );
+});
+
+test('existing unverified user resend keeps redirect=/profile/communication while new referred user gets redirect=/onboarding', async () => {
+  const existingUnverifiedHarness = createMockHarness({
+    matchedUserId: 'existing-unverified-1',
+    existingAuthUser: {
+      id: 'existing-unverified-1',
+      email: 'unverified@example.com',
+      email_confirmed_at: null,
+    },
+    existingProfile: {
+      id: 'existing-unverified-1',
+      church_id: 'church-a',
+      service_id: 'service-a',
+    },
+  });
+
+  const existingRes = await existingUnverifiedHarness.invoke({
+    email: 'unverified@example.com',
+    referrerId: 'referrer-1',
+  });
+
+  assert.equal(existingRes.status, 200);
+  assert.equal(existingRes.body.ok, true);
+  assert.equal(existingUnverifiedHarness.calls.authResend.length, 1);
+  assert.equal(
+    (existingUnverifiedHarness.calls.authResend[0].options as Record<string, unknown>)
+      ?.emailRedirectTo,
+    'https://vineme.app/auth/verify-email?redirect=/profile/communication&email=unverified%40example.com'
+  );
+
+  const newUserHarness = createMockHarness({
+    matchedUserId: null,
+    existingProfile: null,
+    invitedUserId: 'new-referred-1',
+  });
+
+  const newRes = await newUserHarness.invoke({
+    email: 'newfriend@example.com',
+    firstName: 'New',
+    lastName: 'Friend',
+    referrerId: 'referrer-1',
+  });
+
+  assert.equal(newRes.status, 200);
+  assert.equal(newRes.body.ok, true);
+  assert.equal(newUserHarness.calls.authInviteUserByEmail.length, 1);
+  assert.equal(
+    newUserHarness.calls.authInviteUserByEmail[0].options.redirectTo,
+    'https://vineme.app/auth/verify-email?redirect=/onboarding&email=newfriend%40example.com'
+  );
+  assert.equal(newUserHarness.calls.authGenerateLink.length, 1);
+  assert.equal(
+    (newUserHarness.calls.authGenerateLink[0].options as Record<string, unknown>)
+      ?.redirectTo,
+    'https://vineme.app/auth/verify-email?redirect=/onboarding&email=newfriend%40example.com'
   );
 });

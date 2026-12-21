@@ -11,6 +11,25 @@ const nextConfig: NextConfig = {
         destination: "/dashboard/insights",
         permanent: false,
       },
+      // Preserve in-flight email verification links targeting legacy paths.
+      {
+        source: "/verify-email",
+        destination: "/auth/verify-email",
+        permanent: false,
+      },
+      {
+        source: "/auth/verify-email.html",
+        destination: "/auth/verify-email",
+        permanent: false,
+      },
+    ];
+  },
+  async rewrites() {
+    return [
+      {
+        source: "/.well-known/assetlinks.json",
+        destination: "/api/well-known/assetlinks",
+      },
     ];
   },
   images: {

@@ -240,8 +240,8 @@ export async function handleCreateReferredUser(
     } else {
       // Invite new user via Supabase's built-in invitation system
       const normalizedPhone = normalizePhone(payload.phone);
-      // Use the HTTPS redirect URL for email verification
-      const redirectUrl = `https://vineme.app/auth/verify-email?redirect=/profile/communication&email=${encodeURIComponent(payload.email)}`;
+      // Use the HTTPS redirect URL for email verification; new referred users enter onboarding
+      const redirectUrl = `https://vineme.app/auth/verify-email?redirect=/onboarding&email=${encodeURIComponent(payload.email)}`;
       const { data: authData, error: inviteError } =
         await supabase.auth.admin.inviteUserByEmail(payload.email, {
           data: {
