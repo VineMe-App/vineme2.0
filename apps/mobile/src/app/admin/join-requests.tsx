@@ -231,7 +231,10 @@ const JoinRequestCard: React.FC<JoinRequestCardProps> = ({ request }) => {
         {showContactInfo && (
           <View style={styles.contactInfoContainer}>
             {isLoadingContactInfo ? (
-              <AuthLoadingAnimation />
+              <AuthLoadingAnimation
+                size={24}
+                accessibilityLabel="Loading contact info"
+              />
             ) : (
               <>
                 {contactInfo?.email && (

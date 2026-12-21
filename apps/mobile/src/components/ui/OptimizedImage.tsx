@@ -9,7 +9,6 @@ import {
   StyleSheet,
   Dimensions,
 } from 'react-native';
-import { LoadingSpinner } from './LoadingSpinner';
 import { performanceMonitor } from '../../utils/performance';
 
 interface OptimizedImageProps extends Omit<ImageProps, 'source'> {
@@ -173,11 +172,7 @@ export function OptimizedImage({
       return placeholder;
     }
 
-    return (
-      <View style={[styles.placeholder, style]}>
-        <LoadingSpinner size="small" />
-      </View>
-    );
+    return <View style={[styles.placeholder, style]} />;
   };
 
   const renderError = () => {

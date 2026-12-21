@@ -19,7 +19,6 @@ import type { UserWithGroupStatus } from '@/services/admin';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { getDisplayName, getFullName } from '@/utils/name';
-import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { supabase } from '@/services/supabase';
 import { adminServiceWrapper } from '@/services/adminServiceWrapper';
 import { useQueryClient } from '@tanstack/react-query';
@@ -367,7 +366,6 @@ export function UserManagementCard({ user, onPress }: UserManagementCardProps) {
             <View style={styles.contactInfoContainer}>
               {contactLoading ? (
                 <View style={styles.contactLoading}>
-                  <LoadingSpinner size="small" />
                   <Text style={styles.contactLoadingText}>
                     Loading contact info...
                   </Text>

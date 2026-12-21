@@ -1,8 +1,8 @@
+import { CircleLoader } from '@/components/ui/CircleLoader';
 import React from 'react';
 import {
   TouchableOpacity,
   Text,
-  ActivityIndicator,
   StyleSheet,
   ViewStyle,
   TextStyle,
@@ -51,10 +51,9 @@ export function LoadingButton({
       activeOpacity={0.7}
     >
       {loading ? (
-        <ActivityIndicator
-          size="small"
+        <CircleLoader
+          size={16}
           color={variant === 'primary' ? 'white' : '#007AFF'}
-          style={{ width: 16, height: 16 }}
         />
       ) : (
         <Text style={buttonTextStyle}>{title}</Text>
