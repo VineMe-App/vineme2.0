@@ -1,21 +1,19 @@
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
-import { Nunito } from "next/font/google";
+import localFont from "next/font/local";
 import { AnalyticsConsent } from "@/components/analytics/AnalyticsConsent";
 import EntryModal from "@/components/shared/EntryModal";
 import Navbar from "@/components/shared/Navbar";
 import "./globals.css";
 
-const nunito = Nunito({
-  variable: "--font-nunito-body",
-  subsets: ["latin"],
-  weight: ["400", "700", "900"],
-});
-
-const nunitoHeading = Nunito({
-  variable: "--font-nunito-heading",
-  subsets: ["latin"],
-  weight: "900",
+// Nunito variable (SIL OFL 1.1, latin subset), from the `@fontsource-variable/nunito`
+// npm package. Self-hosted so the build never fetches Google Fonts: that fetch and
+// its Turbopack build cache made Vercel builds fail at random (#582).
+const nunito = localFont({
+  src: "./fonts/nunito/NunitoVF-latin.woff2",
+  variable: "--font-nunito",
+  weight: "200 1000",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -36,7 +34,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${nunito.variable} ${nunitoHeading.variable} h-full antialiased`}
+      className={`${nunito.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-white text-brand-dark">
         <Navbar />
