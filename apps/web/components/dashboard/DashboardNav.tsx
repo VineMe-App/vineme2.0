@@ -1,5 +1,7 @@
 "use client";
 
+import { usePageMemory } from "@/lib/dashboard/session";
+import { usePrefetchDashboard } from "@/lib/dashboard/use-dashboard-query";
 import { PersonAvatar } from "@/components/dashboard/PersonAvatar";
 import {
   ChartColumn,
@@ -70,6 +72,8 @@ const navItems: NavItem[] = [
 
 export function DashboardNav() {
   const pathname = usePathname();
+  const prefetch = usePrefetchDashboard();
+  const memory = usePageMemory();
   const { fullName, avatarUrl } = useAdmin();
   const headerRef = useRef<HTMLElement>(null);
 
@@ -106,7 +110,9 @@ export function DashboardNav() {
         )}
       >
         <Link
+          scroll={false}
           href="/dashboard"
+          {...prefetch("/dashboard")}
           className="flex shrink-0 items-center py-2"
           aria-label="VineMe dashboard home"
         >
@@ -139,7 +145,15 @@ export function DashboardNav() {
             return (
               <li key={item.href}>
                 <Link
-                  href={item.href}
+                  scroll={false}
+                  href={
+                    isActive
+                      ? item.href
+                      : ((memory?.get("url:" + item.href) as
+                          | string
+                          | undefined) ?? item.href)
+                  }
+                  {...(isActive ? {} : prefetch(item.href))}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
                     "flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-4 font-medium text-sm transition-colors",
@@ -159,9 +173,13 @@ export function DashboardNav() {
         <div className="flex shrink-0 items-center gap-1">
           <ChurchSwitcher />
           <Link
+            scroll={false}
             href="/dashboard/profile"
+            {...prefetch("/dashboard/profile")}
             aria-label={`Your profile, ${fullName}`}
-            aria-current={pathname === "/dashboard/profile" ? "page" : undefined}
+            aria-current={
+              pathname === "/dashboard/profile" ? "page" : undefined
+            }
             className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <PersonAvatar name={fullName} src={avatarUrl} className="size-9" />

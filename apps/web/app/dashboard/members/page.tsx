@@ -1,6 +1,7 @@
 "use client";
 
-import { DashboardLoader } from "@/components/dashboard/DashboardLoader";
+import { usePageState } from "@/lib/dashboard/session";
+import { usePageLoader } from "@/components/dashboard/DashboardLoader";
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { MemberSheet } from "@/components/dashboard/MemberSheet";
@@ -62,16 +63,16 @@ export default function MembersPage() {
   const result = useDashboardQuery(fetchMembers);
   const members = useMemo(() => result.data ?? [], [result.data]);
 
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<StatusFilter>("all");
-  const [onlyNew, setOnlyNew] = useState(false);
-  const [role, setRole] = useState<string>("all");
-  const [groupFilter, setGroupFilter] = useState<Option>({
+  const [query, setQuery] = usePageState("members.query", "");
+  const [status, setStatus] = usePageState<StatusFilter>("members.status", "all");
+  const [onlyNew, setOnlyNew] = usePageState("members.onlyNew", false);
+  const [role, setRole] = usePageState<string>("members.role", "all");
+  const [groupFilter, setGroupFilter] = usePageState<Option>("members.groupFilter", {
     label: "All groups",
     value: "all",
   });
-  const [sort, setSort] = useState<Option>(sortOptions[0]);
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [sort, setSort] = usePageState<Option>("members.sort", sortOptions[0]);
+  const [visibleCount, setVisibleCount] = usePageState("members.visibleCount", PAGE_SIZE);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
 
@@ -187,9 +188,8 @@ export default function MembersPage() {
 
   const isReady = result.status === "ready";
 
-  if (result.status === "loading") {
-    return <DashboardLoader label="Loading members" />;
-  }
+  const loader = usePageLoader(result.status === "loading", "Loading members");
+  if (loader) return loader;
 
   return (
     <DashboardPage>

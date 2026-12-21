@@ -1,6 +1,7 @@
 "use client";
 
-import { DashboardLoader } from "@/components/dashboard/DashboardLoader";
+import { useRememberFilters } from "@/lib/dashboard/session";
+import { DashboardLoader, usePageLoader } from "@/components/dashboard/DashboardLoader";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { DashboardPage } from "@/components/dashboard/DashboardPage";
@@ -29,6 +30,7 @@ function InsightsView() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  useRememberFilters(pathname, searchParams.toString());
   const filters = parseFilters(searchParams);
 
   const setFilters = (changes: Partial<InsightsFilters>) => {
@@ -36,9 +38,8 @@ function InsightsView() {
     router.replace(next ? `${pathname}?${next}` : pathname, { scroll: false });
   };
 
-  if (query.status === "loading") {
-    return <DashboardLoader label="Loading insights" />;
-  }
+  const loader = usePageLoader(query.status === "loading", "Loading insights");
+  if (loader) return loader;
 
   return (
     <DashboardPage>

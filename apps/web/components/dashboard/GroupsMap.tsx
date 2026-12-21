@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageMemory } from "@/lib/dashboard/session";
 import { useEffect, useRef } from "react";
 import {
   AttributionControl,
@@ -60,13 +61,11 @@ export function GroupsMap({
   onSelect,
   onHover,
 }: GroupsMapProps) {
+  const memory = usePageMemory();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markersRef = useRef(
-    new globalThis.Map<
-      string,
-      { marker: Marker; button: HTMLButtonElement }
-    >(),
+    new globalThis.Map<string, { marker: Marker; button: HTMLButtonElement }>(),
   );
   const groupsRef = useRef(groups);
   const needsFrameRef = useRef(true);
@@ -101,12 +100,14 @@ export function GroupsMap({
     attribution?.classList.add("maplibregl-compact");
     attribution?.classList.remove("maplibregl-compact-show");
     attribution?.removeAttribute("open");
-    map.addControl(
-      new NavigationControl({ showCompass: false }),
-      "top-right",
-    );
+    map.addControl(new NavigationControl({ showCompass: false }), "top-right");
     mapRef.current = map;
 
+    const remember = () => {
+      const { lng, lat } = map.getCenter();
+      memory?.set("groups.camera", { center: [lng, lat], zoom: map.getZoom() });
+    };
+    map.on("moveend", remember);
     const observer = new ResizeObserver(() => {
       map.resize();
       if (!needsFrameRef.current || !map.isStyleLoaded()) return;
@@ -116,11 +117,12 @@ export function GroupsMap({
 
     return () => {
       observer.disconnect();
+      map.off("moveend", remember);
       map.remove();
       mapRef.current = null;
       markers.clear();
     };
-  }, []);
+  }, [memory]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -178,6 +180,21 @@ export function GroupsMap({
         markersRef.current.set(group.id, { marker, button });
       }
 
+      const signature = JSON.stringify(
+        groups.map(({ id, latitude, longitude }) => [id, latitude, longitude]),
+      );
+      if (memory?.get("groups.pins") === signature) {
+        const camera = memory.get("groups.camera") as
+          | { center: [number, number]; zoom: number }
+          | undefined;
+        if (camera) {
+          needsFrameRef.current = false;
+          map.jumpTo(camera);
+          return;
+        }
+      }
+      memory?.set("groups.pins", signature);
+      memory?.delete("groups.camera");
       needsFrameRef.current = true;
       if (frameGroups(map, groups)) needsFrameRef.current = false;
     };
@@ -188,7 +205,7 @@ export function GroupsMap({
     return () => {
       cancelled = true;
     };
-  }, [groups]);
+  }, [groups, memory]);
 
   useEffect(() => {
     markersRef.current.forEach(({ button }, id) => {

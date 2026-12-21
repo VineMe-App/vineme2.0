@@ -14,6 +14,7 @@
     "@sendgrid/mail": "^8.1.6",
     "@sentry/nextjs": "^11.12.0",
     "@supabase/supabase-js": "^2.105.1",
+    "@tanstack/react-query": "5.90.2",
     "@vercel/analytics": "^2.0.1",
     "@vineme/shared": "0.1.0",
     "class-variance-authority": "^0.7.1",

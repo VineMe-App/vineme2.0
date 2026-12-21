@@ -1,3 +1,4 @@
+import { fetchOverview } from "@/lib/dashboard/queries";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
@@ -23,6 +24,7 @@ vi.mock("@/components/dashboard/PendingRequestsChart", () => ({
 }));
 
 it("shows a single Circle until both Overview queries settle", () => {
+  vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const host = document.createElement("div");
   const root = createRoot(host);
@@ -35,20 +37,62 @@ it("shows a single Circle until both Overview queries settle", () => {
       [overview, loading],
       [loading, chart],
     ]) {
-      query.mockReturnValueOnce(a).mockReturnValueOnce(b);
+      query.mockImplementation((fn) => (fn === fetchOverview ? a : b));
       act(() => root.render(<OverviewPage />));
+      if (a === loading && b === loading) {
+        act(() => {
+          vi.advanceTimersByTime(249);
+        });
+        expect(host.querySelector("svg")).toBeNull();
+        act(() => {
+          vi.advanceTimersByTime(1);
+        });
+      }
       expect(host.querySelectorAll('[role="status"]')).toHaveLength(1);
       expect(host.querySelectorAll("circle")).toHaveLength(6);
       expect(host.textContent).not.toContain("Total users");
       expect(host.textContent).not.toContain("Chart");
     }
-    query.mockReturnValueOnce(overview).mockReturnValueOnce(chart);
+    query.mockImplementation((fn) => (fn === fetchOverview ? overview : chart));
     act(() => root.render(<OverviewPage />));
+    expect(host.querySelectorAll("circle")).toHaveLength(6);
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
     expect(host.querySelector('[role="status"]')).toBeNull();
     expect(host.textContent).toContain("Total users0");
     expect(host.textContent).toContain("Chart");
   } finally {
     act(() => root.unmount());
     vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
+});
+
+it("skips the loader for a quick response and cancels its delayed appearance", () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    query.mockReturnValue({ status: "loading", data: null });
+    act(() => root.render(<OverviewPage />));
+    act(() => {
+      vi.advanceTimersByTime(120);
+    });
+    query.mockImplementation((fn) => ({
+      status: "ready",
+      data: fn === fetchOverview ? { members: [], totalPeople: 1 } : [],
+    }));
+    act(() => root.render(<OverviewPage />));
+    expect(host.textContent).toContain("Total users1");
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(host.querySelector('[role="status"]')).toBeNull();
+  } finally {
+    act(() => root.unmount());
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
   }
 });

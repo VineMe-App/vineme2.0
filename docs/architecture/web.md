@@ -32,6 +32,14 @@ flowchart LR
   P --> T["Labels<br/>lib/dashboard/terms.ts"]
 ```
 
+### Returning to dashboard pages
+
+The dashboard layout owns a TanStack Query client and in-memory view preferences. Changing the admin, church or service remounts that boundary. Signing out discards the session. Query keys also include all three identifiers. No dashboard results or search terms go into browser storage. Private contact lookups stay in the open page.
+
+Fresh results are reused for 30 seconds on Overview and Follow-ups, two minutes on Members and Groups, and five minutes on Insights and Profile. Stale results refresh in the background on return or tab focus. Inactive queries expire after ten minutes. A successful bio edit updates the profile cache. A 120 ms navigation hover or focus starts a read unless the browser requests reduced data use.
+
+The dashboard remembers filters, views and scroll positions during the session. A first load waits 250 ms before showing Circle. Once shown, it stays for at least 400 ms. Fast reads and cached visits skip the animation.
+
 Rules (from `apps/web/AGENTS.md`):
 
 - Use the words in [apps/web/docs/dashboard/glossary.md](../../apps/web/docs/dashboard/glossary.md) exactly. UI labels come from `lib/dashboard/terms.ts`.
