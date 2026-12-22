@@ -5,6 +5,16 @@ import { expect, it, vi } from "vitest";
 import OverviewPage from "../page";
 
 const query = vi.hoisted(() => vi.fn());
+const overviewData = (totalPeople: number) => ({
+  totalPeople,
+  needsHelp: 0,
+  pendingRequests: 0,
+  needAttention: 0,
+  groups: 0,
+  groupsAtCapacity: 0,
+  thisWeek: { newRequests: 0, resolved: 0, signUps: 0 },
+  mostOpen: [],
+});
 vi.mock("@/lib/dashboard/admin-context", () => ({ useAdmin: () => ({}) }));
 vi.mock("@/lib/dashboard/use-dashboard-query", () => ({
   useDashboardQuery: query,
@@ -29,7 +39,7 @@ it("shows a single Circle until both Overview queries settle", () => {
   const host = document.createElement("div");
   const root = createRoot(host);
   const loading = { status: "loading", data: null };
-  const overview = { status: "ready", data: { members: [], totalPeople: 0 } };
+  const overview = { status: "ready", data: overviewData(0) };
   const chart = { status: "ready", data: [] };
   try {
     for (const [a, b] of [
@@ -50,7 +60,7 @@ it("shows a single Circle until both Overview queries settle", () => {
       }
       expect(host.querySelectorAll('[role="status"]')).toHaveLength(1);
       expect(host.querySelectorAll("circle")).toHaveLength(6);
-      expect(host.textContent).not.toContain("Total users");
+      expect(host.textContent).not.toContain("Total members");
       expect(host.textContent).not.toContain("Chart");
     }
     query.mockImplementation((fn) => (fn === fetchOverview ? overview : chart));
@@ -60,7 +70,7 @@ it("shows a single Circle until both Overview queries settle", () => {
       vi.advanceTimersByTime(400);
     });
     expect(host.querySelector('[role="status"]')).toBeNull();
-    expect(host.textContent).toContain("Total users0");
+    expect(host.textContent).toContain("Total members0");
     expect(host.textContent).toContain("Chart");
   } finally {
     act(() => root.unmount());
@@ -82,10 +92,10 @@ it("skips the loader for a quick response and cancels its delayed appearance", (
     });
     query.mockImplementation((fn) => ({
       status: "ready",
-      data: fn === fetchOverview ? { members: [], totalPeople: 1 } : [],
+      data: fn === fetchOverview ? overviewData(1) : [],
     }));
     act(() => root.render(<OverviewPage />));
-    expect(host.textContent).toContain("Total users1");
+    expect(host.textContent).toContain("Total members1");
     act(() => {
       vi.advanceTimersByTime(600);
     });

@@ -129,8 +129,8 @@ describe('PendingRequestsChart', () => {
     });
 
     expect(groupOrder()).toEqual(['Alpha']);
-    const toggle = [...container.querySelectorAll('button')].find(
-      (el) => el.textContent === 'View as table'
+    const toggle = container.querySelector(
+      '[aria-label="View as table"]'
     ) as HTMLElement;
     act(() => toggle.click());
 
