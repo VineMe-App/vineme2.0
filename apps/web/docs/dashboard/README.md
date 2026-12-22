@@ -172,7 +172,7 @@ The audit (AUD-1) answers five data questions the work depends on: whether churc
 - Cards show every leader, no pet tags, and a short area instead of a full address.
 - Dot counts show how many requests need attention, are on track or need first contact, and the groups needing the most come first. The Follow-ups group leader view uses the same order.
 - An Active / Closed switch, with pending approval to follow.
-- In the drawer, members open their own drawer, and "See stats" opens Insights for that group.
+- In the drawer, members open their own drawer, and "View insights" opens Insights for that group.
 
 **Members**
 

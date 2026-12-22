@@ -3,7 +3,10 @@
 import { CalendarIcon, ChevronRightIcon, MapPinIcon } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useCallback, useState } from "react";
-import { FollowUpCounts } from "@/components/dashboard/FollowUpCounts";
+import {
+  FollowUpCounts,
+  FollowUpStateDot,
+} from "@/components/dashboard/FollowUpCounts";
 import { FollowUpReview } from "@/components/dashboard/FollowUpReview";
 import { GroupImage } from "@/components/dashboard/GroupImage";
 import { MemberSheetById } from "@/components/dashboard/MemberSheet";
@@ -20,9 +23,20 @@ import {
   SheetPopup,
   SheetTitle,
 } from "@/components/ui/sheet";
-import type { Group, GroupPerson } from "@/lib/dashboard/types";
+import type { FollowUpState, Group, GroupPerson } from "@/lib/dashboard/types";
 import { ledByLabel } from "@/lib/dashboard/utils";
-import { groupTerms, requestStatuses } from "@/lib/dashboard/terms";
+import {
+  followUpStates,
+  groupTerms,
+  requestStatuses,
+} from "@/lib/dashboard/terms";
+
+/** Read out after a pending request's name, for its follow-up state dot. */
+const followUpStateLabel: Record<FollowUpState, string> = {
+  needs_attention: followUpStates.needsAttention.label,
+  on_track: followUpStates.onTrack.label,
+  needs_first_contact: followUpStates.needsFirstContact.label,
+};
 
 interface GroupSheetProps {
   group: Group | null;
@@ -90,6 +104,16 @@ function GroupDetails({ group }: { group: Group }) {
               people={pendingPeople}
               openLabel="Open the request from"
               onOpen={(person) => setRequestId(person.id)}
+              renderMarker={(person) =>
+                person.followUp ? (
+                  <>
+                    <FollowUpStateDot state={person.followUp} onLight />
+                    <span className="sr-only">
+                      , {followUpStateLabel[person.followUp]}
+                    </span>
+                  </>
+                ) : null
+              }
               renderBadge={(person) => <StageBadge stage={person.stage} />}
             />
           ) : null}
@@ -193,7 +217,7 @@ function GroupDetails({ group }: { group: Group }) {
             <Link href={`/dashboard/insights?tab=groups&group=${group.id}`} />
           }
         >
-          See stats
+          View insights
         </Button>
       </SheetFooter>
 
@@ -218,6 +242,7 @@ function PeopleSection({
   emptyText,
   openLabel,
   onOpen,
+  renderMarker,
   renderBadge,
 }: {
   id: string;
@@ -229,6 +254,8 @@ function PeopleSection({
   /** Read out before each name, to say what the row opens. */
   openLabel: string;
   onOpen: (person: GroupPerson) => void;
+  /** Shown just after the name, such as a pending request's follow-up state dot. */
+  renderMarker?: (person: GroupPerson) => ReactNode;
   renderBadge: (person: GroupPerson) => ReactNode;
 }) {
   return (
@@ -257,9 +284,12 @@ function PeopleSection({
                   className="size-8"
                   fallbackClassName="text-xs"
                 />
-                <span className="min-w-0 flex-1 font-medium">
-                  <span className="sr-only">{openLabel} </span>
-                  {person.name}
+                <span className="flex min-w-0 flex-1 items-center gap-2 font-medium">
+                  <span className="min-w-0">
+                    <span className="sr-only">{openLabel} </span>
+                    {person.name}
+                  </span>
+                  {renderMarker?.(person)}
                 </span>
                 {renderBadge(person)}
                 <ChevronRightIcon
