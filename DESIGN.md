@@ -150,7 +150,7 @@ light and dark mode.
 
 ## Typography
 
-**Allo** is the typeface for VineMe on every surface for now: the mobile app, the website and the Clergy Dashboard. It comes in nine weights (Thin 100 to Black 900), each with an oblique. _TODO: confirm where Allo is licensed from and how the apps load it; it is not on Google Fonts._
+**Allo** is the typeface for VineMe on every surface for now: the mobile app, the website and the Clergy Dashboard. It comes in nine weights (Thin 100 to Black 900), each with an oblique. It is by Josh Puckett, free under the SIL Open Font License 1.1 ([allo.joshpuckett.me](https://allo.joshpuckett.me/)), and installs as the `allo-font` npm package (variable web fonts and CSS).
 
 ```yaml
 typography:
