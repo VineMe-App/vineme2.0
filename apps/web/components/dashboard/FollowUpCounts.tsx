@@ -9,6 +9,25 @@ const stateDots: Record<FollowUpState, string> = {
 };
 
 /**
+ * The coloured dot for a follow-up state: red needs attention, green on track,
+ * grey needs first contact. Decoration only: always put words next to it.
+ */
+export function FollowUpStateDot({
+  state,
+  className,
+}: {
+  state: FollowUpState;
+  className?: string;
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn("size-2 shrink-0 rounded-full", stateDots[state], className)}
+    />
+  );
+}
+
+/**
  * How many people are in each follow-up state, as a dot, the number and the
  * words: "3 need attention". States with nobody in them are left out.
  */
@@ -26,10 +45,7 @@ export function FollowUpCounts({
           key={state}
           className="flex items-center gap-2 whitespace-nowrap font-medium text-sm"
         >
-          <span
-            aria-hidden
-            className={cn("size-2.5 shrink-0 rounded-full", stateDots[state])}
-          />
+          <FollowUpStateDot state={state} className="size-2.5" />
           {count} {label}
         </span>
       ))}

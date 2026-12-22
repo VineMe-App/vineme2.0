@@ -1,7 +1,10 @@
 "use client";
 
 import { ChevronRightIcon, UserPlusIcon } from "lucide-react";
-import { FollowUpCounts } from "@/components/dashboard/FollowUpCounts";
+import {
+  FollowUpCounts,
+  FollowUpStateDot,
+} from "@/components/dashboard/FollowUpCounts";
 import { IconAction } from "@/components/dashboard/IconAction";
 import { PersonAvatar } from "@/components/dashboard/PersonAvatar";
 import { StageDot } from "@/components/dashboard/StageBadge";
@@ -119,7 +122,11 @@ export function FollowUpCards({
               </p>
             ) : null}
             <div className="mt-1 flex flex-wrap gap-1.5">
-              <Badge variant={followUpBadge[person.followUp]} className="px-1.5">
+              <Badge
+                variant={followUpBadge[person.followUp]}
+                className="gap-1.5 px-1.5"
+              >
+                <FollowUpStateDot state={person.followUp} />
                 {getCardWording(person)}
               </Badge>
             </div>
