@@ -273,6 +273,20 @@ export const inTimeMeasures = {
   },
 } satisfies Record<string, Term & { limitDays: number; stage: Term }>;
 
+/** The Groups scorecard on Insights: how a group compares with the church. */
+export const groupsScorecard = {
+  wholeChurch: {
+    label: "Whole church",
+    description:
+      "Every active group added up. Its measures are the church's own figures, the same as on the Team tab.",
+  },
+  belowChurchAverage: {
+    label: "Below church average",
+    description:
+      "A measure lower than the whole church's. Groups with too few requests to compare are left out.",
+  },
+} satisfies Record<string, Term>;
+
 /** How a request counts towards a followed up in time measure, from the glossary. */
 export const inTimeCounting: { happened: string; counts: string; result: string }[] = [
   { happened: "Reached the stage within the limit", counts: "Yes", result: "Hit" },

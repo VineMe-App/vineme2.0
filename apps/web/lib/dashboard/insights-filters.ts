@@ -244,12 +244,16 @@ export function periodBuckets(
 
 /** "1 Jan 2026 to 20 Nov 2026", for saying what a tab counts. */
 export function describeRange(range: DateRange) {
+  // Non-breaking spaces keep each date on one line, so a year is never
+  // left on a line of its own.
   const format = (date: Date) =>
-    date.toLocaleDateString("en-GB", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
+    date
+      .toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+      .replace(/ /g, "\u00a0");
   return range.start
     ? `${format(range.start)} to ${format(range.end)}`
     : `up to ${format(range.end)}`;

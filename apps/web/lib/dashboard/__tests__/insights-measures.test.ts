@@ -13,12 +13,14 @@ import {
   countByPeriod,
   fromStageDates,
   inTimeMeasureKeys,
+  isBelowChurch,
   matchesAudience,
   requestsIn,
   SMALL_GROUP_REQUESTS,
   STAGE_DATES_FROM,
   summariseAllInTime,
   summariseInTime,
+  wholeChurchRow,
   type GroupSummaryRow,
   type InTimeSummary,
   type PeriodRow,
@@ -31,7 +33,6 @@ import type {
   InsightsGroup,
   InsightsRequest,
 } from "@/lib/dashboard/types";
-import { ranks } from "@/components/dashboard/insights/GroupsTab";
 
 // ---------------------------------------------------------------------------
 // Baseline reference implementations (pre-optimization) for equivalence tests
@@ -433,7 +434,7 @@ describe("insights-measures equivalence and edge cases", () => {
     assert.equal(zeroRows[0].requests, 0);
   });
 
-  it("ranks() preserves tie-breaking and SMALL_GROUP_REQUESTS eligibility", () => {
+  it("isBelowChurch() flags only measures below the church, never small groups", () => {
     const emptySummary: InTimeSummary = {
       hits: 0,
       judged: 0,
@@ -458,26 +459,35 @@ describe("insights-measures equivalence and edge cases", () => {
         attended: emptySummary,
       },
     });
+    const church = makeRow("church", 40, 61);
 
-    const rows = [
-      makeRow("g1", 10, 80),
-      makeRow("g2", 10, 80), // tied with g1
-      makeRow("g3", 8, 60),
-      makeRow("g4", 3, 100), // small group: excluded from measure ranks
-      makeRow("g5", 6, null), // null rate: excluded
-    ];
+    assert.equal(isBelowChurch(makeRow("below", 10, 48), church, "reachedOut"), true);
+    assert.equal(isBelowChurch(makeRow("level", 10, 61), church, "reachedOut"), false);
+    assert.equal(isBelowChurch(makeRow("above", 10, 80), church, "reachedOut"), false);
+    // Too few requests to compare: never flagged, however low.
+    assert.equal(isBelowChurch(makeRow("small", 3, 0), church, "reachedOut"), false);
+    // Nothing known yet, for the group or the church.
+    assert.equal(isBelowChurch(makeRow("unknown", 10, null), church, "reachedOut"), false);
+    assert.equal(isBelowChurch(makeRow("below", 10, 48), church, "spokenTo"), false);
+  });
 
-    const measureRanks = ranks(rows, "reachedOut");
-    assert.equal(measureRanks.get("g1")?.rank, 1);
-    assert.equal(measureRanks.get("g2")?.rank, 1);
-    assert.equal(measureRanks.get("g3")?.rank, 3);
-    assert.equal(measureRanks.has("g4"), false);
-    assert.equal(measureRanks.has("g5"), false);
+  it("wholeChurchRow() adds up the groups and matches the Team tab's measures", () => {
+    const { groups, requests, startDate, endDate } = buildSyntheticDataset(12, 400, 20);
+    const range: DateRange = { start: startDate, end: endDate };
+    const rows = aggregateGroupRows(groups, requests, { who: "everyone" }, range);
+    const church = wholeChurchRow(rows, requests, { who: "everyone" }, range);
 
-    const requestRanks = ranks(rows, "requests");
-    assert.equal(requestRanks.get("g1")?.rank, 1);
-    assert.equal(requestRanks.get("g2")?.rank, 1);
-    assert.equal(requestRanks.get("g3")?.rank, 3);
+    const sum = (key: "requests" | "members" | "needsAttention") =>
+      rows.reduce((total, row) => total + row[key], 0);
+    assert.equal(church.requests, sum("requests"));
+    assert.equal(church.members, sum("members"));
+    assert.equal(church.needsAttention, sum("needsAttention"));
+
+    // The Team tab works its figures out like this.
+    const team = summariseAllInTime(
+      requestsIn(requests, { who: "everyone" }, fromStageDates(range)),
+    );
+    assert.deepEqual(church.measures, team);
   });
 
   it("buildTeamBucketRows matches baseline across weekly/monthly/quarterly, in-progress, and pre-STAGE_DATES_FROM ranges", () => {

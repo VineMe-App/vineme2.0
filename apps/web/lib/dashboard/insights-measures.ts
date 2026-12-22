@@ -463,3 +463,44 @@ export function percent(part: number, whole: number) {
 export function plural(count: number, one: string, many = `${one}s`) {
   return `${count} ${count === 1 ? one : many}`;
 }
+
+/**
+ * The "Whole church" row of the Groups scorecard. Its counts add up the group
+ * rows, so the columns total. Its measures are the church's own figures,
+ * worked out exactly as on the Team tab, so the two tabs always agree.
+ */
+export function wholeChurchRow(
+  rows: readonly GroupSummaryRow[],
+  requests: InsightsRequest[],
+  filters: Pick<InsightsFilters, "who">,
+  range: DateRange,
+): Omit<GroupSummaryRow, "id" | "name" | "small"> {
+  let requestCount = 0;
+  let members = 0;
+  let needsAttention = 0;
+  for (const row of rows) {
+    requestCount += row.requests;
+    members += row.members;
+    needsAttention += row.needsAttention;
+  }
+  return {
+    requests: requestCount,
+    members,
+    needsAttention,
+    measures: summariseAllInTime(requestsIn(requests, filters, fromStageDates(range))),
+  };
+}
+
+/**
+ * A group's measure is worth a look when it's below the church's. Groups with
+ * too few requests to compare never are: one miss can swing them a long way.
+ */
+export function isBelowChurch(
+  row: Pick<GroupSummaryRow, "measures" | "small">,
+  church: Pick<GroupSummaryRow, "measures">,
+  measure: InTimeMeasure,
+): boolean {
+  const group = row.measures[measure].rate;
+  const whole = church.measures[measure].rate;
+  return !row.small && group !== null && whole !== null && group < whole;
+}
