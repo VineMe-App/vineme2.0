@@ -1,3 +1,4 @@
+import { eventDemoEnabled } from '@/components/events/demo/enabled';
 import React from 'react';
 import {
   View,
@@ -16,7 +17,7 @@ import { router } from 'expo-router';
 import { useUserGroupMemberships } from '../../hooks/useUsers';
 import { useUserJoinRequests } from '../../hooks/useJoinRequests';
 import { useFriends } from '../../hooks/useFriendships';
-// import { EventCard } from '../../components/events/EventCard'; // Events disabled
+import { NextEventShortcut } from '@/components/events/demo/EventPreview';
 import { GroupCard } from '../../components/groups/GroupCard';
 import { useFriendsInGroups } from '../../hooks/useGroups';
 import type { GroupWithDetails, User } from '../../types/database';
@@ -474,6 +475,8 @@ export default function HomeScreen() {
                     })}
                 </ScrollView>
               ) : null}
+
+              {eventDemoEnabled && <NextEventShortcut />}
 
               {/* Action Cards - Show below groups or in empty state */}
               {showGroupCards ? (

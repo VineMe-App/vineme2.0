@@ -1,3 +1,5 @@
+import { eventDemoEnabled } from '@/components/events/demo/enabled';
+import { EventDemoProvider } from '@/components/events/demo/EventDemo';
 import { Tabs } from 'expo-router';
 import { Platform, View, StyleSheet, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -122,6 +124,16 @@ const ProfileTabIcon = ({ color, size }: { color: string; size: number }) => {
 };
 
 export default function TabLayout() {
+  const accountId = useAuthStore((state) => state.user?.id);
+  if (!eventDemoEnabled) return <AppTabs />;
+  return (
+    <EventDemoProvider key={accountId}>
+      <AppTabs />
+    </EventDemoProvider>
+  );
+}
+
+function AppTabs() {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   // Nudge bottom padding slightly to avoid marginal cutoff on Android
@@ -232,8 +244,7 @@ export default function TabLayout() {
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="calendar" size={size} color={color} />
           ),
-          // Hide from the tab bar to avoid spacing gaps
-          href: null,
+          href: eventDemoEnabled ? undefined : null,
         }}
       />
       <Tabs.Screen

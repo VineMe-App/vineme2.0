@@ -25,12 +25,20 @@ flowchart TB
 | Route group | Purpose |
 | --- | --- |
 | `(auth)/` | Welcome, phone sign up / login, OTP verify, email verify, onboarding |
-| `(tabs)/` | Home, Groups, Events, Profile |
+| `(tabs)/` | Home, Groups, Events (development demo only), Profile |
 | `group/[id]`, `group/create`, `group-management/[groupId]` | Group detail, creation, leader management |
 | `event/[id]`, `user/[id]`, `friends`, `notifications` | Detail screens |
 | `referral`, `referral-landing` | Referral flow and deep-link landing |
 | `admin/` | Church admin tools: join requests, groups, users, notifications, ChurchSuite |
 | `dev/*` | Dev-only screens, only where the 🐞 DevTools are (Metro and VineMe (Dev)); elsewhere they redirect home. `dev/design-system` is the design system showcase |
+
+### Events prototype (#595)
+
+In Metro or VineMe (Dev), open **Events** between Groups and Profile. Choose Songs at Sunset, reserve two places and switch between the two sample codes in **My tickets**. Return via the next-event shortcut on Home. Sunday lunch demonstrates a sold-out event. **Reset demo bookings** clears the wallet.
+
+The tab layout mounts an account-keyed provider from `src/components/events/demo`. Reloading or changing accounts clears reservations. Bundled codes only identify a fixture and ticket number. They confer no admission rights. There are no writes, member details or connections to dashboard listings. Other builds hide the tab and redirect its route home. The existing singular event detail route is separate.
+
+Before enabling real bookings, decide how the server allocates capacity atomically, how guests recover tickets, and how check-in handles revoked or reused codes offline.
 
 ## Key modules
 
