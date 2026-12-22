@@ -12,7 +12,7 @@
 | Church website embed | web | [church-website-embed/](./church-website-embed/README.md) | Not built (agreed direction) |
 | Authentication | mobile, web | _TODO: write. Start from [architecture/backend.md#auth](../architecture/backend.md#auth)_ | Live |
 | Notifications & push | mobile | _TODO: write. Start from [integrations.md#push-notifications](../architecture/integrations.md#push-notifications)_ | Live |
-| Events and cross-church network | mobile | [events/](./events/README.md) | Phase 2. Code exists, hidden from users |
+| Events and ticketing | mobile, web | [events/](./events/README.md) | Phase 2 proposal. Earlier mobile tab hidden |
 | Friends | mobile | Covered in [events/](./events/README.md) for now | Built, does little yet |
 | Focus Festival (separate app) | db only (`focus_festival` schema) | [focus-festival/](./focus-festival/README.md) | Not part of VineMe. Keep or remove: [#462](https://github.com/VineMe-App/vineme2.0/issues/462) |
 

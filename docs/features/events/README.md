@@ -1,20 +1,63 @@
-# Events and cross-church network
+# Events and ticketing
 
-> **Summary.** Phase 2. Code for events exists but is hidden from users. Keep the code, but don't build on it until phase 2 starts ([roadmap](../../product/roadmap.md)).
+> **Phase 2 proposal.** A church administrator shares an invitation. Someone without a VineMe account books two free places and sends one ticket to a friend. They arrive separately and the door team admits each of them once.
 
-- **Status:** Phase 2. Built but hidden.
-- **Apps:** mobile
-- **Last verified against code:** 2026-11-22
+This is the first journey to test, tracked in [#597](https://github.com/VineMe-App/vineme2.0/issues/597). The screens below use fictional data. The booking service, public invitation page and dashboard controls are proposals. Events stay out of the current [release](../../product/roadmap.md).
 
-## What exists
+## Two ways to the same event
 
-| What | Where |
+| | Someone sent me a link | I already use VineMe |
+| --- | --- | --- |
+| Entry | Open a shared HTTPS invitation in the browser or the app if supported. | Open **Events** between Groups and Profile. **Upcoming** lists events I can see at my church. |
+| Booking | See the host, venue, date, time, availability and price before giving my name and email. No account or church selection required for public or link-only events. | Open the same event details. Review my booking details and choose quantities by ticket type. |
+| Arrival | Open a private link from the confirmation email. Show each ticket or share one with a friend. | Go to **Events → My tickets**, or tap **Show tickets** under My Groups on Home. Keep the codes available offline. |
+
+![Home with a shortcut to a booked event, the Events calendar and a ticket in the mobile app](./mobile.png)
+
+Keep the calendar useful when a church has few events. Hide the Home shortcut until someone books. Someone without a church can still open an invitation and retrieve their tickets. Keep church membership, referrals and [ChurchSuite](../../decisions/0008-churchsuite-contacts-only.md) separate from booking.
+
+## Publishing from the Clergy Dashboard
+
+Only a **church administrator for the hosting church** may create, duplicate, edit, publish, unpublish or cancel an event. This applies to free, paid and group events alike. A group leader can attend a group event without having the right to publish it. Member proposals and moderation can wait.
+
+1. Start a private draft in **Dashboard → Events**. Confirm the hosting church and set the date, venue, capacity and audience. Default to **Church only**.
+2. Preview the invitation and review who can book. A public listing names the church. Never use a personal host profile as the public contact.
+3. Publish and copy the invitation link. Duplicating an event starts a fresh draft with a new date, fresh inventory and no attendees.
+
+![Signed-in church administrator managing bookings above the public invitation a guest sees](./web.png)
+
+An unlisted link can be forwarded. Use a membership check when the audience must be restricted. [ADR-0029](../../decisions/0029-church-event-publishing.md) covers permissions and [ADR-0031](../../decisions/0031-event-audiences.md) covers visibility.
+
+## First free booking
+
+![Selecting two free tickets, confirming the adult buyer’s details and testing door check-in](./booking.png)
+
+The buyer holds all tickets. Each has its own code. A shared ticket gives access to that admission alone. The check-in screen in the design simulates scanning for a volunteer assigned to the event. It is a separate role from the guest.
+
+| Test with fictional data | Expected behaviour |
 | --- | --- |
-| Tables | `events`, `categories` (initial schema migration) |
-| Screens | `apps/mobile/src/app/(tabs)/events.tsx`, `apps/mobile/src/app/event/[id].tsx` |
-| Hidden from the tab bar | `href: null` in `apps/mobile/src/app/(tabs)/_layout.tsx` |
-| Friends | `friendships` table and `apps/mobile/src/app/friends.tsx`. They exist in the app but do little yet |
+| Two guests request the last seat at once. | Exactly one succeeds. A failed multi-tier request leaves every tier unchanged. |
+| The buyer retries a timed-out request. | Return the same order and codes. A delivery retry does not reserve more seats. |
+| A friend opens a single-ticket link. | They see one ticket and cannot manage the order or see the buyer’s details. |
+| Two door devices submit one code at the same time. | Admit once. A second scan shows the original check-in time. Reject cancelled and wrong-event tickets. Without connectivity, show that admission is unconfirmed. |
+| The buyer cancels an eligible booking. | Invalidate the affected codes and return each place to inventory once. |
+| An admin loses their role before saving. | Reject the write, including a direct database request. Other churches cannot modify the event. |
 
-## Phase 2 vision
+See [ADR-0030](../../decisions/0030-guest-event-orders.md) for order ownership. Before collecting real data, review safeguarding, the DPIA, controller roles, notices, retention and the adult-only buyer policy. Defer child ticket types until reviewed. Before taking money, settle the merchant agreement, booking fee, refund cutoff, processing costs and late payment handling. Defer promo codes, wallet passes, broadcasts, city search and social attendance indicators.
 
-Events, and a network that links people across churches. Friend relationships are the likely starting point. _TODO: write up the vision when phase 2 planning starts._
+## Starting point in the repository
+
+| Existing code | What the first implementation needs |
+| --- | --- |
+| The Events tab in `apps/mobile/src/app/(tabs)/_layout.tsx` is hidden. `event/[id].tsx` and `src/services/events.ts` contain the earlier single-user flow. | Keep familiar navigation. Replace single-ticket registration with an order. [#595](https://github.com/VineMe-App/vineme2.0/issues/595) tracks the mobile prototype separately. |
+| Mobile link handling recognises `/event/<id>`. The root layout sends signed-out users to welcome. The web app has public information pages and an admin-gated dashboard. | Test a shared HTTPS URL with and without the app installed. Allow guest access only where intended. Keep private order links browser-accessible. Check old app versions before changing paths. |
+| The original schema has `events`, `categories` and `tickets`. A ticket requires a user and QR value. A listing has a single price and a personal host. | Use additive migrations. Plan for church ownership, ticket types, capacities, orders and server-issued admissions. Check older clients and existing records before retiring any legacy path. Keep the separate Focus Festival schema out of scope. |
+| `friendships` and `apps/mobile/src/app/friends.tsx` already exist. | Booking must never turn a friendship into permission to see attendance. |
+
+## Working separately from the release
+
+The temporary integration branch [feat/597-events](https://github.com/VineMe-App/vineme2.0/tree/feat/597-events) starts at [e8379ef](https://github.com/VineMe-App/vineme2.0/commit/e8379ef9a9d6c509a26212f0755fb22ef9ea6518) on `dev`. For Events work, branch from the latest integration branch and explicitly select it as the PR base. This is a project-specific exception to the [usual workflow](../../../CONTRIBUTING.md). Keep the integration branch out of `dev` and `main` until a separate release decision.
+
+- The test, database and review workflows filter by PR base. Record the checks run for each change. Run scoped lint, typechecks and tests, the web build for web changes, and `npm run docs:build` for docs. Request human review even if GitHub shows no required checks.
+- For database changes use a local reset, compatibility checks, regenerated types and pgTAP access tests. Branching the code does not provision a separate backend. Do not apply Events migrations to hosted projects.
+- Check the weekly stale-branch policy before a pause of 30 days. It uses the last commit date and excludes both ends of open PRs. Recheck migration order, shared types and mobile compatibility before planning integration with the release line.
