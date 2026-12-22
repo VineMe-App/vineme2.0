@@ -1,8 +1,8 @@
 import React from 'react';
-import { View } from 'react-native';
+import { Redirect } from 'expo-router';
+import { eventDemoEnabled } from '@/components/events/demo/enabled';
+import { EventPreview } from '@/components/events/demo/EventPreview';
 
-// Events page - hidden for now, keeping file for future use
 export default function EventsScreen() {
-  // Return empty view so page doesn't show anything if navigated to directly
-  return <View style={{ flex: 1 }} />;
+  return eventDemoEnabled ? <EventPreview /> : <Redirect href="/(tabs)" />;
 }
