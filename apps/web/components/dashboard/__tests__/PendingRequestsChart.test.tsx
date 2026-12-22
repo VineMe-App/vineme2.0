@@ -92,7 +92,7 @@ describe('PendingRequestsChart', () => {
     expect(container.textContent).toContain('Not contacted');
 
     const tab = [...container.querySelectorAll('[role=tab]')].find(
-      (el) => el.textContent === 'By follow-up state'
+      (el) => el.textContent === 'Follow-up'
     ) as HTMLElement;
     act(() => tab.click());
 
@@ -129,8 +129,8 @@ describe('PendingRequestsChart', () => {
     });
 
     expect(groupOrder()).toEqual(['Alpha']);
-    const toggle = [...container.querySelectorAll('button')].find(
-      (el) => el.textContent === 'View as table'
+    const toggle = container.querySelector(
+      '[aria-label="View as table"]'
     ) as HTMLElement;
     act(() => toggle.click());
 

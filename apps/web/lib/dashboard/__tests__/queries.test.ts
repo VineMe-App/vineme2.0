@@ -979,7 +979,7 @@ describe("dashboard query loaders", () => {
 
     const groups = await fetchGroups(admin);
     expect(groups).toHaveLength(1);
-    expect(groups[0].pendingFollowUps).toBe(requestCount);
+    expect(groups[0].pendingRequests).toBe(requestCount);
 
     const followUps = await fetchFollowUps(admin);
     expect(followUps).toHaveLength(requestCount);
@@ -1600,22 +1600,22 @@ describe('fetchGroups', () => {
 
     const select = groupsUrl?.searchParams.get('select') ?? '';
     expect(select).toContain(
-      'group_memberships(member:users!group_memberships_user_id_fkey(name,first_name))'
+      'group_memberships(member:users!group_memberships_user_id_fkey(name,first_name,avatar_url))'
     );
     expect(select).not.toContain('!inner');
     expect(select).not.toMatch(/group_memberships\([^)]*\b(role|status)\b/);
 
-    // Sorted by pendingFollowUps descending, so group-1 (1 pending) comes first.
+    // Sorted by compareByAttention, so group-1 (1 pending) comes first.
     expect(groups).toHaveLength(2);
 
     const northside = groups.find((group) => group.id === 'group-1');
     expect(northside?.leaders).toEqual([
-      { name: 'Aaron Smith', firstName: 'Aaron Smith' },
-      { name: 'Unnamed', firstName: 'Unnamed' },
-      { name: 'Zara Patel', firstName: 'Zara' },
+      { name: 'Aaron Smith', firstName: 'Aaron Smith', avatarUrl: null },
+      { name: 'Unnamed', firstName: 'Unnamed', avatarUrl: null },
+      { name: 'Zara Patel', firstName: 'Zara', avatarUrl: null },
     ]);
     expect(northside?.members).toBe(1);
-    expect(northside?.pendingFollowUps).toBe(1);
+    expect(northside?.pendingRequests).toBe(1);
 
     // Group with zero active leaders stays in the result with leaders: [].
     const southside = groups.find((group) => group.id === 'group-2');
@@ -1624,6 +1624,6 @@ describe('fetchGroups', () => {
       ledByLabel(southside?.leaders.map((leader) => leader.name) ?? [])
     ).toBe('No leader yet');
     expect(southside?.members).toBe(1);
-    expect(southside?.pendingFollowUps).toBe(0);
+    expect(southside?.pendingRequests).toBe(0);
   });
 });

@@ -9,12 +9,19 @@ export function getInitials(name: string): string {
     .toUpperCase();
 }
 
-/** "Led by Sam", "Led by Sam and Alex", "Led by Sam and Alex +1", or "No leader yet". */
+/** Every leader: "Led by Sam", "Led by Sam, Alex and Jo", or "No leader yet". */
 export function ledByLabel(leaders: string[]): string {
   if (leaders.length === 0) return "No leader yet";
-  const [first, second, ...rest] = leaders;
-  if (!second) return `Led by ${first}`;
-  return `Led by ${first} and ${second}${rest.length ? ` +${rest.length}` : ""}`;
+  const last = leaders[leaders.length - 1];
+  const others = leaders.slice(0, -1);
+  return `Led by ${others.length ? `${others.join(", ")} and ${last}` : last}`;
+}
+
+/** Whether more or fewer people are waiting than when the week began. */
+export function waitingChangeLabel(newRequests: number, resolved: number): string {
+  const change = newRequests - resolved;
+  if (change === 0) return "Same number waiting as on Monday";
+  return `${Math.abs(change)} ${change > 0 ? "more" : "fewer"} waiting than on Monday`;
 }
 
 /** A request's status in glossary words: "Pending · Spoken to", "Added", "Left" or "Archived". */

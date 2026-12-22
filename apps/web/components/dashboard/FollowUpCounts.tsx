@@ -1,5 +1,4 @@
-import type { FollowUpCount } from "@/lib/dashboard/follow-up-utils";
-import type { FollowUpState } from "@/lib/dashboard/types";
+import type { FollowUpCount, FollowUpState } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
 
 const stateDots: Record<FollowUpState, string> = {
@@ -14,15 +13,24 @@ const stateDots: Record<FollowUpState, string> = {
  */
 export function FollowUpStateDot({
   state,
+  onLight = false,
   className,
 }: {
   state: FollowUpState;
+  /** On white, where Needs first contact needs a darker dot. */
+  onLight?: boolean;
   className?: string;
 }) {
   return (
     <span
       aria-hidden
-      className={cn("size-2 shrink-0 rounded-full", stateDots[state], className)}
+      className={cn(
+        "size-2 shrink-0 rounded-full",
+        onLight && state === "needs_first_contact"
+          ? "bg-muted-foreground"
+          : stateDots[state],
+        className,
+      )}
     />
   );
 }
@@ -33,9 +41,12 @@ export function FollowUpStateDot({
  */
 export function FollowUpCounts({
   counts,
+  onLight = false,
   className,
 }: {
   counts: FollowUpCount[];
+  /** On white, where Needs first contact needs a darker dot. */
+  onLight?: boolean;
   className?: string;
 }) {
   return (
@@ -43,9 +54,16 @@ export function FollowUpCounts({
       {counts.map(({ state, count, label }) => (
         <span
           key={state}
-          className="flex items-center gap-2 whitespace-nowrap font-medium text-sm"
+          className={cn(
+            "flex items-center whitespace-nowrap font-medium text-sm",
+            onLight ? "gap-1.5 text-foreground" : "gap-2",
+          )}
         >
-          <FollowUpStateDot state={state} className="size-2.5" />
+          <FollowUpStateDot
+            state={state}
+            onLight={onLight}
+            className={onLight ? undefined : "size-2.5"}
+          />
           {count} {label}
         </span>
       ))}

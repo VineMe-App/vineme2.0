@@ -11,20 +11,17 @@ import { cn } from "@/lib/utils";
  */
 export const dashboardGutter = "px-5 sm:px-6";
 export const dashboardMaxWidth = "max-w-6xl";
-export const dashboardWideMaxWidth = "max-w-[90rem]";
 
 /**
  * The container every dashboard page sits in, so spacing and width are set in
- * one place. `wide` is for pages that need more room, such as the Groups map.
+ * one place. Every page is as wide as the header, the Groups map included.
  */
 export function DashboardPage({
   children,
-  wide = false,
   className,
   innerClassName,
 }: {
   children: React.ReactNode;
-  wide?: boolean;
   /** Extra classes for the outer section. */
   className?: string;
   /** Extra classes for the centred inner container. */
@@ -51,7 +48,7 @@ export function DashboardPage({
       <div
         className={cn(
           "mx-auto w-full",
-          wide ? dashboardWideMaxWidth : dashboardMaxWidth,
+          dashboardMaxWidth,
           innerClassName,
         )}
       >

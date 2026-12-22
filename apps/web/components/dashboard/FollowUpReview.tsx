@@ -17,10 +17,16 @@ import type { FollowUp } from "@/lib/dashboard/types";
 export function FollowUpReview({
   requestId,
   onClose,
+  onOpenPerson = onClose,
 }: {
   /** The pending request to show, or null when closed. */
   requestId: string | null;
   onClose: () => void;
+  /**
+   * What the person's name does. By default it goes back to the member drawer
+   * this was opened from.
+   */
+  onOpenPerson?: (userId: string) => void;
 }) {
   const admin = useAdmin();
   const [person, setPerson] = useState<FollowUp | null>(null);
@@ -69,8 +75,7 @@ export function FollowUpReview({
       }
       onAddToGroup={onClose}
       onArchive={onClose}
-      // Opened from a member drawer: the name goes back to it.
-      onOpenPerson={onClose}
+      onOpenPerson={onOpenPerson}
     />
   );
 }
