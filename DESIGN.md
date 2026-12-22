@@ -1,6 +1,6 @@
 ---
 name: "VineMe Design System"
-description: "Warm, welcoming, and community-centered design system for VineMe, pairing Pure White and Warm Cream surfaces with Deep Faith typography, Joyful Flame accents, and rounded Nunito type."
+description: "Warm, welcoming, and community-centered design system for VineMe, pairing Pure White and Warm Cream surfaces with Deep Faith typography, Joyful Flame accents, and friendly Allo type."
 ---
 
 > **Source of truth.** This file is the source of truth for how VineMe looks
@@ -178,66 +178,66 @@ colour: it marks things people can act on.
 
 ## Typography
 
-**Nunito** is the official primary typeface for VineMe. Its balanced rounded terminals and warm, approachable geometry echo the circular node forms of the VineMe mark while maintaining crisp legibility across mobile and web surfaces.
+**Allo** is the typeface for VineMe on every surface for now: the mobile app, the website and the Clergy Dashboard. It comes in nine weights (Thin 100 to Black 900), each with an oblique. It is by Josh Puckett, free under the SIL Open Font License 1.1 ([allo.joshpuckett.me](https://allo.joshpuckett.me/), source on [GitHub](https://github.com/joshpuckett/allo)), and installs as the `allo-font` npm package (variable web fonts and CSS).
 
 ```yaml
 typography:
   display-lg:
-    fontFamily: "Nunito"
+    fontFamily: "Allo"
     fontSize: 40px
     fontWeight: 800
     lineHeight: 46px
     letterSpacing: -0.02em
   display-lg-mobile:
-    fontFamily: "Nunito"
+    fontFamily: "Allo"
     fontSize: 28px
     fontWeight: 800
     lineHeight: 34px
     letterSpacing: -0.02em
   headline-lg:
-    fontFamily: "Nunito"
+    fontFamily: "Allo"
     fontSize: 32px
     fontWeight: 800
     lineHeight: 38px
     letterSpacing: -0.02em
   headline-md:
-    fontFamily: "Nunito"
+    fontFamily: "Allo"
     fontSize: 24px
     fontWeight: 800
     lineHeight: 30px
     letterSpacing: -0.015em
   title-lg:
-    fontFamily: "Nunito"
+    fontFamily: "Allo"
     fontSize: 18px
     fontWeight: 700
     lineHeight: 24px
     letterSpacing: -0.01em
   title-md:
-    fontFamily: "Nunito"
+    fontFamily: "Allo"
     fontSize: 16px
     fontWeight: 700
     lineHeight: 22px
     letterSpacing: -0.01em
   body-lg:
-    fontFamily: "Nunito"
+    fontFamily: "Allo"
     fontSize: 16px
     fontWeight: 400
     lineHeight: 24px
     letterSpacing: 0em
   body-md:
-    fontFamily: "Nunito"
+    fontFamily: "Allo"
     fontSize: 14px
     fontWeight: 400
     lineHeight: 21px
     letterSpacing: 0em
   label-lg:
-    fontFamily: "Nunito"
+    fontFamily: "Allo"
     fontSize: 14px
     fontWeight: 700
     lineHeight: 20px
     letterSpacing: 0em
   label-sm:
-    fontFamily: "Nunito"
+    fontFamily: "Allo"
     fontSize: 12px
     fontWeight: 700
     lineHeight: 16px
@@ -326,9 +326,9 @@ Component implementations live as individual HTML sticker sheet files in
 
 | Surface | Code | Status |
 |---|---|---|
-| Mobile app | Tokens in `apps/mobile/src/theme/`, primitives in `apps/mobile/src/components/ui/` | Theme does not match this file yet (Figtree instead of Nunito, `#FF0083` button fills, light/dark palettes differ). Migration is separate work. |
-| Website (marketing pages) | `apps/web/app/globals.css`, `apps/web/tailwind.config.ts` | Uses Nunito already. Colours not yet checked against this file. |
-| Clergy dashboard | `apps/web/app/dashboard/DESIGN.md` (coss ui, `.admin-theme`) | Its scoped guide covers layout and components. It still loads Cal Sans for headings; that moves to Nunito (decision 1). It keeps its sticky top bar for now (decision 5). |
+| Mobile app | Tokens in `apps/mobile/src/theme/`, primitives in `apps/mobile/src/components/ui/` | Uses Figtree; moves to Allo (decision 1). Theme does not match this file yet (`#FF0083` button fills, light/dark palettes differ). Migration is separate work. |
+| Website (marketing pages) | `apps/web/app/globals.css`, `apps/web/tailwind.config.ts` | Still loads Nunito; moves to Allo (decision 1). Colours not yet checked against this file. |
+| Clergy dashboard | `apps/web/app/dashboard/DESIGN.md` (coss ui, `.admin-theme`) | Its scoped guide covers layout and components. It still loads Cal Sans for headings; that moves to Allo (decision 1). It keeps its sticky top bar for now (decision 5). |
 
 The HTML files in `design/components/` show how each component should look.
 They are Tailwind/HTML references, not code to paste into React Native. Build the
@@ -370,9 +370,10 @@ same look with the theme tokens and the existing primitives.
 Agreed by Jacob on 9 December 2026 as a starting point. The product designer
 can change any of these; update this list when they do.
 
-1. **Nunito everywhere:** mobile app, website and dashboard. The mobile app
-   (Figtree) and dashboard headings (Cal Sans) move to Nunito when their themes
-   are migrated.
+1. **Allo everywhere, for now** (Dan, December 2026): mobile app, website
+   and dashboard. This replaces the starting choice of Nunito. The mobile app
+   (Figtree), the website (Nunito) and dashboard headings (Cal Sans) move to
+   Allo when their themes are migrated.
 2. **Accessible interactive colours:** filled buttons use `primary`
    (`#BA005C` light, `#FFB1C5` dark). `#FF0083` with white text fails WCAG AA,
    so it is not used as a button fill.
