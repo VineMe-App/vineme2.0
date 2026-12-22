@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseDraft, ukFields } from "../listings";
+import { listingErrorMessage, parseDraft, ukFields } from "../listings";
 
 function draft(values: Record<string, string> = {}) {
   const fields = new FormData();
@@ -57,5 +57,31 @@ describe("free church listings", () => {
     { audience: "group" },
   ])("rejects invalid details %o", (fields) => {
     expect(typeof draft(fields)).toBe("string");
+  });
+});
+
+describe("dashboard event errors", () => {
+  it.each(["PGRST205", "PGRST204", "42P01", "42703"])(
+    "explains missing Events schema on load and save (%s)",
+    (code) => {
+      for (const action of ["load", "save"] as const)
+        expect(listingErrorMessage({ code }, action)).toContain("database");
+    },
+  );
+
+  it.each([
+    ["42501", "church administrator"],
+    ["PGRST301", "Sign in again"],
+    ["PGRST116", "reopen"],
+    ["23514", "reservations"],
+  ])("offers a specific recovery for %s", (code, hint) => {
+    expect(listingErrorMessage({ code }, "save")).toContain(hint);
+  });
+
+  it("keeps private details out of unknown errors and avoids blind retries", () => {
+    const error = { code: "unknown", message: "Private address" };
+    expect(listingErrorMessage(error, "load")).toContain("connection");
+    expect(listingErrorMessage(error, "save")).toContain("duplicate");
+    expect(listingErrorMessage(error, "save")).not.toContain(error.message);
   });
 });

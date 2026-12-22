@@ -1,4 +1,4 @@
-# Every PR that touches the mobile app publishes an over-the-air update and
+# Every same-repository PR publishes an over-the-air update and
 # comments on the PR with a QR code. Open it in the "VineMe (Dev)" development
 # build, which uses the dev database through the EAS "development" environment.
 # If the PR changes native code, a new development build is made first
@@ -8,12 +8,7 @@ name: PR preview
 
 on:
   pull_request:
-    branches: ['dev', 'main']
-    paths:
-      - apps/mobile/**
-      - packages/shared/**
-      - package-lock.json
-      - '!**/*.md'
+    types: [opened, reopened, synchronize]
 
 concurrency:
   group: pr-preview-${{ github.event.pull_request.number || github.ref }}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CalendarDays, Copy, LockKeyhole, Plus } from "lucide-react";
 import { DashboardPage } from "@/components/dashboard/DashboardPage";
 import { Invitation } from "@/components/events/Invitation";
@@ -9,12 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAdmin } from "@/lib/dashboard/admin-context";
 import { fetchListings } from "@/lib/dashboard/queries";
-import {
-  dashboardOptions,
-  useDashboardQuery,
-} from "@/lib/dashboard/use-dashboard-query";
+import { dashboardOptions } from "@/lib/dashboard/use-dashboard-query";
 import {
   listingColumns,
+  listingErrorMessage,
   parseDraft,
   ukFields,
   when,
@@ -160,7 +158,8 @@ export default function EventsPage() {
   const admin = useAdmin();
   const { churchName, churchId, homeChurchId, supabase } = admin;
   const client = useQueryClient();
-  const listings = useDashboardQuery(fetchListings);
+  const options = dashboardOptions(admin, fetchListings);
+  const listings = useQuery(options);
   const [screen, setScreen] = useState<Screen>({ page: "list" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -186,15 +185,14 @@ export default function EventsPage() {
             .eq("revision", current.revision)
         : table.insert({ ...values, church_id: churchId });
       const { data, error } = await query.select(listingColumns).single();
-      if (error || !data) throw new Error("Save failed");
+      if (error) throw error;
+      if (!data) throw new Error("Missing saved listing");
       show({ page: "review", event: data as Listing });
-    } catch {
-      setError(
-        "We couldn’t save this event. Check your connection and reopen the latest draft before trying again.",
-      );
+    } catch (cause) {
+      setError(listingErrorMessage(cause, "save"));
     } finally {
       void client.invalidateQueries({
-        queryKey: dashboardOptions(admin, fetchListings).queryKey,
+        queryKey: options.queryKey,
       });
       setBusy(false);
     }
@@ -233,7 +231,11 @@ export default function EventsPage() {
           <h1 className="font-heading text-3xl sm:text-4xl">{heading}</h1>
         </div>
         {screen.page === "list" ? (
-          <Button size="lg" onClick={() => show({ page: "edit" })}>
+          <Button
+            size="lg"
+            disabled={!listings.isSuccess}
+            onClick={() => show({ page: "edit" })}
+          >
             <Plus />
             Create event
           </Button>
@@ -249,12 +251,19 @@ export default function EventsPage() {
         )}
       </div>
       {screen.page === "list" &&
-        (listings.status === "loading" ? (
+        (listings.isPending ? (
           <p role="status">Loading events…</p>
-        ) : listings.status === "error" ? (
-          <p role="alert">
-            We couldn’t load your events. Refresh the page to try again.
-          </p>
+        ) : listings.isError ? (
+          <div className={panel + " grid justify-items-start gap-4"}>
+            <p role="alert">{listingErrorMessage(listings.error, "load")}</p>
+            <Button
+              variant="outline"
+              loading={listings.isFetching}
+              onClick={() => void listings.refetch()}
+            >
+              Try again
+            </Button>
+          </div>
         ) : !listings.data.length ? (
           <div
             className={

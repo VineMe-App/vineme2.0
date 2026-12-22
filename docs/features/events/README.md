@@ -4,6 +4,14 @@
 
 This is the first journey to test, tracked in [#597](https://github.com/VineMe-App/vineme2.0/issues/597). The screens below use fictional data. The Events branch includes dashboard publishing, web invitations and an opt-in mobile booking flow. Events stay out of the current [release](../../product/roadmap.md).
 
+## Test an Events pull request
+
+Scan the [Expo QR code](../../guides/test-a-pr-on-your-phone.md) in the PR comment to open VineMe (Dev). The standard update shows **sample events**. It uses the shared dev environment, which does not yet have the Events migrations.
+
+The default Vercel preview also uses shared dev. A successful Supabase preview check means a separate database was created and migrated. It does not switch the dashboard to that database. If Events is unavailable, check the deployment’s database before entering a draft.
+
+For hosted publishing tests, scope both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to the specific PR head branch in Vercel Preview. Use the matching Supabase preview URL and publishable key. Redeploy, then sign in as a seeded church administrator on that preview. Leave the project defaults unchanged. Remove the branch overrides when the preview database is deleted.
+
 ## Try the connected mobile preview
 
 1. Use a local Supabase database with the publishing and free booking migrations and synthetic users. Point the web and mobile clients at that same local project. Leave the shared dev and production projects unchanged.
