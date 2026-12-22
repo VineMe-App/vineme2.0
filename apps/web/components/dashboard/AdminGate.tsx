@@ -76,6 +76,7 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
     return {
       supabase: base.supabase,
       userId: base.userId,
+      homeChurchId: base.homeChurchId,
       churchId: church.id,
       churchName: church.name,
       // The service belongs to the admin's own church only.

@@ -15,9 +15,15 @@ Last verified against code: 2026-11-22
 | `/legal/*` | Church terms, end-user terms, privacy policy |
 | `/login`, `/reset` | Admin sign-in and password reset |
 | `/auth/verify-email` | Email verification deep-link handoff page with interactive fallback (`/verify-email` and `/auth/verify-email.html` redirect here) |
+| `/events/[id]` | Published invitation, with optional existing-account sign-in for church members |
+| `/dashboard/events` | Create, edit, review, publish and unpublish free listings for the administrator’s home church |
 | `/dashboard` | Overview, `follow-ups`, `groups`, `members`, `reports` (Insights), `settings`, `profile` |
 | `/api/contact` | Server route that sends contact-form email through SendGrid |
 | `/.well-known/*` | Universal / App Link host files (`public/.well-known/apple-app-site-association`; `/.well-known/assetlinks.json` rewritten to `/api/well-known/assetlinks`) |
+
+## Event links (Events branch)
+
+The dashboard uses UK time and saves an absolute start time. It rejects times that repeat or disappear at clock changes. The invitation shell has generic metadata. The browser requests the invitation by UUID over POST, repeats the check on session changes and page return, and never stores the response in the dashboard query cache. There is no booking or payment flow. A member can use their existing account without gaining dashboard access.
 
 ## Dashboard data flow
 

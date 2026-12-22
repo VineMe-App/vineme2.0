@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Analytics } from "@vercel/analytics/next";
+import { SiteAnalytics } from "@/components/analytics/SiteAnalytics";
 import localFont from "next/font/local";
 import { AnalyticsConsent } from "@/components/analytics/AnalyticsConsent";
 import EntryModal from "@/components/shared/EntryModal";
@@ -41,7 +41,7 @@ export default function RootLayout({
         <main className="flex-1">{children}</main>
         <EntryModal />
         <AnalyticsConsent />
-        <Analytics />
+        <SiteAnalytics />
       </body>
     </html>
   );

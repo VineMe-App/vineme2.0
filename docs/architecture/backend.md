@@ -39,6 +39,9 @@ erDiagram
   users ||--|| user_notification_settings : has
   users ||--o{ user_push_tokens : registers
   churches ||--o| churchsuite_connections : "linked to"
+  users ||--o| event_publisher_churches : receives
+  churches ||--o{ event_publisher_churches : authorises
+  churches ||--o{ church_event_listings : publishes
   churches ||--o{ events : hosts
   categories ||--o{ events : groups
 ```
@@ -49,6 +52,7 @@ Other tables: `new_church_requests`, `tickets`, `feature_flag` / `feature_flag_u
 
 | Table | Column | Values |
 | --- | --- | --- |
+| `church_event_listings` | `audience`, `is_published` | `church` (default) or `public`. Both start unpublished. |
 | `users` | `roles` (`text[]`) | `user`, `church_admin`, `superadmin` |
 | `group_memberships` | `role` | `member`, `leader`, `admin` (treated like a leader; none in use) |
 | `group_memberships` | `status` | `pending` (a join request), `active`, `inactive`, `archived` |
@@ -69,6 +73,7 @@ Journey status changes are recorded in `group_membership_notes` with `note_type 
 
 | RPC | Called from | Purpose |
 | --- | --- | --- |
+| `get_event_invitation` | web | Read one published invitation if its audience allows |
 | `get_auth_context` | mobile | Resolve the signed-in user's church and roles |
 | `get_user_contact_admin` | mobile, web | Contact details lookup for same-church admins, self, or active leaders of an approved group |
 | `delete_my_account` | mobile | Self-service account deletion |
@@ -78,6 +83,12 @@ Journey status changes are recorded in `group_membership_notes` with `note_type 
 | `delete_churchsuite_connection` | mobile admin | Remove a church's ChurchSuite credentials |
 
 To refresh this list: `grep -rhoE "\.rpc\(['\"][a-z_]+" apps --include='*.ts*' --exclude-dir=node_modules | sort -u`
+
+### Free event invitations (Events branch)
+
+`church_event_listings` is separate from legacy events. `event_publisher_churches` records the church when an admin role is granted. The migration uses the current church for existing admins. A profile change alone cannot move publishing rights. To transfer them, remove the role, set the correct church and grant the role again. Current church admins can list and create drafts for their own church. Only draft details and publication state are writable, with the host fixed on insert. The publication trigger records the most recent publisher and time and increments the revision. The dashboard checks the reviewed revision on updates. Unpublish before editing.
+
+`get_event_invitation(event_id)` is a read-only security definer function with an empty search path. It returns only the title, start, venue, audience and church name of a published event. Guests can read public invitations. Church-only links require the caller’s current `users.church_id` to match. This uses the same church affiliation as the rest of VineMe. It does not verify attendance or safeguarding clearance.
 
 ## Auth
 
@@ -133,6 +144,8 @@ Per-function settings (`verify_jwt`, entrypoint, import map) live in `supabase/c
 | Push on new notification | Database webhook on `notifications` insert (commented out in the initial migration, so it's configured in the Supabase dashboard; confirm it there) | on insert | `push-notify-2` |
 | Default notification settings | `AFTER INSERT ON users` trigger | on insert | SQL only |
 | In-app notification triggers | `AFTER INSERT/UPDATE/DELETE` triggers on `friendships`, `groups`, `users`, `group_memberships` (`trg_notify_on_*`) | on change | SQL only (`public.notifications`) |
+| Publishing church | `sync_event_publisher_church` on `users` | after insert or role update | SQL only |
+| Publication guard | `guard_event_publication` on `church_event_listings` | before update | SQL only |
 | Events immutable columns guard | `BEFORE UPDATE ON events` trigger (`trg_events_guard_immutable_columns`) | on update | SQL only |
 | Groups protected columns guard | `BEFORE UPDATE ON groups` trigger (`trg_groups_guard_protected_columns`) | on update | SQL only |
 | Friendships immutable columns guard | `BEFORE UPDATE ON friendships` trigger (`trg_friendships_guard_immutable_columns`) | on update | SQL only |

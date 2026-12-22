@@ -3,6 +3,17 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.0.9", "10.179.52.137", "10.22.47.137"],
+  async headers() {
+    return [
+      {
+        source: "/events/:id",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
+    ];
+  },
   async redirects() {
     return [
       // Reports was renamed Insights (INS-1). Query strings carry over.
@@ -36,8 +47,7 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     dangerouslyAllowSVG: true,
     contentDispositionType: "attachment",
-    contentSecurityPolicy:
-      "default-src 'self'; script-src 'none'; sandbox;",
+    contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
   },
 };
 

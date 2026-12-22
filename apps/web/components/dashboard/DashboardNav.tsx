@@ -4,6 +4,7 @@ import { usePageMemory } from "@/lib/dashboard/session";
 import { usePrefetchDashboard } from "@/lib/dashboard/use-dashboard-query";
 import { PersonAvatar } from "@/components/dashboard/PersonAvatar";
 import {
+  CalendarDays,
   ChartColumn,
   ClipboardCheck,
   House,
@@ -55,6 +56,12 @@ const navItems: NavItem[] = [
     label: "Members",
     exact: false,
     icon: IdCard,
+  },
+  {
+    href: "/dashboard/events",
+    label: "Events",
+    exact: false,
+    icon: CalendarDays,
   },
   {
     href: "/dashboard/insights",
