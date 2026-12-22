@@ -25,7 +25,7 @@ brand styling and must not use anything described here.
 | Route | Purpose |
 |---|---|
 | `/dashboard` | Overview (home): header, stats, the "Pending requests by group" chart, user preview. The chart switches between By stage (stage colours, sorted by total) and By follow-up state (needs attention, on track, needs first contact; groups with the most needing attention first). Rows slide to their new places when the view changes, except under reduced motion. "View as table" shows the same numbers |
-| `/dashboard/follow-ups` | People waiting on a follow-up, split into "Needs attention", "On track" and "Attended, not yet added". Each section is a `CardFrame` + `Table`. Each row ends with a "Review" button (chevron) and the whole row is clickable; both open a Sheet editor |
+| `/dashboard/follow-ups` | People waiting on a follow-up. A "View guide" button to the right of the heading opens the "How this works" popover (`FollowUpGuide`): pending requests, the four stages, the follow-up states with each stage's time limit, closing a request and what restarts the clock. Below, the total pending (it matches Overview), in its own grey tray, joined by a pinched neck (`TrayNeck`, like two droplets meeting) to the tray holding Needs attention, On track and Needs first contact, which add up to it. The trays and neck use the solid `--tray` grey, so the 1px overlaps don't show. Side by side, the neck's ends run the full straight edge of the trays, meeting their rounded corners; when they stack it turns to join them top to bottom and stays 48px wide. then Attended, not yet added on its own. Requests are grouped by leader (default) or stage in dark accordion bars, each with its follow-up states as dot counts (`FollowUpCounts`) and its total in a white circle. Leader and stage bars are the same height. Stage bars and headings start with a stage dot. Cards always sit under a stage heading, so they don't repeat the stage; each has a plain phrase from `getCardWording` ("No contact in 5 days", "Updated 3 days ago"), counted in UK days, coloured by follow-up state and led by its follow-up state dot (`FollowUpStateDot`), the same dots as the bars; cards never show due dates. View and Add to group are icon buttons. The drawer (`FollowUpSheet`) has the person's Call and WhatsApp buttons (`ContactActions`) in its top row, a `ContactBlock` for the group's leaders, the stage ticks, the full history and archive reasons from `lib/dashboard/archive-reasons.ts` |
 | `/dashboard/groups` | Compact group cards. Map is the default: two columns of cards beside a MapLibre map (OpenFreeMap tiles) that fills the screen under the nav and stays put while the cards scroll. Cards shows the grid only. On a small screen the map sits above the cards. A pin opens the same `GroupSheet`. Pins use `location.coordinates` |
 | `/dashboard/members` | Searchable members table. Rows (and the Overview "User database" rows) open a `MemberSheet` with badges, phone (looked up on open) with Call and WhatsApp, bio, group memberships, and links to the follow-ups and groups pages |
 | `/dashboard/insights` | Headed "How are people getting connected at [church name]?". Page-wide filters (Everyone or Newcomers, dates, and week, month or quarter) sit above four underline tabs (Activity, Results, Groups, Team), and all of them live in the URL (`?tab=results&who=newcomers&range=6m&by=week`). The old `/dashboard/reports` address redirects here. Each panel's heading is a plain question, with a line saying who and when it counts. Charts are Recharts, church-scoped, and only where the views have the data. Activity: people by the date they signed up and requests by the date they were made. Results: the connected rate, the plugged-in rate, the connection bar and archive reasons. Team: the three followed up in time measures from Q1 2026, with a "How are these counted?" popover. Groups: a sortable scorecard (`?group=<id>` shows one group, linked from the group drawer's "See stats"), with a bar chart per measure |
@@ -40,6 +40,19 @@ Live data comes from `lib/dashboard/queries.ts` (one fetch function per page, ru
   avatar on the right. Active tab has a `border-b-2` underline and
   `aria-current="page"`. Tabs scroll horizontally on small screens.
 - Page background is `bg-muted` (light grey) so white coss cards stand out.
+
+## Contact block
+
+- `components/dashboard/ContactBlock.tsx` is the one contact block, used by the follow-up and member drawers. It has a heading and one card per person: avatar, name, the number formatted by `formatPhone` (+44 7700 900123), and Call and WhatsApp icon buttons. Numbers are looked up with `get_user_contact_admin` only when a drawer opens. Email comes with DATA-4. The follow-up drawer doesn't show numbers, only the buttons: it passes `showNumbers={false}` for the leaders, and puts `ContactActions` beside the person's name instead of repeating them in a card. With no number, it says so in place of the buttons.
+
+## Stages, states and icon buttons
+
+Use these shared pieces instead of drawing your own. The colour rules are in the root `DESIGN.md`, under "Showing a stage outside a chart".
+
+- `StageBadge` and `StageDot`: a stage as a white badge with a coloured dot, or the dot alone beside a heading. Pass `onDark` on dark bars.
+- `FollowUpCounts` with `getFollowUpCounts`: "3 need attention", "1 on track", "1 needs first contact", each with a dot. States with nobody in them are left out.
+- `IconAction`: an outlined icon button with a tooltip and a screen reader label. Use it for actions that repeat on every card (40px) or table row (32px, `size="row"`), so pink stays for the one main action on a screen.
+- `HistoryEntry`: one line of a request's history. Circles are stages and results in their chart colours. Anything else, such as a note, gets a blue diamond.
 
 ## Sheet editor pattern
 
@@ -66,7 +79,7 @@ Live data comes from `lib/dashboard/queries.ts` (one fetch function per page, ru
   new tokens under `.admin-theme` so the marketing pages stay untouched.
 - Installed today: `button`, `input`, `field`, `label`, `form`, `spinner`,
   `card`, `table`, `badge`, `avatar`, `sheet`, `checkbox`, `select`,
-  `textarea`, `scroll-area`, `progress`, `popover`.
+  `textarea`, `scroll-area`, `progress`, `popover`, `tooltip`.
 - Use `Field` + `FieldLabel` + `Input` for form controls. Do not pass `id` /
   `htmlFor`; Base UI links the label and control automatically.
 - `Button` renders `type="button"` by default. Set `type="submit"` explicitly
@@ -95,6 +108,7 @@ site. coss tokens are mapped onto them inside `.admin-theme`.
 | `--ring` | `var(--brand-pink)` | Focus ring on coss inputs and buttons |
 | `--input` | brand-dark at 15% | Input borders |
 | `--muted-foreground` | brand-dark at 65% | Helper text, descriptions |
+| `--tray` | black at 8% on white | Solid version of `bg-muted` on the page, for grey shapes that join or overlap (the Follow-ups totals trays and neck) |
 | `--destructive` (+ `-foreground`) | red 500 / 700 | Errors, destructive actions |
 | `--success`, `--warning`, `--info` | emerald / amber / blue | Status badges, alerts |
 | `--chart-stage-1` to `--chart-stage-4` | Blackberry, Plum, Orchid, Soft pink | Stages, in order: Not contacted, Reached out, Spoken to, Attended |

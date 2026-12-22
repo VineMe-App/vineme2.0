@@ -11,6 +11,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Accordion } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
+import { FollowUpGuide } from "@/components/dashboard/FollowUpGuide";
 import {
   FollowUpLeaderSection,
   FollowUpSection,
@@ -18,7 +19,6 @@ import {
 } from "@/components/dashboard/FollowUpSection";
 import { FollowUpSheet } from "@/components/dashboard/FollowUpSheet";
 import { MemberSheetById } from "@/components/dashboard/MemberSheet";
-import { Card, CardPanel } from "@/components/ui/card";
 import {
   addFollowUpNote,
   compareByUrgency,
@@ -212,19 +212,21 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
   const byState = (state: FollowUpState) =>
     activePeople.filter((person) => person.followUp === state).length;
   const needsAttentionCount = byState("needs_attention");
-  const stats = [
+  const states = [
     {
       label: needsAttentionLabel(needsAttentionCount),
       count: needsAttentionCount,
+      tone: "destructive" as const,
     },
-    { label: followUpStates.onTrack.label, count: byState("on_track") },
+    {
+      label: followUpStates.onTrack.label,
+      count: byState("on_track"),
+      tone: "success" as const,
+    },
     {
       label: followUpStates.needsFirstContact.label,
       count: byState("needs_first_contact"),
-    },
-    {
-      label: followUpStates.attendedNotAdded.label,
-      count: bySection("attended").length,
+      tone: "neutral" as const,
     },
   ];
 
@@ -252,36 +254,22 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
 
   return (
     <DashboardPage>
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <h1 className="font-heading text-balance text-3xl font-bold sm:text-4xl">
-            {needsAttentionCount > 0
-              ? `Hi ${admin.firstName}, ${needsAttentionCount} ${
-                  needsAttentionCount === 1 ? "request" : "requests"
-                } ${needsAttentionAfter(needsAttentionCount)}`
-              : `Hi ${admin.firstName}, you're all caught up`}
-          </h1>
-          <p className="mt-2 text-muted-foreground">
-            {[admin.churchName, admin.serviceName].filter(Boolean).join(" · ")}
-          </p>
-          <p className="mt-1 text-muted-foreground text-sm">
-            Select a person, or press Review, to see their follow-up. Changes
-            you make here are not saved yet.
-          </p>
-        </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {stats.map((stat) => (
-            <Card key={stat.label}>
-              <CardPanel className="px-4 py-3 text-center">
-                <p className="font-heading text-2xl font-bold">{stat.count}</p>
-                <p className="mt-1 text-muted-foreground text-xs">
-                  {stat.label}
-                </p>
-              </CardPanel>
-            </Card>
-          ))}
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <h1 className="font-heading text-balance text-3xl font-bold sm:text-4xl">
+          {needsAttentionCount > 0
+            ? `Hi ${admin.firstName}, ${needsAttentionCount} ${
+                needsAttentionCount === 1 ? "request" : "requests"
+              } ${needsAttentionAfter(needsAttentionCount)}`
+            : `Hi ${admin.firstName}, you're all caught up`}
+        </h1>
+        <FollowUpGuide />
       </div>
+
+      <FollowUpTotals
+        total={activePeople.length}
+        states={states}
+        attendedNotAdded={bySection("attended").length}
+      />
 
       {groupFilterId ? (
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
@@ -319,7 +307,7 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
           {(
             [
               ["leader", "Group leader"],
-              ["stage", "Status"],
+              ["stage", "Stage"],
             ] as const
           ).map(([mode, label]) => (
             <Button
@@ -346,7 +334,7 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
           {stages.map((section) => (
             <FollowUpSection
               key={section.id}
-              value={section.id}
+              stage={section.id}
               title={section.title}
               variant={section.variant}
               people={byStage(section.id)}
@@ -392,5 +380,105 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
       />
       <MemberSheetById userId={memberUserId} onClose={closeMember} />
     </DashboardPage>
+  );
+}
+
+const toneDot = {
+  destructive: "bg-destructive",
+  success: "bg-success",
+  neutral: "bg-muted-foreground",
+} as const;
+
+/**
+ * The total, joined to the tray of three follow-up states that add up to it,
+ * so it ties back to Overview. Attended, not yet added sits apart: it's a
+ * different job.
+ */
+function FollowUpTotals({
+  total,
+  states,
+  attendedNotAdded,
+}: {
+  total: number;
+  states: { label: string; count: number; tone: keyof typeof toneDot }[];
+  attendedNotAdded: number;
+}) {
+  return (
+    <div className="mt-6 grid gap-3 lg:grid-cols-[minmax(0,4.2fr)_minmax(0,1fr)] lg:gap-8 xl:gap-12">
+      {/* Two trays 24px apart, joined by the neck: top to bottom when they stack. */}
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className={cn(tray, "lg:flex-1")}>
+          <TotalCard
+            count={total}
+            label={total === 1 ? "Pending request" : "Pending requests"}
+            className="h-full border-0"
+          />
+        </div>
+        <div className={cn(tray, "relative grid grid-cols-3 gap-2 lg:flex-[3.2]")}>
+          <TrayNeck />
+          {states.map((state) => (
+            <TotalCard key={state.label} {...state} />
+          ))}
+        </div>
+      </div>
+      <TotalCard
+        count={attendedNotAdded}
+        label={followUpStates.attendedNotAdded.label}
+        className="lg:self-center"
+      />
+    </div>
+  );
+}
+
+const tray = "rounded-3xl bg-tray p-2";
+
+/**
+ * The pinched neck between the two trays, like two droplets joining. It fills
+ * the 24px gap and overlaps each tray by 1px so no seam shows. Side by side,
+ * its ends run the whole straight part of the trays' sides, meeting the
+ * rounded corners (the trays' height less 2 × 24px). Stacked, it turns 90° and
+ * stays 48px wide.
+ */
+function TrayNeck() {
+  return (
+    <svg
+      viewBox="0 0 24 48"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      className="pointer-events-none absolute bottom-[calc(100%-12px)] left-1/2 h-12 w-6.5 -translate-x-1/2 rotate-90 text-tray lg:top-6 lg:right-[calc(100%-1px)] lg:bottom-auto lg:left-auto lg:h-[calc(100%-3rem)] lg:translate-x-0 lg:rotate-0"
+    >
+      <path
+        fill="currentColor"
+        d="M0 0C0 10 5 14 12 14C19 14 24 10 24 0V48C24 38 19 34 12 34C5 34 0 38 0 48Z"
+      />
+    </svg>
+  );
+}
+
+function TotalCard({
+  count,
+  label,
+  tone,
+  className,
+}: {
+  count: number;
+  label: string;
+  tone?: keyof typeof toneDot;
+  className?: string;
+}) {
+  return (
+    <div className={cn("rounded-2xl border bg-card px-4 py-3", className)}>
+      <p className="font-heading text-2xl font-bold">{count}</p>
+      {/* The dot sits on the first line when the label wraps (mt-1 centres it on a 16px line). */}
+      <p className="mt-2 flex items-start gap-2 text-muted-foreground text-xs">
+        {tone ? (
+          <span
+            aria-hidden
+            className={cn("mt-1 size-2 shrink-0 rounded-full", toneDot[tone])}
+          />
+        ) : null}
+        {label}
+      </p>
+    </div>
   );
 }

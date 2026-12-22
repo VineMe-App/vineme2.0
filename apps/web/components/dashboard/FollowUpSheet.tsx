@@ -1,8 +1,9 @@
 "use client";
 
+import { PlusIcon } from "lucide-react";
+import { HistoryEntry } from "@/components/dashboard/HistoryEntry";
 import { PersonAvatar } from "@/components/dashboard/PersonAvatar";
-import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -27,23 +28,29 @@ import {
   getFirstOpenStep,
   getRequestedLabel,
 } from "@/lib/dashboard/follow-up-utils";
+import {
+  ContactActions,
+  ContactBlock,
+  type ContactRow,
+  missingPhoneMessage,
+} from "@/components/dashboard/ContactBlock";
+import { useAdmin } from "@/lib/dashboard/admin-context";
+import { ARCHIVE_REASONS } from "@/lib/dashboard/archive-reasons";
+import { fetchContactPhone } from "@/lib/dashboard/queries";
 import type { FollowUp, FollowUpStep } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
 import { stages } from "@/lib/dashboard/terms";
 
-const steps: { id: FollowUpStep; label: string; historyLabel: string }[] = [
-  { id: "reachedOut", label: stages.reachedOut.label, historyLabel: stages.reachedOut.label },
-  { id: "invited", label: stages.spokenTo.label, historyLabel: stages.spokenTo.label },
-  { id: "attended", label: stages.attended.label, historyLabel: stages.attended.label },
+const steps: { id: FollowUpStep; label: string }[] = [
+  { id: "reachedOut", label: stages.reachedOut.label },
+  { id: "invited", label: stages.spokenTo.label },
+  { id: "attended", label: stages.attended.label },
 ];
 
-const archiveReasons = [
-  { label: "Not contactable", value: "not-contactable" },
-  { label: "Not interested", value: "not-interested" },
-  { label: "Moved away", value: "moved-away" },
-  { label: "Joined another group", value: "joined-elsewhere" },
-  { label: "Other", value: "other" },
-];
+const archiveReasons = ARCHIVE_REASONS.map((reason) => ({
+  label: reason,
+  value: reason,
+}));
 
 interface FollowUpSheetProps {
   person: FollowUp | null;
@@ -88,7 +95,21 @@ function FollowUpEditor({
   const [archiveReason, setArchiveReason] = useState(archiveReasons[0]);
   const nextStep = getFirstOpenStep(person);
   const canAddToGroup = Boolean(person.progress.attended);
-  const phoneDigits = person.phone.replace(/\D/g, "");
+  const leaderPhones = useLeaderPhones(person.leaders ?? []);
+  const contact = {
+    name: person.name,
+    phone: person.phone,
+    state: person.phoneLookedUp ? ("ready" as const) : ("loading" as const),
+  };
+  const contactMessage = missingPhoneMessage(contact);
+  const leaderRows: ContactRow[] = (person.leaders ?? []).map((leader) => ({
+    key: leader.id,
+    name: leader.name,
+    ...(leaderPhones[leader.id] ?? { phone: "", state: "loading" as const }),
+  }));
+  const referral = person.referredBy
+    ? `Referred by ${person.referredBy}${person.referralNote ? `: “${person.referralNote}”` : ""}`
+    : undefined;
 
   const handleAddNote = () => {
     const trimmed = note.trim();
@@ -100,14 +121,15 @@ function FollowUpEditor({
   return (
     <>
       <SheetHeader>
-        <div className="flex items-center gap-3">
+        {/* Clear of the close button. On phones the buttons drop below the name. */}
+        <div className="flex flex-wrap items-center gap-3 pe-8 sm:flex-nowrap">
           <PersonAvatar
             name={person.name}
             src={person.avatarUrl}
             className="size-12"
             fallbackClassName="text-sm"
           />
-          <div>
+          <div className="min-w-0 flex-1">
             <SheetTitle>
               {onOpenPerson ? (
                 <button
@@ -123,51 +145,24 @@ function FollowUpEditor({
               )}
             </SheetTitle>
             <SheetDescription>{getRequestedLabel(person)}</SheetDescription>
+            {contactMessage ? (
+              <p className="text-muted-foreground text-sm">{contactMessage}</p>
+            ) : null}
           </div>
+          <ContactActions row={contact} className="max-sm:w-full max-sm:ps-15" />
         </div>
       </SheetHeader>
 
       <SheetPanel>
         <div className="space-y-6">
-          <section aria-labelledby="sheet-contact">
-            <h3
-              id="sheet-contact"
-              className="font-medium text-muted-foreground text-sm"
-            >
-              Contact
-            </h3>
-            {person.phone ? (
-              <>
-                <p className="mt-1 font-medium">{person.phone}</p>
-                <div className="mt-3 flex gap-2">
-                  <Button
-                    variant="outline"
-                    render={<a href={`tel:${person.phone}`} />}
-                  >
-                    Call
-                  </Button>
-                  <Button
-                    variant="outline"
-                    render={
-                      <a
-                        href={`https://wa.me/${phoneDigits}`}
-                        target="_blank"
-                        rel="noreferrer"
-                      />
-                    }
-                  >
-                    WhatsApp
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <p className="mt-1 text-muted-foreground">
-                {person.phoneLookedUp
-                  ? "No phone number on file."
-                  : "Looking up their number..."}
-              </p>
-            )}
-          </section>
+          {leaderRows.length > 0 ? (
+            <ContactBlock
+              headingId="sheet-leaders"
+              heading={leaderRows.length === 1 ? "Leader" : "Leaders"}
+              rows={leaderRows}
+              showNumbers={false}
+            />
+          ) : null}
 
           <section aria-labelledby="sheet-progress">
             <h3
@@ -186,7 +181,7 @@ function FollowUpEditor({
                     <label
                       className={cn(
                         "flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm",
-                        isNext && "border-primary/40 bg-primary/5",
+                        isNext && "border-primary bg-primary/10",
                       )}
                     >
                       <Checkbox
@@ -201,7 +196,9 @@ function FollowUpEditor({
                           {date}
                         </span>
                       ) : isNext ? (
-                        <Badge variant="warning">Next step</Badge>
+                        <span className="font-medium text-warning-foreground text-xs">
+                          Next step
+                        </span>
                       ) : (
                         <span className="text-muted-foreground text-xs">–</span>
                       )}
@@ -211,7 +208,7 @@ function FollowUpEditor({
               })}
             </ul>
             <p className="mt-2 text-muted-foreground text-xs">
-              Ticking a box saves straight away.
+              Ticking a box here isn&rsquo;t saved yet.
             </p>
           </section>
 
@@ -222,25 +219,25 @@ function FollowUpEditor({
             >
               History
             </h3>
-            <ul className="mt-2 space-y-1.5 text-sm">
-              {person.referredBy ? (
-                <li>
-                  Referred by {person.referredBy}
-                  {person.referralNote ? ` · “${person.referralNote}”` : ""}
-                </li>
-              ) : null}
-              <li>{person.requestedOn} · Requested to join</li>
-              {steps.map((step) =>
-                person.progress[step.id] ? (
-                  <li key={step.id}>
-                    {person.progress[step.id]} · {step.historyLabel}
-                  </li>
-                ) : null,
-              )}
-              {person.notes.map((entry, index) => (
-                <li key={`${entry}-${index}`}>Note · {entry}</li>
+            <ol className="mt-2 space-y-3.5">
+              {(person.history ?? []).map((entry, index) => (
+                <HistoryEntry
+                  key={`${entry.at}-${index}`}
+                  entry={
+                    entry.kind === "requested"
+                      ? { ...entry, detail: referral }
+                      : entry
+                  }
+                />
               ))}
-            </ul>
+              {person.notes.map((entry, index) => (
+                <HistoryEntry
+                  key={`new-${entry}-${index}`}
+                  entry={{ kind: "note", text: entry }}
+                  when="Today · not saved yet"
+                />
+              ))}
+            </ol>
           </section>
 
           <Field>
@@ -278,6 +275,7 @@ function FollowUpEditor({
           disabled={!canAddToGroup}
           onClick={() => onAddToGroup(person.id)}
         >
+          <PlusIcon aria-hidden />
           Add to group
         </Button>
         {!canAddToGroup ? (
@@ -321,4 +319,30 @@ function FollowUpEditor({
       </SheetFooter>
     </>
   );
+}
+
+type PhoneLookup = { phone: string; state: ContactRow["state"] };
+
+/** Looks up each leader's number when the drawer opens, as for the person. */
+function useLeaderPhones(leaders: { id: string }[]) {
+  const admin = useAdmin();
+  const [phones, setPhones] = useState<Record<string, PhoneLookup>>({});
+  const ids = leaders.map((leader) => leader.id).join(",");
+
+  useEffect(() => {
+    let isMounted = true;
+    for (const id of ids ? ids.split(",") : []) {
+      fetchContactPhone(admin, id)
+        .then((phone) => ({ phone, state: "ready" as const }))
+        .catch(() => ({ phone: "", state: "error" as const }))
+        .then((lookup) => {
+          if (isMounted) setPhones((current) => ({ ...current, [id]: lookup }));
+        });
+    }
+    return () => {
+      isMounted = false;
+    };
+  }, [admin, ids]);
+
+  return phones;
 }

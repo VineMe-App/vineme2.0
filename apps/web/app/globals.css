@@ -38,6 +38,7 @@
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
+  --color-tray: var(--tray);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
@@ -85,6 +86,12 @@
   --secondary: --alpha(var(--color-black) / 4%);
   --secondary-foreground: var(--foreground);
   --muted: --alpha(var(--color-black) / 4%);
+  /*
+   * --muted on the page background (also --muted), as one solid grey. For
+   * shapes that meet or overlap, like the Follow-ups totals trays and the neck
+   * joining them: a see-through grey would darken where they overlap.
+   */
+  --tray: color-mix(in srgb, var(--color-black) 8%, var(--color-white));
   --muted-foreground: color-mix(in srgb, var(--brand-dark) 65%, transparent);
   --accent: --alpha(var(--color-black) / 4%);
   --accent-foreground: var(--foreground);

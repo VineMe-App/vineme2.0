@@ -12,6 +12,7 @@ import {
   fetchPendingRequestsForChart,
   NOTES_MEMBERSHIP_CHUNK_SIZE,
 } from "@/lib/dashboard/queries";
+import type { FollowUp } from "@/lib/dashboard/types";
 import { ledByLabel } from "@/lib/dashboard/utils";
 
 type Filter =
@@ -271,6 +272,13 @@ function makeNote(overrides: Partial<MockNoteRow> = {}): MockNoteRow {
   };
 }
 
+/** The saved leader notes in a request's history, oldest first. */
+function savedNotes(person: FollowUp | null | undefined) {
+  return person?.history
+    ?.filter((entry) => entry.kind === "note")
+    .map((entry) => entry.text);
+}
+
 describe("dashboard follow-up queries", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -372,7 +380,7 @@ describe("dashboard follow-up queries", () => {
     const all = await fetchFollowUps(makeAdmin(listMock.supabase));
 
     expect(single).toEqual(all.find((item) => item.id === "req-1"));
-    expect(single?.notes).toEqual(["Invited to Thursday night"]);
+    expect(savedNotes(single)).toEqual(["Invited to Thursday night"]);
     expect(single?.lastUpdateNote).toBe("Moved to spoken to");
 
     expect(singleMock.queries).toHaveLength(2);
@@ -393,7 +401,18 @@ describe("dashboard follow-up queries", () => {
     expect(singleMock.queries[1].filters).toEqual([
       { op: "eq", column: "groups.church_id", value: "church-1" },
       { op: "eq", column: "membership_id", value: "req-1" },
-      { op: "in", column: "note_type", values: ["manual", "journey_status_change"] },
+      {
+        op: "in",
+        column: "note_type",
+        values: [
+          "manual",
+          "journey_status_change",
+          "request_approved",
+          "request_archived",
+          "member_left",
+          "role_change",
+        ],
+      },
       { op: "gte", column: "created_at", value: "2026-04-01T10:00:00.000Z" },
     ]);
   });
@@ -471,13 +490,13 @@ describe("dashboard follow-up queries", () => {
     const result = await fetchFollowUps(makeAdmin(supabase));
 
     expect(result).toHaveLength(totalPending);
-    expect(result.find((r) => r.id === "req-000")?.notes).toEqual([
+    expect(savedNotes(result.find((r) => r.id === "req-000"))).toEqual([
       "Earliest request note",
     ]);
-    expect(result.find((r) => r.id === "req-001")?.notes).toEqual([
+    expect(savedNotes(result.find((r) => r.id === "req-001"))).toEqual([
       "Current note for req-001",
     ]);
-    expect(result.find((r) => r.id === "req-249")?.notes).toEqual([
+    expect(savedNotes(result.find((r) => r.id === "req-249"))).toEqual([
       "Third chunk note",
     ]);
 
@@ -964,7 +983,7 @@ describe("dashboard query loaders", () => {
 
     const followUps = await fetchFollowUps(admin);
     expect(followUps).toHaveLength(requestCount);
-    expect(followUps[0].notes).toEqual(["Note 0"]);
+    expect(savedNotes(followUps[0])).toEqual(["Note 0"]);
 
     // Every paginated call (has range) must only set count: "exact" when from === 0
     const paginatedCalls = calls.filter((c) => c.range !== undefined);
