@@ -1,3 +1,37 @@
+-- Anchor authority when the protected role is granted. Changing a profile's
+-- church alone must never transfer administrative publishing rights.
+create table public.event_publisher_churches (
+  user_id uuid primary key references public.users(id) on delete cascade,
+  church_id uuid not null references public.churches(id) on delete cascade
+);
+alter table public.event_publisher_churches enable row level security;
+revoke all on public.event_publisher_churches from public, anon, authenticated;
+grant select on public.event_publisher_churches to authenticated;
+create policy read_own_publishing_church on public.event_publisher_churches
+  for select to authenticated using (user_id = (select auth.uid()));
+
+create function public.sync_event_publisher_church() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not ('church_admin' = any(new.roles)) then
+    delete from public.event_publisher_churches where user_id = new.id;
+  elsif new.church_id is not null and
+    (tg_op = 'INSERT' or not ('church_admin' = any(old.roles))) then
+    insert into public.event_publisher_churches (user_id, church_id)
+      values (new.id, new.church_id);
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.sync_event_publisher_church() from public, anon, authenticated;
+create trigger sync_event_publisher_church after insert or update of roles on public.users
+  for each row execute function public.sync_event_publisher_church();
+
+insert into public.event_publisher_churches (user_id, church_id)
+  select id, church_id from public.users
+  where 'church_admin' = any(roles) and church_id is not null;
+
 -- Free listings are independent of legacy events, attendees and tickets.
 create table public.church_event_listings (
   id uuid primary key default gen_random_uuid(),
@@ -26,10 +60,14 @@ create policy church_admin_manages_own_listings
   using (
     (select public.current_user_has_role('church_admin'))
     and church_id = (select public.current_user_church_id())
+    and church_id = (select p.church_id from public.event_publisher_churches p
+                     where p.user_id = (select auth.uid()))
   )
   with check (
     (select public.current_user_has_role('church_admin'))
     and church_id = (select public.current_user_church_id())
+    and church_id = (select p.church_id from public.event_publisher_churches p
+                     where p.user_id = (select auth.uid()))
   );
 
 -- Unpublish before changing details. A review refers to one revision, even

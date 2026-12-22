@@ -71,3 +71,11 @@ describe("sanitizeHeatmapData", () => {
     ).toEqual({ "https://vineme.app/find": [{ x: 1 }, { x: 2 }] });
   });
 });
+
+it("keeps invitation URLs out of page views, initial properties and heatmaps", () => {
+  const link = "https://vineme.app/events/private-id";
+  expect(sanitizeEvent({properties: {$current_url:link}})).toBeNull();
+  expect(sanitizeEvent({properties: {$pathname:"/events/private-id"}})).toBeNull();
+  expect(sanitizeEvent({$set_once:{$initial_current_url:link}})).toEqual({$set_once:{}});
+  expect(sanitizeHeatmapData({[link]:[{}]})).toBeNull();
+});

@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useAdmin, type AdminContextValue } from "./admin-context";
 import {
+  fetchListings,
   fetchOverview,
   fetchPendingRequestsForChart,
   fetchGroups,
@@ -25,6 +26,7 @@ export async function fetchProfile({ supabase, userId }: AdminContextValue) {
 }
 
 const reads = [
+  ["events", fetchListings, 0],
   ["overview", fetchOverview, 30],
   ["chart", fetchPendingRequestsForChart, 30],
   ["follow-ups", fetchFollowUps, 30],

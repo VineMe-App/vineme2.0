@@ -119,3 +119,23 @@ export interface Referral {
   created_at: string;
   updated_at?: string | null;
 }
+
+// Free church listings are independent of legacy events and ticketing.
+export interface ChurchEventListing {
+  id: string;
+  church_id: string;
+  title: string;
+  starts_at: string;
+  venue: string;
+  capacity: number;
+  audience: 'church' | 'public';
+  is_published: boolean;
+  revision: number;
+  last_published_at: string | null;
+  last_published_by: string | null;
+}
+
+export type EventInvitation = Pick<
+  ChurchEventListing,
+  'title' | 'starts_at' | 'venue' | 'audience'
+> & { host_name: string };

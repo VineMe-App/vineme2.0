@@ -1,5 +1,5 @@
 begin;
-select plan(24);
+select plan(28);
 
 alter table public.users disable trigger sync_churchsuite_contact_on_insert;
 alter table public.users disable trigger sync_churchsuite_contact_on_church_set;
@@ -66,6 +66,15 @@ select is_empty('select * from public.church_event_listings', 'Other admin has a
 select is_empty($$select * from public.get_event_invitation(current_setting('test.private')::uuid)$$,'Other admin cannot open a private link');
 select is_empty('update public.church_event_listings set is_published=false returning id','Other admin cannot unpublish');
 
+select throws_ok($$update public.event_publisher_churches set church_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1'$$,
+  '42501',null,'Cannot transfer a publishing grant');
+reset role;
+update public.users set church_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1'
+ where id='22222222-2222-4222-8222-222222222222';
+set local role authenticated;
+select throws_ok('select pg_temp.make_draft()', '42501',null,'A profile church change does not confer publishing rights');
+select is_empty('select * from public.church_event_listings','Changed profile cannot see another admin dashboard');
+
 set local request.jwt.claim.sub = '33333333-3333-4333-8333-333333333333';
 select is((select title from public.get_event_invitation(current_setting('test.private')::uuid)),'Lunch','Member can see published church invitation');
 -- Neither group duties nor volunteering grants a church_admin role.
@@ -81,5 +90,10 @@ select throws_ok('select pg_temp.make_draft()', '42501',null,'Revoked admin cann
 set local role anon;
 set local request.jwt.claim.sub = '';
 select is_empty($$select * from public.get_event_invitation(current_setting('test.public')::uuid)$$,'Old link stops working on unpublish');
+reset role;
+update public.users set roles='{user,church_admin}' where id='11111111-1111-4111-8111-111111111111';
+set local role authenticated;
+set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
+select lives_ok('select pg_temp.make_draft()', 'Regranting the role restores publishing access');
 select * from finish();
 rollback;

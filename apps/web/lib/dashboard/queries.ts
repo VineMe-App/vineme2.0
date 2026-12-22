@@ -1,3 +1,4 @@
+import { listingColumns, type Listing } from "@/lib/events/listings";
 import type { AdminContextValue } from "@/lib/dashboard/admin-context";
 import type {
   FollowUp,
@@ -1195,4 +1196,17 @@ export async function fetchInsights(
     groups,
     measuresAvailable: requestResult.measuresAvailable,
   };
+}
+
+export async function fetchListings({
+  churchId, homeChurchId, supabase,
+}: AdminContextValue): Promise<Listing[]> {
+  if (churchId !== homeChurchId) return [];
+  const { data, error } = await supabase
+    .from("church_event_listings")
+    .select(listingColumns)
+    .eq("church_id", churchId)
+    .order("starts_at");
+  if (error) throw error;
+  return data as Listing[];
 }

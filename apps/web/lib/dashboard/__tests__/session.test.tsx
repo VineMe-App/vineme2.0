@@ -10,6 +10,7 @@ import { fetchMembers } from "../queries";
 vi.mock("../queries", () => ({
   fetchMembers: vi.fn(async () => []),
   fetchGroups: vi.fn(),
+  fetchListings: vi.fn(),
   fetchInsights: vi.fn(),
   fetchOverview: vi.fn(),
   fetchPendingRequestsForChart: vi.fn(),

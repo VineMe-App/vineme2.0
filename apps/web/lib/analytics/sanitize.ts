@@ -30,10 +30,20 @@ export function referrerOrigin(value: unknown): unknown {
 
 type PropertyBag = Record<string, unknown>;
 
+export function isInvitationUrl(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  try {
+    return new URL(value, "https://vineme.app").pathname.startsWith("/events/");
+  } catch {
+    return false;
+  }
+}
+
 function sanitizeBag(bag: PropertyBag | undefined): void {
   if (!bag) return;
   for (const key of PAGE_URL_KEYS) {
-    if (key in bag) bag[key] = stripQueryAndHash(bag[key]);
+    if (isInvitationUrl(bag[key])) delete bag[key];
+    else if (key in bag) bag[key] = stripQueryAndHash(bag[key]);
   }
   for (const key of REFERRER_KEYS) {
     if (key in bag) bag[key] = referrerOrigin(bag[key]);
@@ -59,7 +69,7 @@ export function sanitizeHeatmapData(
 ): Record<string, unknown> | null {
   const result: Record<string, unknown[]> = {};
   for (const [url, points] of Object.entries(data)) {
-    if (isDashboardUrl(url) || !Array.isArray(points)) continue;
+    if (isInvitationUrl(url) || isDashboardUrl(url) || !Array.isArray(points)) continue;
     const clean = String(stripQueryAndHash(url));
     result[clean] = [...(result[clean] ?? []), ...points];
   }
@@ -75,6 +85,8 @@ export function sanitizeEvent<
     $set_once?: PropertyBag;
   },
 >(event: T): T | null {
+  if (isInvitationUrl(event.properties?.$current_url) ||
+      isInvitationUrl(event.properties?.$pathname)) return null;
   if (event.event === "$$heatmap" && event.properties) {
     const data = event.properties.$heatmap_data;
     const clean =

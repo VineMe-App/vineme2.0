@@ -11,6 +11,7 @@ export interface ChurchOption {
 export interface AdminContextValue {
   supabase: ReturnType<typeof createBrowserSupabaseClient>;
   userId: string;
+  homeChurchId: string;
   /** The church the dashboard is currently showing. */
   churchId: string;
   churchName: string | null;

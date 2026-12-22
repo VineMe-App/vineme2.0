@@ -217,6 +217,7 @@ function makeAdmin(
   return {
     supabase,
     userId: "admin-1",
+    homeChurchId: "church-1",
     firstName: "Sam",
     fullName: "Sam Admin",
     avatarUrl: null,
@@ -1463,6 +1464,7 @@ function createTestHarness(fixtures: {
   const admin: AdminContextValue = {
     supabase,
     userId: 'admin-1',
+    homeChurchId: 'church-1',
     churchId: 'church-1',
     churchName: "St Luke's",
     serviceId: 'service-1',

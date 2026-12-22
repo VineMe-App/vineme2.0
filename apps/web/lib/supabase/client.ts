@@ -3,7 +3,9 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export { isSupabaseConfigured };
 
-export function createBrowserSupabaseClient() {
+export function createBrowserSupabaseClient({
+  detectSessionInUrl = true,
+} = {}) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -15,7 +17,7 @@ export function createBrowserSupabaseClient() {
     auth: {
       autoRefreshToken: true,
       persistSession: true,
-      detectSessionInUrl: true,
+      detectSessionInUrl,
     },
   });
 }

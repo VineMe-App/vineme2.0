@@ -23,6 +23,18 @@ function parseIdentifier(value: string) {
 }
 
 export default function AdminLoginForm() {
+  return <SignInForm />;
+}
+
+// Reuse the existing account-only OTP flow. The invitation page observes
+// auth changes and requests the link again under the new session's permissions.
+export function SignInForm({
+  invitationClient,
+}: {
+  invitationClient?: ReturnType<
+    typeof import("@/lib/supabase/client").createBrowserSupabaseClient
+  >;
+}) {
   const [identifier, setIdentifier] = useState("");
   const [loginMethod, setLoginMethod] = useState<LoginMethod>("email");
   const [code, setCode] = useState("");
@@ -43,7 +55,7 @@ export default function AdminLoginForm() {
 
     const parsedIdentifier = parseIdentifier(identifier);
     if (!parsedIdentifier.value) {
-      setError("Enter your church admin email address or phone number.");
+      setError("Enter your email address or phone number.");
       return;
     }
 
@@ -61,7 +73,7 @@ export default function AdminLoginForm() {
       const { createBrowserSupabaseClient } = await import(
         "@/lib/supabase/client"
       );
-      const supabase = createBrowserSupabaseClient();
+      const supabase = invitationClient ?? createBrowserSupabaseClient();
       const { error: signInError } =
         parsedIdentifier.method === "email"
           ? await supabase.auth.signInWithOtp({
@@ -78,7 +90,11 @@ export default function AdminLoginForm() {
             });
 
       if (signInError) {
-        setError(signInError.message);
+        setError(
+          invitationClient
+            ? "We couldn’t send a code. Check your details and try again."
+            : signInError.message,
+        );
         return;
       }
 
@@ -88,7 +104,7 @@ export default function AdminLoginForm() {
       setMessage(
         parsedIdentifier.method === "email"
           ? "We sent a sign-in code to your email."
-          : "We sent a sign-in code to your phone."
+          : "We sent a sign-in code to your phone.",
       );
     } catch {
       setError("Something went wrong sending your sign-in code.");
@@ -114,7 +130,7 @@ export default function AdminLoginForm() {
       const { createBrowserSupabaseClient } = await import(
         "@/lib/supabase/client"
       );
-      const supabase = createBrowserSupabaseClient();
+      const supabase = invitationClient ?? createBrowserSupabaseClient();
       const { data, error: verifyError } =
         loginMethod === "email"
           ? await supabase.auth.verifyOtp({
@@ -132,6 +148,8 @@ export default function AdminLoginForm() {
         setError(verifyError?.message ?? "We could not verify that code.");
         return;
       }
+
+      if (invitationClient) return;
 
       const { data: profile, error: profileError } = await supabase
         .from("users")
@@ -213,7 +231,9 @@ export default function AdminLoginForm() {
           htmlFor="identifier"
           className="text-sm font-black text-brand-dark"
         >
-          Church admin email or phone
+          {invitationClient
+            ? "VineMe email or phone"
+            : "Church admin email or phone"}
         </label>
         <input
           id="identifier"
