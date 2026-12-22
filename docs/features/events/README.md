@@ -2,7 +2,23 @@
 
 > **Phase 2 proposal.** A church administrator shares an invitation. Someone without a VineMe account books two free places and sends one ticket to a friend. They arrive separately and the door team admits each of them once.
 
-This is the first journey to test, tracked in [#597](https://github.com/VineMe-App/vineme2.0/issues/597). The screens below use fictional data. The booking service, public invitation page and dashboard controls are proposals. Events stay out of the current [release](../../product/roadmap.md).
+This is the first journey to test, tracked in [#597](https://github.com/VineMe-App/vineme2.0/issues/597). The screens below use fictional data. The Events branch includes dashboard publishing, web invitations and an opt-in mobile booking flow. Events stay out of the current [release](../../product/roadmap.md).
+
+## Try the connected mobile preview
+
+1. Use a local Supabase database with the publishing and free booking migrations and synthetic users. Point the web and mobile clients at that same local project. Leave the shared dev and production projects unchanged.
+2. In **Dashboard → Events**, publish a future free event with two places. Church only is the default.
+3. In `apps/mobile/.env`, set `EXPO_PUBLIC_EVENT_BOOKINGS=true`. Restart Metro and sign in to VineMe (Dev) with a member of the same church. The default preview still uses sample events.
+4. Reserve both places. Check the two codes under **My tickets**, return via Home and reopen the app. Sign in as another member and check that the event is sold out and the tickets are private.
+5. Unpublish the event and refresh. Its invitation and tickets disappear. Republish to restore the same booking.
+
+This first connected flow is for existing accounts and one type of free ticket. The web invitation is read-only. Guest checkout, order emails, ticket sharing, cancellation, offline storage, payment and door admission remain proposals.
+
+## Compatibility with earlier releases
+
+Run the current release branch’s database suite and `supabase/tests/events_legacy_compatibility.test.sql` on a seeded local copy before and after adding the Events migrations. Compare results for profile creation, upsert, legacy registration with a supplied code and joined ticket reads. Run the migration compatibility script against **all** Events migrations relative to the latest dev commit. Before release, repeat the checks with the actual older mobile build against the upgraded local backend.
+
+The legacy `createTicket` call on main and dev omits `qr_code`, which the dev schema already requires. This is separate from the explicit-code compatibility test. The connected preview leaves those legacy endpoints unchanged.
 
 ## Two ways to the same event
 
@@ -49,7 +65,7 @@ See [ADR-0030](../../decisions/0030-guest-event-orders.md) for order ownership. 
 
 | Existing code | What the first implementation needs |
 | --- | --- |
-| The Events tab in `apps/mobile/src/app/(tabs)/_layout.tsx` is hidden. `event/[id].tsx` and `src/services/events.ts` contain the earlier single-user flow. | Keep familiar navigation. Replace single-ticket registration with an order. [#595](https://github.com/VineMe-App/vineme2.0/issues/595) tracks the mobile prototype separately. |
+| The Events tab in `apps/mobile/src/app/(tabs)/_layout.tsx` is hidden in release builds. `event/[id].tsx` and `src/services/events.ts` contain the earlier single-user flow. | Keep familiar navigation. Replace single-ticket registration with an order. [#595](https://github.com/VineMe-App/vineme2.0/issues/595) tracks the mobile prototype separately. |
 | Mobile link handling recognises `/event/<id>`. The root layout sends signed-out users to welcome. The web app has public information pages and an admin-gated dashboard. | Test a shared HTTPS URL with and without the app installed. Allow guest access only where intended. Keep private order links browser-accessible. Check old app versions before changing paths. |
 | The original schema has `events`, `categories` and `tickets`. A ticket requires a user and QR value. A listing has a single price and a personal host. | Use additive migrations. Plan for church ownership, ticket types, capacities, orders and server-issued admissions. Check older clients and existing records before retiring any legacy path. Keep the separate Focus Festival schema out of scope. |
 | `friendships` and `apps/mobile/src/app/friends.tsx` already exist. | Booking must never turn a friendship into permission to see attendance. |

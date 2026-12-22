@@ -42,6 +42,9 @@ erDiagram
   users ||--o| event_publisher_churches : receives
   churches ||--o{ event_publisher_churches : authorises
   churches ||--o{ church_event_listings : publishes
+  church_event_listings ||--o{ event_booking_orders : receives
+  auth_users ||--o{ event_booking_orders : buys
+  event_booking_orders ||--|{ event_booking_admissions : issues
   churches ||--o{ events : hosts
   categories ||--o{ events : groups
 ```
@@ -73,6 +76,8 @@ Journey status changes are recorded in `group_membership_notes` with `note_type 
 
 | RPC | Called from | Purpose |
 | --- | --- | --- |
+| `my_church_event_calendar` | mobile | Published listings at the caller’s church, remaining places and only the caller’s ticket codes |
+| `reserve_free_church_event` | mobile | Lock one listing, check the audience and capacity, then issue all tickets together |
 | `get_event_invitation` | web | Read one published invitation if its audience allows |
 | `get_auth_context` | mobile | Resolve the signed-in user's church and roles |
 | `get_user_contact_admin` | mobile, web | Contact details lookup for same-church admins, self, or active leaders of an approved group |
@@ -89,6 +94,12 @@ To refresh this list: `grep -rhoE "\.rpc\(['\"][a-z_]+" apps --include='*.ts*' -
 `church_event_listings` is separate from legacy events. `event_publisher_churches` records the church when an admin role is granted. The migration uses the current church for existing admins. A profile change alone cannot move publishing rights. To transfer them, remove the role, set the correct church and grant the role again. Current church admins can list and create drafts for their own church. Only draft details and publication state are writable, with the host fixed on insert. The publication trigger records the most recent publisher and time and increments the revision. The dashboard checks the reviewed revision on updates. Unpublish before editing.
 
 `get_event_invitation(event_id)` is a read-only security definer function with an empty search path. It returns only the title, start, venue, audience and church name of a published event. Guests can read public invitations. Church-only links require the caller’s current `users.church_id` to match. This uses the same church affiliation as the rest of VineMe. It does not verify attendance or safeguarding clearance.
+
+### Free reservations (Events branch)
+
+The private `event_booking` schema contains `orders` and `admissions`. Both have RLS and deny direct client access. The two authenticated RPCs require the supplied account ID to match `auth.uid()`. They use an empty search path. Orders belong to an account and a listing. Deleting either removes the order and its admissions.
+
+Each account can reserve one to four places in one order per event. The transaction locks the listing before counting admissions. Retrying the same quantity returns the same codes. A different quantity is rejected. Booked public invitations remain in the buyer’s wallet after a change of church. Church-only events require current membership. Unpublishing hides the event and its codes but keeps the reservation. Published tickets remain in the wallet for 24 hours after the event starts.
 
 ## Auth
 
@@ -145,6 +156,7 @@ Per-function settings (`verify_jwt`, entrypoint, import map) live in `supabase/c
 | Default notification settings | `AFTER INSERT ON users` trigger | on insert | SQL only |
 | In-app notification triggers | `AFTER INSERT/UPDATE/DELETE` triggers on `friendships`, `groups`, `users`, `group_memberships` (`trg_notify_on_*`) | on change | SQL only (`public.notifications`) |
 | Publishing church | `sync_event_publisher_church` on `users` | after insert or role update | SQL only |
+| Booked listing guard | `guard_booked_listing` on `church_event_listings` | before audience or capacity edits | Prevent changing an audience after a sale or reducing capacity below tickets issued |
 | Publication guard | `guard_event_publication` on `church_event_listings` | before update | SQL only |
 | Events immutable columns guard | `BEFORE UPDATE ON events` trigger (`trg_events_guard_immutable_columns`) | on update | SQL only |
 | Groups protected columns guard | `BEFORE UPDATE ON groups` trigger (`trg_groups_guard_protected_columns`) | on update | SQL only |

@@ -6,7 +6,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/theme/provider/useTheme';
 import { Text } from '@/components/ui/Text';
 import { Button } from '@/components/ui/Button';
-import { demoEvents, tickets, useEventDemo, type DemoEvent } from './EventDemo';
+import { TicketCode } from '../TicketCode';
+import {
+  maxTickets,
+  tickets,
+  useEventDemo,
+  type CalendarEvent,
+} from './EventDemo';
 
 function useEventStyles() {
   const { colors: c, spacing: s, borderRadius: r } = useTheme();
@@ -45,7 +51,7 @@ function EventRow({
   onPress,
   shortcut = false,
 }: {
-  event: DemoEvent;
+  event: CalendarEvent;
   onPress: () => void;
   shortcut?: boolean;
 }) {
@@ -57,7 +63,7 @@ function EventRow({
     ? 'Show tickets'
     : booked
       ? tickets(booked) + ' booked'
-      : event.codes.length
+      : maxTickets(event)
         ? 'Free'
         : 'Sold out';
   return (
@@ -94,15 +100,15 @@ function EventRow({
 }
 
 export function NextEventShortcut() {
-  const { booked, showTickets } = useEventDemo();
+  const { source, booked, showTickets } = useEventDemo();
   const router = useRouter();
   const { spacing: s } = useTheme();
-  const next = booked[0];
-  if (!next) return null;
+  const next = booked.find((event) => !event.started);
+  if (!next || source?.unavailable) return null;
   return (
     <View style={{ gap: s[2], marginTop: s[4], marginHorizontal: s[5] }}>
       <Text variant="h5" weight="bold">
-        Your next event · Demo
+        {source ? 'Your next event' : 'Your next event · Demo'}
       </Text>
       <EventRow
         shortcut
@@ -116,16 +122,19 @@ export function NextEventShortcut() {
   );
 }
 
-function Details({ event }: { event: DemoEvent }) {
-  const { bookings, showTickets, reserve, navigate } = useEventDemo();
-  const [quantity, change] = useState(1);
+function Details({ event }: { event: CalendarEvent }) {
+  const { source, error, bookings, showTickets, reserve, navigate } =
+    useEventDemo();
+  const [requested, change] = useState(1);
   const { colors: c, spacing: s } = useTheme();
   const styles = useEventStyles();
-  const max = event.codes.length;
+  const max = maxTickets(event);
+  const quantity = Math.min(requested, max);
   return (
     <View style={{ gap: s[4] }}>
       <Button
         title="Back to events"
+        disabled={source?.saving}
         variant="ghost"
         onPress={() => navigate({ page: 'upcoming' })}
         textStyle={styles.accent}
@@ -138,8 +147,10 @@ function Details({ event }: { event: DemoEvent }) {
         {event.date} · {event.time}
       </Text>
       <Text>{event.venue}</Text>
+      {event.host && <Text weight="bold">Hosted by {event.host}</Text>}
       <Text color="secondary">{event.description}</Text>
-      {!max ? (
+      {error && <Text accessibilityRole="alert">{error}</Text>}
+      {!max && !bookings[event.id] ? (
         <Text weight="bold">Sold out</Text>
       ) : bookings[event.id] ? (
         <Button
@@ -157,9 +168,9 @@ function Details({ event }: { event: DemoEvent }) {
             <Pressable
               accessibilityLabel="Remove one ticket"
               accessibilityRole="button"
-              disabled={quantity <= 1}
+              disabled={source?.saving || quantity <= 1}
               style={styles.control}
-              onPress={() => change((n) => Math.max(1, n - 1))}
+              onPress={() => change(Math.max(1, quantity - 1))}
             >
               <Ionicons
                 name="remove-circle-outline"
@@ -173,9 +184,9 @@ function Details({ event }: { event: DemoEvent }) {
             <Pressable
               accessibilityLabel="Add one ticket"
               accessibilityRole="button"
-              disabled={quantity >= max}
+              disabled={source?.saving || quantity >= max}
               style={styles.control}
-              onPress={() => change((n) => Math.min(max, n + 1))}
+              onPress={() => change(Math.min(max, quantity + 1))}
             >
               <Ionicons
                 name="add-circle-outline"
@@ -185,10 +196,13 @@ function Details({ event }: { event: DemoEvent }) {
             </Pressable>
           </View>
           <Text variant="bodySmall" color="secondary">
-            Up to {max} demo tickets. No booking or email will be sent.
+            {source
+              ? `${event.remaining} available. One booking of up to ${tickets(max)} per account. By reserving, you confirm you’re 18 or over.`
+              : `Up to ${max} demo tickets. No booking or email will be sent.`}
           </Text>
           <Button
             title={'Reserve ' + tickets(quantity)}
+            loading={source?.saving}
             style={styles.action}
             textStyle={{ color: c.text.inverse }}
             onPress={() => reserve(event, quantity)}
@@ -200,17 +214,21 @@ function Details({ event }: { event: DemoEvent }) {
 }
 
 function Wallet() {
-  const { booked, bookings, screen, showTickets, reset, navigate } =
+  const { source, booked, bookings, screen, showTickets, reset, navigate } =
     useEventDemo();
   const { spacing: s, colors: c } = useTheme();
   const styles = useEventStyles();
   if (screen.page !== 'wallet') return null;
-  const event = screen.event ?? booked[0];
+  const event = booked.find((item) => item.id === screen.id) ?? booked[0];
   if (!event)
     return (
       <View style={styles.card}>
         <Text weight="bold">No tickets yet</Text>
-        <Text>Reserve a free place to try the ticket wallet.</Text>
+        <Text>
+          {source
+            ? 'Your published event tickets will appear here.'
+            : 'Reserve a free place to try the ticket wallet.'}
+        </Text>
         <Button
           title="Browse events"
           onPress={() => navigate({ page: 'upcoming' })}
@@ -219,8 +237,9 @@ function Wallet() {
         />
       </View>
     );
-  const index = screen.index;
   const total = bookings[event.id];
+  const index = event.id === screen.id ? Math.min(screen.index, total - 1) : 0;
+  const code = event.codes[index];
   return (
     <>
       <View style={styles.card}>
@@ -232,15 +251,25 @@ function Wallet() {
           {event.date} · {event.time}
         </Text>
         <Text>{event.venue}</Text>
-        <Image
-          source={event.codes[index]}
-          accessibilityLabel={`Demo QR code ${index + 1} for ${event.title}`}
-          accessible
-          resizeMode="contain"
-          style={{ width: '100%', height: s[48] }}
-        />
+        {event.host && <Text>Hosted by {event.host}</Text>}
+        {typeof code === 'string' ? (
+          <TicketCode
+            code={code}
+            label={`Ticket QR code ${index + 1} for ${event.title}`}
+          />
+        ) : (
+          <Image
+            source={code}
+            accessibilityLabel={`Demo QR code ${index + 1} for ${event.title}`}
+            accessible
+            resizeMode="contain"
+            style={{ width: '100%', height: s[48] }}
+          />
+        )}
         <Text align="center" variant="bodySmall" color="secondary">
-          Demo only · Not valid for entry
+          {source
+            ? 'Keep this code private. Each ticket has its own code.'
+            : 'Demo only · Not valid for entry'}
         </Text>
         <View style={[styles.row, { justifyContent: 'space-between' }]}>
           <Pressable
@@ -283,19 +312,26 @@ function Wallet() {
             onPress={() => showTickets(item)}
           />
         ))}
-      <Button
-        title="Reset demo bookings"
-        variant="ghost"
-        textStyle={styles.accent}
-        onPress={reset}
-      />
+      {!source && (
+        <Button
+          title="Reset demo bookings"
+          variant="ghost"
+          textStyle={styles.accent}
+          onPress={reset}
+        />
+      )}
     </>
   );
 }
 
 export function EventPreview() {
   const { spacing: s, colors: c, borderRadius: r } = useTheme();
-  const { screen, navigate, showTickets } = useEventDemo();
+  const { source, events, screen, navigate, showTickets } = useEventDemo();
+  const selectedEvent =
+    screen.page === 'details'
+      ? events.find((event) => event.id === screen.id)
+      : null;
+  const upcoming = events.filter((event) => !event.started);
   const bar = useBottomTabBarHeight();
   const styles = useEventStyles();
   return (
@@ -309,10 +345,38 @@ export function EventPreview() {
       }}
     >
       <Text variant="bodySmall" color="secondary" align="center">
-        Riverbank Church · Demo events
+        {source
+          ? 'Church events · Development'
+          : 'Riverbank Church · Demo events'}
       </Text>
-      {screen.page === 'details' ? (
-        <Details event={screen.event} />
+      {source && (
+        <Button
+          variant="ghost"
+          title={source.refreshing ? 'Refreshing…' : 'Refresh events'}
+          disabled={source.loading || source.refreshing || source.saving}
+          onPress={source.refresh}
+          textStyle={styles.accent}
+        />
+      )}
+      {source?.loading ? (
+        <Text>Loading events…</Text>
+      ) : source?.unavailable ? (
+        <Text accessibilityRole="alert">
+          We couldn’t load events. Check your connection and refresh. This
+          preview needs a database with event bookings enabled.
+        </Text>
+      ) : screen.page === 'details' ? (
+        selectedEvent ? (
+          <Details key={selectedEvent.id} event={selectedEvent} />
+        ) : (
+          <View style={styles.card}>
+            <Text>This event is no longer available.</Text>
+            <Button
+              title="Back to events"
+              onPress={() => navigate({ page: 'upcoming' })}
+            />
+          </View>
+        )
       ) : (
         <>
           <View
@@ -353,12 +417,14 @@ export function EventPreview() {
           </View>
           {screen.page === 'wallet' ? (
             <Wallet />
+          ) : !upcoming.length ? (
+            <Text>No upcoming events at your church yet.</Text>
           ) : (
-            demoEvents.map((event) => (
+            upcoming.map((event) => (
               <EventRow
                 key={event.id}
                 event={event}
-                onPress={() => navigate({ page: 'details', event })}
+                onPress={() => navigate({ page: 'details', id: event.id })}
               />
             ))
           )}

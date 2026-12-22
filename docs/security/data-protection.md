@@ -14,6 +14,7 @@ A first draft from the schema. _TODO: add who can see each item (from RLS), the 
 | Name, bio, avatar, gender | `public.users`, Storage (avatars) | `gender` added in `20260701190432_add_gender_to_users.sql` for the Focus Festival app; VineMe doesn't use it |
 | Church and service | `users.church_id`, `users.service_id` | **Special category:** implies religious belief |
 | Event publishing access | `event_publisher_churches` | Administrator ID and assigned church. Only the administrator can read their own assignment. Removed on role revocation or account deletion. |
+| Free bookings (development only) | `event_booking.orders`, `event_booking.admissions` | Account ID, listing, booking time and one random code per place. Attendance can reveal religious belief. Codes are private to the buyer. Account or listing deletion cascades. Confirm retention and privacy notices before rollout. |
 | Free listings (Events branch) | `church_event_listings` | Title, venue, time, church and audience appear on published invitations. Capacity, latest publisher ID and publication time stay with church admins. Publisher ID clears on account deletion. No guest lists. Confirm retention before release. |
 | Group memberships and join requests | `group_memberships` | **Special category** |
 | Follow-up notes | `group_membership_notes` | Free text written by leaders and clergy, so it could contain anything |

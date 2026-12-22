@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState } from 'react';
 import type { ImageSourcePropType } from 'react-native';
 
-export type DemoEvent = {
+export type CalendarEvent = {
   id: string;
   title: string;
   date: string;
@@ -9,12 +9,15 @@ export type DemoEvent = {
   venue: string;
   description: string;
   artwork: ImageSourcePropType;
-  codes: ImageSourcePropType[];
+  codes: (ImageSourcePropType | string)[];
+  remaining?: number;
+  host?: string;
+  started?: boolean;
 };
 
 // Bundled sample codes contain only "VineMe demo only", the event key and
 // ticket number. The prototype never issues credentials or calls a service.
-export const demoEvents: DemoEvent[] = [
+export const demoEvents: CalendarEvent[] = [
   {
     id: 'sunset',
     title: 'Songs at Sunset',
@@ -64,43 +67,96 @@ export function tickets(n: number) {
   return n === 1 ? '1 ticket' : `${n} tickets`;
 }
 
+export type CalendarSource = {
+  events: CalendarEvent[];
+  loading: boolean;
+  unavailable: boolean;
+  refreshing: boolean;
+  refresh: () => void;
+  saving: boolean;
+  book: (id: string, quantity: number) => Promise<string[]>;
+};
+
+export function maxTickets(event: CalendarEvent) {
+  return Math.min(4, event.remaining ?? event.codes.length);
+}
+
+// Only keep IDs in navigation state. A withdrawn event or a changed
+// session must not leave stale venue details or QR codes on the screen.
 type Screen =
   | { page: 'upcoming' }
-  | { page: 'details'; event: DemoEvent }
-  | { page: 'wallet'; event?: DemoEvent; index: number };
+  | { page: 'details'; id: string }
+  | { page: 'wallet'; id?: string; index: number };
 
-function useDemoState() {
-  const [bookings, setBookings] = useState<Record<string, number>>({});
-  const [screen, navigate] = useState<Screen>({ page: 'upcoming' });
-  const booked = demoEvents.filter((event) => bookings[event.id]);
-  function showTickets(event?: DemoEvent, index = 0) {
-    navigate({ page: 'wallet', event, index });
+function useCalendarState(source?: CalendarSource) {
+  const [samples, setSamples] = useState<Record<string, number>>({});
+  const [screen, setScreen] = useState<Screen>({ page: 'upcoming' });
+  const [error, setError] = useState('');
+  const events = source?.events ?? demoEvents;
+  const bookings: Record<string, number> = source
+    ? Object.fromEntries(events.map((event) => [event.id, event.codes.length]))
+    : samples;
+  const booked = events.filter((event) => bookings[event.id]);
+  function navigate(next: Screen) {
+    setError('');
+    setScreen(next);
   }
-  function reserve(event: DemoEvent, quantity: number) {
+  function showTickets(event?: CalendarEvent, index = 0) {
+    navigate({ page: 'wallet', id: event?.id, index });
+  }
+  async function reserve(event: CalendarEvent, quantity: number) {
     if (
+      source?.saving ||
+      bookings[event.id] ||
       !Number.isInteger(quantity) ||
       quantity < 1 ||
-      quantity > event.codes.length
+      quantity > maxTickets(event)
     )
       return;
-    setBookings((current) =>
-      current[event.id] ? current : { ...current, [event.id]: quantity }
-    );
+    setError('');
+    if (source) {
+      try {
+        await source.book(event.id, quantity);
+      } catch (e) {
+        setError(
+          e instanceof Error
+            ? e.message
+            : 'Please check My tickets and try again.'
+        );
+        return;
+      }
+    } else {
+      setSamples((current) => ({ ...current, [event.id]: quantity }));
+    }
     showTickets(event);
   }
   function reset() {
-    setBookings({});
+    setSamples({});
     navigate({ page: 'upcoming' });
   }
-  return { bookings, booked, screen, navigate, showTickets, reserve, reset };
+  return {
+    source,
+    events,
+    error,
+    bookings,
+    booked,
+    screen,
+    navigate,
+    showTickets,
+    reserve,
+    reset,
+  };
 }
 
-const EventDemoContext = createContext<ReturnType<typeof useDemoState> | null>(
-  null
-);
+const EventDemoContext = createContext<ReturnType<
+  typeof useCalendarState
+> | null>(null);
 
-export function EventDemoProvider({ children }: React.PropsWithChildren) {
-  const value = useDemoState();
+export function EventDemoProvider({
+  children,
+  source,
+}: React.PropsWithChildren<{ source?: CalendarSource }>) {
+  const value = useCalendarState(source);
   return (
     <EventDemoContext.Provider value={value}>
       {children}
