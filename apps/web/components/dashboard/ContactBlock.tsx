@@ -76,6 +76,7 @@ function ContactCard({
         name={row.name}
         src={row.avatarUrl}
         className="size-10"
+        enlargeable
         fallbackClassName="text-sm"
       />
       <div className="min-w-0 flex-1 text-sm">

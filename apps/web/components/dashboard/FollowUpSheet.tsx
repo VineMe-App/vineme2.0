@@ -127,6 +127,7 @@ function FollowUpEditor({
             name={person.name}
             src={person.avatarUrl}
             className="size-12"
+            enlargeable
             fallbackClassName="text-sm"
           />
           <div className="min-w-0 flex-1">

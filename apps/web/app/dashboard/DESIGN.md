@@ -90,7 +90,11 @@ Use these shared pieces instead of drawing your own. The colour rules are in the
 - Badges: always coss `Badge`, `size="lg"` in tables. Status uses `success`
   (connected), `warning` (pending), `info` (waiting); roles use `secondary`.
   Always keep the text label.
-- People: `Avatar` + `AvatarFallback` with initials.
+- People: `PersonAvatar` (coss `Avatar` with initials as the fallback). In drawers and on the
+  profile page pass `enlargeable`: tapping a photo grows it out of the avatar into a centred card with the person's name
+  and a close button, while the card fades in around it. The close button, Escape or a click outside
+  shrinks it back; under reduced motion it fades. Initials never enlarge. In the group drawer
+  the photo sits outside the row's button so it can enlarge on its own.
 - Prefer `Button` `loading` over hand-rolled spinners when a button is
   waiting on a request.
 

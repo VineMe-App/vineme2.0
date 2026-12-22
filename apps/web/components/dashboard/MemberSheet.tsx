@@ -207,6 +207,7 @@ function MemberDetails({ member }: { member: Member }) {
             name={member.name}
             src={member.avatarUrl}
             className="size-12"
+            enlargeable
             fallbackClassName="text-sm"
           />
           <div>
