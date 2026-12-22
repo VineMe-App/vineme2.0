@@ -9,13 +9,6 @@ export function getInitials(name: string): string {
     .toUpperCase();
 }
 
-/** Keyed by the outcome labels in terms.ts; "Looking for a group" waits for MEM-1. */
-export const memberStatusVariants = {
-  Connected: "success",
-  "Not yet connected": "warning",
-  "Looking for a group": "info",
-} as const;
-
 /** "Led by Sam", "Led by Sam and Alex", "Led by Sam and Alex +1", or "No leader yet". */
 export function ledByLabel(leaders: string[]): string {
   if (leaders.length === 0) return "No leader yet";

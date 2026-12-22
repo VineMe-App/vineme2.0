@@ -1,13 +1,16 @@
+import { ChevronRightIcon } from "lucide-react";
+import { IconAction } from "@/components/dashboard/IconAction";
 import { PersonAvatar } from "@/components/dashboard/PersonAvatar";
+import { FurthestStageBadge } from "@/components/dashboard/StageBadge";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
+import { needsHelp, people } from "@/lib/dashboard/terms";
 import type { Member } from "@/lib/dashboard/types";
-import { memberStatusVariants } from "@/lib/dashboard/utils";
 
 interface MemberTableRowProps {
   member: Member;
   onSelect: (id: string) => void;
+  /** Show Signed up as the first column, with the full date. */
   showJoined?: boolean;
   /** Joined recently: shows a soft "New" tag beside the name. */
   isNew?: boolean;
@@ -24,6 +27,11 @@ export function MemberTableRow({
       className="cursor-pointer hover:bg-accent/50"
       onClick={() => onSelect(member.id)}
     >
+      {showJoined ? (
+        <TableCell className="whitespace-nowrap text-muted-foreground">
+          {member.joinedOn}
+        </TableCell>
+      ) : null}
       <TableCell>
         <div className="flex items-center gap-3">
           <PersonAvatar name={member.name} src={member.avatarUrl} />
@@ -31,7 +39,7 @@ export function MemberTableRow({
             <p className="font-medium text-foreground">{member.name}</p>
             {isNew ? (
               <Badge className="border-transparent bg-primary/10 text-[color-mix(in_srgb,var(--primary)_70%,black)]">
-                New
+                {people.new.label}
               </Badge>
             ) : null}
           </div>
@@ -42,31 +50,39 @@ export function MemberTableRow({
           {member.role}
         </Badge>
       </TableCell>
-      <TableCell>{member.group}</TableCell>
-      <TableCell>
-        <Badge
-          variant={
-            memberStatusVariants[
-              member.status as keyof typeof memberStatusVariants
-            ] ?? "outline"
-          }
-          size="lg"
-        >
-          {member.status}
-        </Badge>
+      <TableCell title={member.groups.join(", ") || undefined}>
+        <Count value={member.groups.length} />
       </TableCell>
-      {showJoined ? (
-        <TableCell className="text-muted-foreground">{member.joined}</TableCell>
-      ) : null}
+      <TableCell>
+        <Count value={member.pendingRequests} />
+      </TableCell>
+      <TableCell>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <FurthestStageBadge stage={member.furthestStage} />
+          {member.needsHelp ? (
+            <Badge variant="warning" size="lg">
+              {needsHelp.needsHelp.label}
+            </Badge>
+          ) : null}
+        </div>
+      </TableCell>
       <TableCell className="text-right">
-        <Button
-          size="sm"
-          aria-label={`View ${member.name}`}
+        <IconAction
+          size="row"
+          tooltip="View"
+          label={`View ${member.name}`}
           aria-haspopup="dialog"
         >
-          View
-        </Button>
+          <ChevronRightIcon aria-hidden />
+        </IconAction>
       </TableCell>
     </TableRow>
+  );
+}
+
+/** A count, faded when it's 0 so the rows with something in them stand out. */
+function Count({ value }: { value: number }) {
+  return (
+    <span className={value ? "font-medium" : "text-muted-foreground"}>{value}</span>
   );
 }

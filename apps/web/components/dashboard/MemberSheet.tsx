@@ -1,9 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { ChevronRightIcon } from "lucide-react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { ContactBlock } from "@/components/dashboard/ContactBlock";
 import { FollowUpReview } from "@/components/dashboard/FollowUpReview";
 import { PersonAvatar } from "@/components/dashboard/PersonAvatar";
+import {
+  FurthestStageBadge,
+  StageBadge,
+} from "@/components/dashboard/StageBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,19 +20,32 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useAdmin } from "@/lib/dashboard/admin-context";
-import { fetchContactPhone, fetchMember } from "@/lib/dashboard/queries";
-import type { Member } from "@/lib/dashboard/types";
 import {
-  memberStatusVariants,
-  requestStatusLabel,
-} from "@/lib/dashboard/utils";
-import { people } from "@/lib/dashboard/terms";
+  fetchContactPhone,
+  fetchMember,
+  fetchMemberHistory,
+} from "@/lib/dashboard/queries";
+import type {
+  FollowUpState,
+  Member,
+  MemberHistory,
+  MemberRequest,
+} from "@/lib/dashboard/types";
+import { requestStatusLabel } from "@/lib/dashboard/utils";
+import { needsHelp, people } from "@/lib/dashboard/terms";
+import { getCardWording } from "@/lib/dashboard/follow-up-wording";
+import { HistoryEntry, formatHistoryDate } from "@/components/dashboard/HistoryEntry";
 
 interface MemberSheetProps {
   member: Member | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
+
+type HistoryState =
+  | { status: "loading" }
+  | { status: "ready"; data: MemberHistory }
+  | { status: "error" };
 
 type PhoneState =
   | { status: "loading" }
@@ -167,6 +185,18 @@ function MemberDetails({ member }: { member: Member }) {
 
   const phone = phoneState.status === "ready" ? phoneState.phone : "";
   const [reviewId, setReviewId] = useState<string | null>(null);
+  const [history, setHistory] = useState<HistoryState>({ status: "loading" });
+
+  // Every request and note, loaded when the drawer opens.
+  useEffect(() => {
+    let isMounted = true;
+    fetchMemberHistory(admin, member.id)
+      .then((data) => isMounted && setHistory({ status: "ready", data }))
+      .catch(() => isMounted && setHistory({ status: "error" }));
+    return () => {
+      isMounted = false;
+    };
+  }, [admin, member.id]);
   const closeReview = useCallback(() => setReviewId(null), []);
 
   return (
@@ -194,17 +224,13 @@ function MemberDetails({ member }: { member: Member }) {
             <Badge variant="secondary" size="lg">
               {member.role}
             </Badge>
-            <Badge
-              variant={
-                memberStatusVariants[
-                  member.status as keyof typeof memberStatusVariants
-                ] ?? "outline"
-              }
-              size="lg"
-            >
-              {member.status}
-            </Badge>
-            {member.isNewcomer ? (
+            <FurthestStageBadge stage={member.furthestStage} />
+            {member.needsHelp ? (
+              <Badge variant="warning" size="lg">
+                {needsHelp.needsHelp.label}
+              </Badge>
+            ) : null}
+            {member.isNewcomer && member.role !== people.newcomer.label ? (
               <Badge variant="info" size="lg">
                 {people.newcomer.label}
               </Badge>
@@ -236,66 +262,214 @@ function MemberDetails({ member }: { member: Member }) {
             </p>
           </section>
 
-          <section aria-labelledby="member-groups">
-            <h3
-              id="member-groups"
-              className="font-medium text-muted-foreground text-sm"
-            >
-              Groups
-            </h3>
-            {member.memberships.length === 0 ? (
-              <p className="mt-1 text-muted-foreground text-sm">
-                Hasn&apos;t asked to join a group yet.
-              </p>
-            ) : (
-              <ul className="mt-2 space-y-2">
-                {member.memberships.map((membership) => (
-                  <li
-                    key={membership.id}
-                    className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2.5 text-sm"
-                  >
-                    <span className="min-w-0 flex-1 font-medium">
-                      {membership.group}
-                    </span>
-                    {membership.groupClosed ? (
-                      <Badge variant="outline">Group closed</Badge>
-                    ) : null}
-                    {membership.role === "leader" ? (
-                      <Badge variant="secondary">Leader</Badge>
-                    ) : null}
-                    <Badge
-                      variant={
-                        membership.status === "pending"
-                          ? "warning"
-                          : membership.status === "active"
-                            ? "secondary"
-                            : "outline"
-                      }
-                    >
-                      {requestStatusLabel(membership.status, membership.stage)}
-                    </Badge>
-                    {membership.status === "pending" ? (
-                      <Badge
-                        render={
-                          <button
-                            type="button"
-                            onClick={() => setReviewId(membership.id)}
-                            aria-label={`Review the request to ${membership.group}`}
-                          />
-                        }
-                      >
-                        Review
-                      </Badge>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <MemberRequests
+            requestCount={member.requestCount}
+            history={history}
+            onReview={setReviewId}
+          />
         </div>
       </SheetPanel>
 
       <FollowUpReview requestId={reviewId} onClose={closeReview} />
+    </>
+  );
+}
+
+/** Pill colour by follow-up state, as on the Follow-ups cards. */
+const followUpBadge: Record<FollowUpState, "error" | "success" | "outline"> = {
+  needs_attention: "error",
+  on_track: "success",
+  needs_first_contact: "outline",
+};
+
+/**
+ * Their pending requests, the groups they're in, requests that ended, then
+ * everything noted on any of them, newest first.
+ */
+function MemberRequests({
+  requestCount,
+  history,
+  onReview,
+}: {
+  /** Every request in any service, so we can say how many are out of view. */
+  requestCount: number;
+  history: HistoryState;
+  onReview: (requestId: string) => void;
+}) {
+  if (history.status !== "ready") {
+    return (
+      <DrawerSection id="member-requests" heading="Requests">
+        <EmptyLine>
+          {history.status === "loading"
+            ? "Loading their requests..."
+            : "We could not load their requests. Close and reopen to try again."}
+        </EmptyLine>
+      </DrawerSection>
+    );
+  }
+
+  const { requests, notes } = history.data;
+  // Requests to groups in another service aren't in this admin's view.
+  const elsewhere = Math.max(0, requestCount - requests.length);
+  const pending = requests.filter((request) => request.status === "pending");
+  const groups = requests.filter((request) => request.status === "active");
+  const ended = requests.filter(
+    (request) => request.status !== "pending" && request.status !== "active",
+  );
+  const hasLeft = ended.some((request) => request.status !== "archived");
+
+  return (
+    <>
+      <DrawerSection id="member-requests" heading="Requests">
+        {pending.length ? (
+          <ul className="mt-2 space-y-2">
+            {pending.map((request) => (
+              <PendingRow key={request.id} request={request} onReview={onReview} />
+            ))}
+          </ul>
+        ) : (
+          <EmptyLine>
+            {requestCount === 0
+              ? "Hasn't asked to join a group yet."
+              : elsewhere
+                ? "None pending in your service."
+                : "None pending."}
+          </EmptyLine>
+        )}
+        {elsewhere ? (
+          <p className="mt-2 text-muted-foreground text-xs">
+            {`${requests.length ? "Plus " : ""}${elsewhere} ${
+              elsewhere === 1 ? "request" : "requests"
+            } to groups in another service, which you can't see here.`}
+          </p>
+        ) : null}
+      </DrawerSection>
+
+      <DrawerSection id="member-groups" heading="Groups">
+        <RequestList requests={groups} />
+      </DrawerSection>
+
+      <DrawerSection
+        id="member-ended"
+        heading={hasLeft ? "Left and archived" : "Archived"}
+      >
+        <RequestList requests={ended} />
+      </DrawerSection>
+
+      <DrawerSection id="member-notes" heading="Notes history">
+        {notes.length === 0 ? (
+          <EmptyLine>Nothing noted yet.</EmptyLine>
+        ) : (
+          <ol className="mt-2 space-y-3.5">
+            {notes.map((note, index) => (
+              <HistoryEntry
+                key={`${note.at}-${index}`}
+                entry={note}
+                context={note.group}
+              />
+            ))}
+          </ol>
+        )}
+      </DrawerSection>
+    </>
+  );
+}
+
+function DrawerSection({
+  id,
+  heading,
+  children,
+}: {
+  id: string;
+  heading: string;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-labelledby={id}>
+      <h3 id={id} className="font-medium text-muted-foreground text-sm">
+        {heading}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+function EmptyLine({ children }: { children: ReactNode }) {
+  return <p className="mt-1 text-muted-foreground text-sm">{children}</p>;
+}
+
+/** A pending request: its stage and how long it has been. Opens the follow-up. */
+function PendingRow({
+  request,
+  onReview,
+}: {
+  request: MemberRequest;
+  onReview: (requestId: string) => void;
+}) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onReview(request.id)}
+        className="flex w-full cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-left text-sm outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="sr-only">Open the request to </span>
+          <span className="font-medium">{request.group}</span>
+          <span className="mt-1 flex flex-wrap gap-1.5">
+            <StageBadge stage={request.stage ?? 0} />
+            <Badge
+              variant={request.followUp ? followUpBadge[request.followUp] : "outline"}
+              className="px-1.5"
+            >
+              {getCardWording(request)}
+            </Badge>
+            <GroupBadges request={request} />
+          </span>
+        </span>
+        <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+      </button>
+    </li>
+  );
+}
+
+/** Groups they're in, or requests that ended, with how and when. */
+function RequestList({ requests }: { requests: MemberRequest[] }) {
+  if (requests.length === 0) return <EmptyLine>None</EmptyLine>;
+  return (
+    <ul className="mt-2 space-y-2">
+      {requests.map((request) => (
+        <li
+          key={request.id}
+          className="rounded-lg border px-3 py-2.5 text-sm"
+        >
+          <span className="flex flex-wrap items-center gap-1.5">
+            <span className="font-medium">{request.group}</span>
+            <GroupBadges request={request} />
+          </span>
+          {request.status === "active" ? null : (
+            <span className="mt-0.5 block text-muted-foreground text-xs">
+              {[
+                request.status === "archived" && request.archivedAt
+                  ? `Archived ${formatHistoryDate(request.archivedAt)}`
+                  : requestStatusLabel(request.status, request.stage),
+                request.archiveReason,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function GroupBadges({ request }: { request: MemberRequest }) {
+  return (
+    <>
+      {request.groupClosed ? <Badge variant="outline">Group closed</Badge> : null}
+      {request.role === "leader" ? <Badge variant="secondary">Leader</Badge> : null}
     </>
   );
 }
