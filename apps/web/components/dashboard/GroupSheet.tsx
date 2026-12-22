@@ -271,19 +271,23 @@ function PeopleSection({
       ) : (
         <ul className="-mx-2 mt-1">
           {people.map((person) => (
-            <li key={person.id}>
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                onClick={() => onOpen(person)}
-                className="flex w-full cursor-pointer items-center gap-3 rounded-lg p-2 text-left text-sm outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-              >
+            <li key={person.id} className="flex items-center">
+              {/* Outside the row's button, so the photo can enlarge on its own. */}
+              <span className="flex p-2 pr-0">
                 <PersonAvatar
                   name={person.name}
                   src={person.avatarUrl}
                   className="size-8"
                   fallbackClassName="text-xs"
+                  enlargeable
                 />
+              </span>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => onOpen(person)}
+                className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg p-2 text-left text-sm outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+              >
                 <span className="flex min-w-0 flex-1 items-center gap-2 font-medium">
                   <span className="min-w-0">
                     <span className="sr-only">{openLabel} </span>

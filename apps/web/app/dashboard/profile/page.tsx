@@ -119,6 +119,7 @@ export default function ProfilePage() {
             src={avatarUrl}
             className="size-28"
             fallbackClassName="bg-brand-beige font-heading text-4xl font-bold text-primary"
+            enlargeable
           />
           <h2 className="mt-5 font-heading text-2xl font-bold sm:text-3xl">
             {fullName}
