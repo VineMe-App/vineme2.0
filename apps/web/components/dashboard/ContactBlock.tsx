@@ -4,6 +4,7 @@ import { PhoneIcon } from "lucide-react";
 import { IconAction } from "@/components/dashboard/IconAction";
 import { PersonAvatar } from "@/components/dashboard/PersonAvatar";
 import { formatPhone, phoneDigits } from "@/lib/dashboard/phone";
+import { cn } from "@/lib/utils";
 
 export interface ContactRow {
   /** Stable key, e.g. the person's id. */
@@ -23,15 +24,18 @@ const phoneMessages = {
 /**
  * The contact cards shared by the follow-up and member drawers: one card per
  * person, with their number, Call and WhatsApp. Room for email (DATA-4).
+ * `showNumbers={false}` leaves the number to the two buttons.
  */
 export function ContactBlock({
   headingId,
   heading = "Contact",
   rows,
+  showNumbers = true,
 }: {
   headingId: string;
   heading?: string;
   rows: ContactRow[];
+  showNumbers?: boolean;
 }) {
   return (
     <section aria-labelledby={headingId}>
@@ -41,7 +45,7 @@ export function ContactBlock({
       <ul className="mt-2 space-y-2">
         {rows.map((row) => (
           <li key={row.key}>
-            <ContactCard row={row} />
+            <ContactCard row={row} showNumber={showNumbers} />
           </li>
         ))}
       </ul>
@@ -49,9 +53,23 @@ export function ContactBlock({
   );
 }
 
-function ContactCard({ row }: { row: ContactRow }) {
-  const hasPhone = row.state === "ready" && Boolean(row.phone);
-  const digits = hasPhone ? phoneDigits(row.phone) : "";
+/** Why there are no Call and WhatsApp buttons, or null when there are. */
+export function missingPhoneMessage(
+  row: Pick<ContactRow, "phone" | "state">,
+): string | null {
+  if (row.state !== "ready") return phoneMessages[row.state];
+  return row.phone ? null : phoneMessages.none;
+}
+
+function ContactCard({
+  row,
+  showNumber,
+}: {
+  row: ContactRow;
+  showNumber: boolean;
+}) {
+  const detail =
+    missingPhoneMessage(row) ?? (showNumber ? formatPhone(row.phone) : null);
   return (
     <div className="flex items-center gap-3 rounded-xl border p-[11px]">
       <PersonAvatar
@@ -62,32 +80,42 @@ function ContactCard({ row }: { row: ContactRow }) {
       />
       <div className="min-w-0 flex-1 text-sm">
         <p className="truncate font-semibold">{row.name}</p>
-        <p className="text-muted-foreground">
-          {hasPhone
-            ? formatPhone(row.phone)
-            : phoneMessages[row.state === "ready" ? "none" : row.state]}
-        </p>
+        {detail ? <p className="text-muted-foreground">{detail}</p> : null}
       </div>
-      {hasPhone ? (
-        <div className="flex gap-3">
-          <IconAction
-            tooltip="Call"
-            label={`Call ${row.name}`}
-            render={<a href={`tel:+${digits}`} />}
-          >
-            <PhoneIcon aria-hidden />
-          </IconAction>
-          <IconAction
-            tooltip="WhatsApp"
-            label={`WhatsApp ${row.name}`}
-            render={
-              <a href={`https://wa.me/${digits}`} target="_blank" rel="noreferrer" />
-            }
-          >
-            <WhatsAppIcon />
-          </IconAction>
-        </div>
-      ) : null}
+      <ContactActions row={row} />
+    </div>
+  );
+}
+
+/** Call and WhatsApp for one person, or nothing without a number. */
+export function ContactActions({
+  row,
+  className,
+}: {
+  row: Pick<ContactRow, "name" | "phone" | "state">;
+  className?: string;
+}) {
+  if (missingPhoneMessage(row)) return null;
+  const digits = phoneDigits(row.phone);
+
+  return (
+    <div className={cn("flex shrink-0 gap-3", className)}>
+      <IconAction
+        tooltip="Call"
+        label={`Call ${row.name}`}
+        render={<a href={`tel:+${digits}`} />}
+      >
+        <PhoneIcon aria-hidden />
+      </IconAction>
+      <IconAction
+        tooltip="WhatsApp"
+        label={`WhatsApp ${row.name}`}
+        render={
+          <a href={`https://wa.me/${digits}`} target="_blank" rel="noreferrer" />
+        }
+      >
+        <WhatsAppIcon />
+      </IconAction>
     </div>
   );
 }

@@ -35,7 +35,7 @@ function ago(days: number): string {
 
 /**
  * A card's plain phrase, as the glossary's "Card wording" sets out. The stage
- * has its own badge, so this only says how long it has been: never days past a
+ * is in the heading above, so this only says how long it has been: never days past a
  * limit.
  */
 export function getCardWording(

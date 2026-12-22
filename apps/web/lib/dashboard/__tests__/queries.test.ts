@@ -983,7 +983,7 @@ describe("dashboard query loaders", () => {
 
     const followUps = await fetchFollowUps(admin);
     expect(followUps).toHaveLength(requestCount);
-    expect(followUps[0].notes).toEqual(["Note 0"]);
+    expect(savedNotes(followUps[0])).toEqual(["Note 0"]);
 
     // Every paginated call (has range) must only set count: "exact" when from === 0
     const paginatedCalls = calls.filter((c) => c.range !== undefined);

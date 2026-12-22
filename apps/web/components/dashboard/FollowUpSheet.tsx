@@ -28,7 +28,12 @@ import {
   getFirstOpenStep,
   getRequestedLabel,
 } from "@/lib/dashboard/follow-up-utils";
-import { ContactBlock, type ContactRow } from "@/components/dashboard/ContactBlock";
+import {
+  ContactActions,
+  ContactBlock,
+  type ContactRow,
+  missingPhoneMessage,
+} from "@/components/dashboard/ContactBlock";
 import { useAdmin } from "@/lib/dashboard/admin-context";
 import { ARCHIVE_REASONS } from "@/lib/dashboard/archive-reasons";
 import { fetchContactPhone } from "@/lib/dashboard/queries";
@@ -91,15 +96,12 @@ function FollowUpEditor({
   const nextStep = getFirstOpenStep(person);
   const canAddToGroup = Boolean(person.progress.attended);
   const leaderPhones = useLeaderPhones(person.leaders ?? []);
-  const contactRows: ContactRow[] = [
-    {
-      key: person.userId,
-      name: person.name,
-      avatarUrl: person.avatarUrl,
-      phone: person.phone,
-      state: person.phoneLookedUp ? "ready" : "loading",
-    },
-  ];
+  const contact = {
+    name: person.name,
+    phone: person.phone,
+    state: person.phoneLookedUp ? ("ready" as const) : ("loading" as const),
+  };
+  const contactMessage = missingPhoneMessage(contact);
   const leaderRows: ContactRow[] = (person.leaders ?? []).map((leader) => ({
     key: leader.id,
     name: leader.name,
@@ -119,14 +121,15 @@ function FollowUpEditor({
   return (
     <>
       <SheetHeader>
-        <div className="flex items-center gap-3">
+        {/* Clear of the close button. On phones the buttons drop below the name. */}
+        <div className="flex flex-wrap items-center gap-3 pe-8 sm:flex-nowrap">
           <PersonAvatar
             name={person.name}
             src={person.avatarUrl}
             className="size-12"
             fallbackClassName="text-sm"
           />
-          <div>
+          <div className="min-w-0 flex-1">
             <SheetTitle>
               {onOpenPerson ? (
                 <button
@@ -142,18 +145,22 @@ function FollowUpEditor({
               )}
             </SheetTitle>
             <SheetDescription>{getRequestedLabel(person)}</SheetDescription>
+            {contactMessage ? (
+              <p className="text-muted-foreground text-sm">{contactMessage}</p>
+            ) : null}
           </div>
+          <ContactActions row={contact} className="max-sm:w-full max-sm:ps-15" />
         </div>
       </SheetHeader>
 
       <SheetPanel>
         <div className="space-y-6">
-          <ContactBlock headingId="sheet-contact" rows={contactRows} />
           {leaderRows.length > 0 ? (
             <ContactBlock
               headingId="sheet-leaders"
               heading={leaderRows.length === 1 ? "Leader" : "Leaders"}
               rows={leaderRows}
+              showNumbers={false}
             />
           ) : null}
 

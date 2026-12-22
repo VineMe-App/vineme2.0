@@ -4,7 +4,7 @@ import { ChevronRightIcon, UserPlusIcon } from "lucide-react";
 import { FollowUpCounts } from "@/components/dashboard/FollowUpCounts";
 import { IconAction } from "@/components/dashboard/IconAction";
 import { PersonAvatar } from "@/components/dashboard/PersonAvatar";
-import { StageBadge, StageDot } from "@/components/dashboard/StageBadge";
+import { StageDot } from "@/components/dashboard/StageBadge";
 import {
   AccordionItem,
   AccordionPanel,
@@ -46,8 +46,9 @@ function formatRequested(person: FollowUp) {
   return new Date(person.requestedAt).toLocaleDateString("en-GB");
 }
 
+/** Leader bars have two lines and stage bars one: the minimum keeps them the same height. */
 const accordionBar =
-  "items-center rounded-none bg-brand-dark px-5 py-4 text-base text-white hover:bg-brand-dark/95 data-panel-open:bg-[color-mix(in_srgb,var(--brand-dark)_93%,white)] focus-visible:ring-offset-2 [&_svg]:size-5 [&_svg]:opacity-100";
+  "min-h-20 items-center rounded-none bg-brand-dark px-5 py-4 text-base text-white hover:bg-brand-dark/95 data-panel-open:bg-[color-mix(in_srgb,var(--brand-dark)_93%,white)] focus-visible:ring-offset-2 [&_svg]:size-5 [&_svg]:opacity-100";
 
 function CountPill({ count }: { count: number }) {
   return (
@@ -69,7 +70,10 @@ function barLabel(name: string, total: number, counts: FollowUpCount[]) {
   ].join(", ");
 }
 
-/** The person cards for one set of people, as in the mobile requests tab. */
+/**
+ * The person cards for one set of people, as in the mobile requests tab. They
+ * always sit under a stage heading, so they don't repeat the stage.
+ */
 export function FollowUpCards({
   people,
   variant,
@@ -115,7 +119,6 @@ export function FollowUpCards({
               </p>
             ) : null}
             <div className="mt-1 flex flex-wrap gap-1.5">
-              <StageBadge stage={stageNumbers[getFollowUpStage(person)]} />
               <Badge variant={followUpBadge[person.followUp]} className="px-1.5">
                 {getCardWording(person)}
               </Badge>

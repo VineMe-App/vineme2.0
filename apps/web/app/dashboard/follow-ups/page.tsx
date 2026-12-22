@@ -11,6 +11,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Accordion } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
+import { FollowUpGuide } from "@/components/dashboard/FollowUpGuide";
 import {
   FollowUpLeaderSection,
   FollowUpSection,
@@ -18,7 +19,6 @@ import {
 } from "@/components/dashboard/FollowUpSection";
 import { FollowUpSheet } from "@/components/dashboard/FollowUpSheet";
 import { MemberSheetById } from "@/components/dashboard/MemberSheet";
-import { StageBadge } from "@/components/dashboard/StageBadge";
 import {
   addFollowUpNote,
   compareByUrgency,
@@ -42,16 +42,8 @@ import {
   followUpStates,
   needsAttentionAfter,
   needsAttentionLabel,
-  stageLimits,
   stages as stageTerms,
 } from "@/lib/dashboard/terms";
-import { InfoIcon } from "lucide-react";
-import {
-  Popover,
-  PopoverPopup,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 
 const stages: (StageMeta & { note: string })[] = [
   {
@@ -262,22 +254,15 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
 
   return (
     <DashboardPage>
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <h1 className="font-heading text-balance text-3xl font-bold sm:text-4xl">
-            {needsAttentionCount > 0
-              ? `Hi ${admin.firstName}, ${needsAttentionCount} ${
-                  needsAttentionCount === 1 ? "request" : "requests"
-                } ${needsAttentionAfter(needsAttentionCount)}`
-              : `Hi ${admin.firstName}, you're all caught up`}
-          </h1>
-          <p className="mt-2 text-muted-foreground">
-            {[admin.churchName, admin.serviceName].filter(Boolean).join(" · ")}
-          </p>
-          <div className="mt-2">
-            <HowThisWorks />
-          </div>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <h1 className="font-heading text-balance text-3xl font-bold sm:text-4xl">
+          {needsAttentionCount > 0
+            ? `Hi ${admin.firstName}, ${needsAttentionCount} ${
+                needsAttentionCount === 1 ? "request" : "requests"
+              } ${needsAttentionAfter(needsAttentionCount)}`
+            : `Hi ${admin.firstName}, you're all caught up`}
+        </h1>
+        <FollowUpGuide />
       </div>
 
       <FollowUpTotals
@@ -322,7 +307,7 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
           {(
             [
               ["leader", "Group leader"],
-              ["stage", "Status"],
+              ["stage", "Stage"],
             ] as const
           ).map(([mode, label]) => (
             <Button
@@ -405,8 +390,8 @@ const toneDot = {
 } as const;
 
 /**
- * The total, then the three follow-up states that add up to it in one tray, so
- * it ties back to Overview. Attended, not yet added sits apart: it's a
+ * The total, joined to the tray of three follow-up states that add up to it,
+ * so it ties back to Overview. Attended, not yet added sits apart: it's a
  * different job.
  */
 function FollowUpTotals({
@@ -419,21 +404,54 @@ function FollowUpTotals({
   attendedNotAdded: number;
 }) {
   return (
-    <div className="mt-6 grid items-center gap-3 lg:grid-cols-[1fr_minmax(0,3.2fr)_1fr] lg:gap-8 xl:gap-12">
-      <TotalCard
-        count={total}
-        label={total === 1 ? "Pending request" : "Pending requests"}
-      />
-      <div className="grid gap-2 rounded-3xl bg-muted p-2 sm:grid-cols-3">
-        {states.map((state) => (
-          <TotalCard key={state.label} {...state} />
-        ))}
+    <div className="mt-6 grid gap-3 lg:grid-cols-[minmax(0,4.2fr)_minmax(0,1fr)] lg:gap-8 xl:gap-12">
+      {/* Two trays 24px apart, joined by the neck: top to bottom when they stack. */}
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className={cn(tray, "lg:flex-1")}>
+          <TotalCard
+            count={total}
+            label={total === 1 ? "Pending request" : "Pending requests"}
+            className="h-full border-0"
+          />
+        </div>
+        <div className={cn(tray, "relative grid grid-cols-3 gap-2 lg:flex-[3.2]")}>
+          <TrayNeck />
+          {states.map((state) => (
+            <TotalCard key={state.label} {...state} />
+          ))}
+        </div>
       </div>
       <TotalCard
         count={attendedNotAdded}
         label={followUpStates.attendedNotAdded.label}
+        className="lg:self-center"
       />
     </div>
+  );
+}
+
+const tray = "rounded-3xl bg-tray p-2";
+
+/**
+ * The pinched neck between the two trays, like two droplets joining. It fills
+ * the 24px gap and overlaps each tray by 1px so no seam shows. Side by side,
+ * its ends run the whole straight part of the trays' sides, meeting the
+ * rounded corners (the trays' height less 2 × 24px). Stacked, it turns 90° and
+ * stays 48px wide.
+ */
+function TrayNeck() {
+  return (
+    <svg
+      viewBox="0 0 24 48"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      className="pointer-events-none absolute bottom-[calc(100%-12px)] left-1/2 h-12 w-6.5 -translate-x-1/2 rotate-90 text-tray lg:top-6 lg:right-[calc(100%-1px)] lg:bottom-auto lg:left-auto lg:h-[calc(100%-3rem)] lg:translate-x-0 lg:rotate-0"
+    >
+      <path
+        fill="currentColor"
+        d="M0 0C0 10 5 14 12 14C19 14 24 10 24 0V48C24 38 19 34 12 34C5 34 0 38 0 48Z"
+      />
+    </svg>
   );
 }
 
@@ -441,88 +459,26 @@ function TotalCard({
   count,
   label,
   tone,
+  className,
 }: {
   count: number;
   label: string;
   tone?: keyof typeof toneDot;
+  className?: string;
 }) {
   return (
-    <div className="rounded-2xl border bg-card px-4 py-3">
+    <div className={cn("rounded-2xl border bg-card px-4 py-3", className)}>
       <p className="font-heading text-2xl font-bold">{count}</p>
-      <p className="mt-2 flex items-center gap-2 text-muted-foreground text-xs">
+      {/* The dot sits on the first line when the label wraps (mt-1 centres it on a 16px line). */}
+      <p className="mt-2 flex items-start gap-2 text-muted-foreground text-xs">
         {tone ? (
           <span
             aria-hidden
-            className={cn("size-2 shrink-0 rounded-full", toneDot[tone])}
+            className={cn("mt-1 size-2 shrink-0 rounded-full", toneDot[tone])}
           />
         ) : null}
         {label}
       </p>
     </div>
-  );
-}
-
-/** What the three states mean, each stage's limit and what resets the clock. */
-function HowThisWorks() {
-  return (
-    <Popover>
-      <PopoverTrigger render={<Button variant="outline" size="sm" />}>
-        <InfoIcon aria-hidden />
-        View guide
-      </PopoverTrigger>
-      <PopoverPopup align="start" className="w-[min(30rem,calc(100vw-2rem))]">
-        <PopoverTitle className="text-base">How this works</PopoverTitle>
-        <p className="mt-3 text-muted-foreground text-sm">
-          Every pending request is in one of three states. Which one depends on
-          how long it has waited at its stage.
-        </p>
-        <dl className="mt-3.5 space-y-3.5 text-sm">
-          {(
-            [
-              [followUpStates.needsFirstContact, "neutral"],
-              [followUpStates.onTrack, "success"],
-              [followUpStates.needsAttention, "destructive"],
-            ] as const
-          ).map(([state, tone]) => (
-            <div key={state.label}>
-              <dt className="flex items-center gap-1.5 font-medium">
-                <span aria-hidden className={cn("size-2 rounded-full", toneDot[tone])} />
-                {state.label}
-              </dt>
-              <dd className="text-muted-foreground">{state.description}</dd>
-            </div>
-          ))}
-        </dl>
-        <section
-          aria-labelledby="guide-limits"
-          className="mt-3.5 rounded-xl bg-muted p-3 text-sm"
-        >
-          <h3 id="guide-limits" className="font-semibold">
-            Time limits
-          </h3>
-          <ul className="mt-2 space-y-2">
-            {stageLimits.map((limit, stage) => (
-              <li
-                key={limit.stage}
-                className="flex items-center justify-between gap-3"
-              >
-                <StageBadge stage={stage} label={limit.stage} />
-                <span className="font-medium">{limit.days} days</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <p className="mt-3.5 text-muted-foreground text-sm">
-          {stageTerms.notContacted.label}{" "}counts from the request, and only
-          first contact stops it. After that, the clock restarts whenever the
-          stage moves forward, the request&rsquo;s status changes or a leader adds a
-          note.
-        </p>
-        <p className="mt-3.5 text-muted-foreground text-sm">
-          Ticking stages, adding notes, adding to a group and archiving here
-          aren&rsquo;t saved yet.
-        </p>
-      </PopoverPopup>
-    </Popover>
   );
 }
