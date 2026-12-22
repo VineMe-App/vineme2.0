@@ -1,6 +1,6 @@
 # Test a PR on your phone
 
-> **Summary.** Every pull request that changes the mobile app gets a QR code. Scan it with the VineMe (Dev) app and you're running that PR's code, against the dev database, in a few seconds.
+> **Summary.** Every pull request within this repository that includes the updated preview workflow gets a QR code, including web-only changes. Scan it with the VineMe (Dev) app and you're running that PR's code, against the dev database, in a few seconds.
 
 ```mermaid
 flowchart LR

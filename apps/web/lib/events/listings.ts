@@ -10,6 +10,32 @@ export type Draft = Pick<
 >;
 export const listingColumns =
   "id,church_id,title,venue,starts_at,capacity,audience,is_published,revision";
+// Only show known messages. Database errors can include submitted details.
+export function listingErrorMessage(error: unknown, action: "load" | "save") {
+  const code =
+    error && typeof error === "object" && "code" in error ? error.code : null;
+  switch (code) {
+    case "PGRST205":
+    case "PGRST204":
+    case "42P01":
+    case "42703":
+      return "This database isn’t set up for Events yet. Ask the VineMe team to connect this dashboard to a database with Events enabled.";
+    case "42501":
+      return "You need permission to publish events for this church. Check that you’re signed in as its church administrator.";
+    case "PGRST301":
+    case "PGRST303":
+      return "Your session is no longer valid. Sign in again to manage events.";
+    case "PGRST116":
+      return "This event changed or is no longer available. Go back to Events and reopen it.";
+    case "23514":
+      return "Check the event details. Changes must keep existing reservations valid.";
+    default:
+      return action === "load"
+        ? "We couldn’t load your events. Check your connection and try again."
+        : "We couldn’t confirm the save. Check your events before trying again to avoid creating a duplicate.";
+  }
+}
+
 const timeZone = "Europe/London";
 const local = new Intl.DateTimeFormat("en-GB", {
   timeZone,

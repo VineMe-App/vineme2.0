@@ -1,4 +1,8 @@
-import { eventDemoEnabled } from '@/components/events/demo/enabled';
+import { ConnectedEvents } from '@/components/events/ConnectedEvents';
+import {
+  eventDemoEnabled,
+  eventBookingsEnabled,
+} from '@/components/events/demo/enabled';
 import { EventDemoProvider } from '@/components/events/demo/EventDemo';
 import { Tabs } from 'expo-router';
 import { Platform, View, StyleSheet, Image } from 'react-native';
@@ -126,6 +130,13 @@ const ProfileTabIcon = ({ color, size }: { color: string; size: number }) => {
 export default function TabLayout() {
   const accountId = useAuthStore((state) => state.user?.id);
   if (!eventDemoEnabled) return <AppTabs />;
+  if (eventBookingsEnabled) {
+    return (
+      <ConnectedEvents key={accountId} accountId={accountId ?? ''}>
+        <AppTabs />
+      </ConnectedEvents>
+    );
+  }
   return (
     <EventDemoProvider key={accountId}>
       <AppTabs />

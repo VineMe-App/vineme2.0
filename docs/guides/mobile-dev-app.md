@@ -35,6 +35,8 @@ The live app from the App Store or Play Store can't open these QR codes, and nei
 
 ## Try a pull request
 
+Expo runs the workflow from the PR’s head commit when you open, reopen or push to the PR. The Events branch includes every target and file type. Branches with the older workflow still limit previews to mobile, shared or lockfile changes targeting `dev` or `main`. Expo skips forks.
+
 1. Open the PR on GitHub. The Expo bot comments when the **PR preview** workflow finishes.
 2. Scan the **Updates** QR code with the phone camera and open it in VineMe (Dev). Or open VineMe (Dev) and scan from its launcher.
 3. The app downloads that PR's JavaScript and restarts with it.

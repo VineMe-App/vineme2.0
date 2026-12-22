@@ -139,3 +139,10 @@ export type EventInvitation = Pick<
   ChurchEventListing,
   'title' | 'starts_at' | 'venue' | 'audience'
 > & { host_name: string };
+
+// Result of my_church_event_calendar. Codes always belong to the caller.
+export type ChurchCalendarEntry = EventInvitation & {
+  listing_id: string;
+  remaining: number;
+  ticket_codes: string[];
+};
