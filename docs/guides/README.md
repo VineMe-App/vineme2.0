@@ -9,6 +9,7 @@
 | [Deployment and releases](./deployment.md) | Web (Vercel), mobile (EAS), Supabase branching, and safe preview QA |
 | [Test a PR on your phone](./test-a-pr-on-your-phone.md) | Scan a PR's QR code and try it in VineMe (Dev) |
 | [Run the app from your laptop](./run-the-app-from-your-laptop.md) | Load your local code into VineMe (Dev) by cable, over Wi-Fi or on iOS, and fix "connection reset" |
+| [Design to code](./design-system.md) | Take a design change from a design tool into `DESIGN.md` and the apps |
 | [Mobile dev app and PR previews](./mobile-dev-app.md) | Install VineMe (Dev), try a PR by QR code, TestFlight testers, fix build errors |
 | [Environment setup](./environment-setup.md) | Every env var and secret, per environment, and local setup from scratch |
 | [Database migrations](./database-migrations.md) | Change schema, RLS, views, RPCs or cron |

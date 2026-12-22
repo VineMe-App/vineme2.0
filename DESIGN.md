@@ -4,7 +4,7 @@ description: "Warm, welcoming, and community-centered design system for VineMe, 
 ---
 
 > **Source of truth.** This file is the source of truth for how VineMe looks
-> and sounds, and the product designer owns it. It follows the open
+> and sounds, and the product designers (Dan and Esther) own it. It follows the open
 > [DESIGN.md format](https://github.com/google-labs-code/design.md): YAML tokens
 > plus prose. The first version (Overview to Components) was generated in
 > Google Stitch in December 2026 as a starting point. Whatever tool the
@@ -395,13 +395,18 @@ can change any of these; update this list when they do.
 
 ## Changing the design
 
-- Change this file in a PR, like any other code. The designer (or an agent
-  working from their designs) updates the YAML tokens and prose together, and
-  adds or replaces reference files in `design/components/`.
-- After a token change, update the code tokens to match (`apps/mobile/src/theme/`,
-  `apps/web/app/globals.css`) in the same PR or a linked follow-up.
+The full process is in [Design to code](docs/guides/design-system.md). In short:
+
+- Explore in any design tool (the team uses Paper today). Decisions land here,
+  through a PR, like any other code. Update the YAML tokens and the prose
+  together, and add or replace reference files in `design/components/`.
+- Update the code tokens to match (`apps/mobile/src/theme/tokens/`,
+  `apps/web/app/globals.css`) in the same PR.
+- A token change restyles every app at once, so the PR shows screenshots of
+  its effect across the apps, in light and dark mode. Dan and Olly review every
+  token change.
 - Record a choice that changes a rule above in "Design decisions".
-- The original Stitch project ("VineMe") holds the first reference screens for
-  group discovery and the clergy dashboard. It is not kept in sync. If you
-  export from Stitch or another tool with an API key, keep the key out of the
-  repo (this repo is public).
+- After the PR merges, the designer updates the design tool to match this file.
+- Components can go from the design tool straight into code, but every value
+  must be a token. If no token fits, change this file first.
+- Keep design tool API keys out of the repo (this repo is public).

@@ -37,6 +37,7 @@ The human version of the whole workflow, from issue to release, is [docs/guides/
 ## Design
 
 - For any UI work (mobile, website or dashboard), read [DESIGN.md](./DESIGN.md) first and follow its "Rules for agents". If a task needs a design choice it doesn't make, stop and ask.
+- To take a design into code (a token change, a component from a design tool such as Paper, or restyling a screen), follow [Design to code](./docs/guides/design-system.md).
 - Never hard-code colours, font sizes, spacing or radii in screens; use theme tokens.
 
 ## Documentation
