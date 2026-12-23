@@ -28,7 +28,7 @@ This first connected flow is for existing accounts and one type of free ticket. 
 
 ## Compatibility with earlier releases
 
-The Supabase check on PRs targeting `feat/597-events` runs migrations and database tests locally on the CI runner for database changes. It has no deployment step.
+The Supabase check on PRs targeting `feat/597-events` runs migrations and database tests locally on the CI runner for database changes. It has no deployment step. After review, pushing to that integration branch runs [Supabase Events Deploy](../../guides/deployment.md) against VineMe Events. Existing bookings and drafts survive normal deployments.
 
 Run the current release branch’s database suite and `supabase/tests/events_legacy_compatibility.test.sql` on a seeded local copy before and after adding the Events migrations. Compare results for profile creation, upsert, legacy registration with a supplied code and joined ticket reads. Run the migration compatibility script against **all** Events migrations relative to the latest dev commit. Before release, repeat the checks with the actual older mobile build against the upgraded local backend.
 
