@@ -34,6 +34,9 @@ jobs:
         run: |
           set -euo pipefail
           : "${SUPABASE_ACCESS_TOKEN:?Missing Supabase token in the supabase-dev environment}"
-          target=(--remote=blcdwyxczkirobopldif --include-all --skip-vault)
+          project=blcdwyxczkirobopldif
+          # Never use the deployment job to bootstrap an empty or partial database.
+          supabase db query --remote="$project" --read-only --file scripts/check-events-baseline.sql
+          target=(--remote="$project" --include-all --skip-vault)
           supabase db push "${target[@]}" --dry-run
           supabase db push "${target[@]}" --yes
