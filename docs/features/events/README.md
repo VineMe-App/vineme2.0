@@ -6,14 +6,14 @@ This is the first journey to test, tracked in [#597](https://github.com/VineMe-A
 
 ## Test an Events pull request
 
-Scan the [Expo QR code](../../guides/test-a-pr-on-your-phone.md) in the PR comment to open VineMe (Dev). By default it shows sample events. The default Vercel preview uses shared dev. A successful Supabase PR check alone does not connect either client to a migrated database.
+Scan the [Expo QR code](../../guides/test-a-pr-on-your-phone.md) in the PR comment to open VineMe (Dev). On a PR targeting `feat/597-events`, the new QR update uses VineMe Events. Older QR codes can still open the sample calendar. The default Vercel preview uses shared dev unless the PR head has the overrides below. A successful Supabase PR check alone does not connect either client to a migrated database.
 
 ### Connect the isolated Events project
 
 1. Use a separate Supabase project for dummy data only. Before replaying migrations, set its Vault `edge_functions_base_url` to its own functions URL. An older migration defaults to the production URL if this value is absent. Leave outbound integrations and their credentials disabled.
 2. Apply the repository migrations in order to the new project. Load `supabase/seed.sql` with `vineme.seed_target` set to `hosted` in the same session. Verify the functions URL still belongs to the isolated project. Disable sign-ups and configure the [seeded test accounts](../../guides/dummy-data.md) for test OTP sign-in.
 3. In Vercel Preview, set `EVENTS_SUPABASE_URL` and `EVENTS_SUPABASE_PUBLISHABLE_KEY` **only for the PR head branch** with the Events project URL and publishable key. Redeploy each affected preview. Keep default Preview, staging and production settings unchanged.
-4. In EAS **development**, set `EVENTS_SUPABASE_URL` and `EVENTS_SUPABASE_PUBLISHABLE_KEY` to that same pair. The PR update job enables connected bookings only for PRs targeting `feat/597-events` when both are set. Leaving both unset keeps the default pair and sample events. A partial pair, a non-publishable key or the existing Dev or Production URL stops the build. Push a new commit to generate a fresh QR code. Other PRs continue using development settings.
+4. For PRs targeting `feat/597-events`, the Expo update uses VineMe Events. The build uses the pair above if set in EAS **development**. Otherwise the build uses the existing Supabase access token to read the project's designated publishable key by ID. If the lookup fails, configure the public pair in EAS development. A missing or invalid setting stops the Events update. The workflow checks both exported bundles before sharing the QR code. Push a new commit to refresh the preview. Other PRs keep the regular development settings.
 5. Sign in as Alex Admin in the web dashboard and Mo Member on the phone. Follow the booking checks below. When retiring the project, remove both EAS variables and every branch override, then regenerate affected previews.
 
 ## Try the connected mobile preview

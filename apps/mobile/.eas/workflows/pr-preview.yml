@@ -85,8 +85,10 @@ jobs:
     hooks:
       before_update:
         - name: Select the Events preview database
-          if: ${{ env.EVENTS_PR == 'true' }}
           run: node ../../scripts/events-preview.cjs
+      after_update:
+        - name: Check the Events connection before sharing the QR code
+          run: node ../../scripts/events-preview.cjs --verify
     params:
       branch: pr-${{ github.event.pull_request.number || github.ref_name }}
       message: ${{ github.event.pull_request.title || 'PR preview' }}
