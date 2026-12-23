@@ -6,11 +6,15 @@ This is the first journey to test, tracked in [#597](https://github.com/VineMe-A
 
 ## Test an Events pull request
 
-Scan the [Expo QR code](../../guides/test-a-pr-on-your-phone.md) in the PR comment to open VineMe (Dev). The standard update shows **sample events**. It uses the shared dev environment, which does not yet have the Events migrations.
+Scan the [Expo QR code](../../guides/test-a-pr-on-your-phone.md) in the PR comment to open VineMe (Dev). By default it shows sample events. The default Vercel preview uses shared dev. A successful Supabase PR check alone does not connect either client to a migrated database.
 
-The default Vercel preview also uses shared dev. A successful Supabase preview check means a separate database was created and migrated. It does not switch the dashboard to that database. If Events is unavailable, check the deployment’s database before entering a draft.
+### Connect the isolated Events project
 
-For hosted publishing tests, scope both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to the specific PR head branch in Vercel Preview. Use the matching Supabase preview URL and publishable key. Redeploy, then sign in as a seeded church administrator on that preview. Leave the project defaults unchanged. Remove the branch overrides when the preview database is deleted.
+1. Use a separate Supabase project for dummy data only. Before replaying migrations, set its Vault `edge_functions_base_url` to its own functions URL. An older migration defaults to the production URL if this value is absent. Leave outbound integrations and their credentials disabled.
+2. Apply the repository migrations in order to the new project. Load `supabase/seed.sql` with `vineme.seed_target` set to `hosted` in the same session. Verify the functions URL still belongs to the isolated project. Disable sign-ups and configure the [seeded test accounts](../../guides/dummy-data.md) for test OTP sign-in.
+3. In Vercel Preview, set `EVENTS_SUPABASE_URL` and `EVENTS_SUPABASE_PUBLISHABLE_KEY` **only for the PR head branch** with the Events project URL and publishable key. Redeploy each affected preview. Keep default Preview, staging and production settings unchanged.
+4. In EAS **development**, set `EVENTS_SUPABASE_URL` and `EVENTS_SUPABASE_PUBLISHABLE_KEY` to that same pair. The PR update job enables connected bookings only for PRs targeting `feat/597-events` when both are set. Leaving both unset keeps the default pair and sample events. A partial pair, a non-publishable key or the existing Dev or Production URL stops the build. Push a new commit to generate a fresh QR code. Other PRs continue using development settings.
+5. Sign in as Alex Admin in the web dashboard and Mo Member on the phone. Follow the booking checks below. When retiring the project, remove both EAS variables and every branch override, then regenerate affected previews.
 
 ## Try the connected mobile preview
 
@@ -23,6 +27,8 @@ For hosted publishing tests, scope both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUB
 This first connected flow is for existing accounts and one type of free ticket. The web invitation is read-only. Guest checkout, order emails, ticket sharing, cancellation, offline storage, payment and door admission remain proposals.
 
 ## Compatibility with earlier releases
+
+The Supabase check on PRs targeting `feat/597-events` runs migrations and database tests locally on the CI runner for database changes. It has no deployment step.
 
 Run the current release branch’s database suite and `supabase/tests/events_legacy_compatibility.test.sql` on a seeded local copy before and after adding the Events migrations. Compare results for profile creation, upsert, legacy registration with a supplied code and joined ticket reads. Run the migration compatibility script against **all** Events migrations relative to the latest dev commit. Before release, repeat the checks with the actual older mobile build against the upgraded local backend.
 

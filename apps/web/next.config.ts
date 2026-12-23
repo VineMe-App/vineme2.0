@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
+import { webPreview } from "../../scripts/events-preview.cjs";
+
 const nextConfig: NextConfig = {
+  env: webPreview(process.env),
   allowedDevOrigins: ["192.168.0.9", "10.179.52.137", "10.22.47.137"],
   async headers() {
     return [

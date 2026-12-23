@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, dev]
   pull_request:
-    branches: [main, dev]
+    branches: [main, dev, feat/597-events]
   # The dev merge queue tests each PR against the latest dev before it merges.
   merge_group:
 

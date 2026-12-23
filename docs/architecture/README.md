@@ -22,7 +22,7 @@ flowchart LR
     W["🖥️ <b>Web & Clergy Dashboard</b><br/>Next.js on Vercel"]
   end
 
-  subgraph Supabase["Supabase project"]
+  subgraph Supabase["Supabase project for the selected environment"]
     direction TB
     AUTH["🔐 <b>Auth</b><br/>phone OTP"]
     REST["🔌 <b>PostgREST</b><br/>tables · views · RPCs"]

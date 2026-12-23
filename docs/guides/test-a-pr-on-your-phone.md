@@ -1,6 +1,6 @@
 # Test a PR on your phone
 
-> **Summary.** Every pull request within this repository that includes the updated preview workflow gets a QR code, including web-only changes. Scan it with the VineMe (Dev) app and you're running that PR's code, against the dev database, in a few seconds.
+> **Summary.** Every pull request within this repository that includes the updated preview workflow gets a QR code, including web-only changes. Scan it with the VineMe (Dev) app and you're running that PR's code.
 
 ```mermaid
 flowchart LR
@@ -33,7 +33,7 @@ Ask Olly to add you as a TestFlight tester. Accept the email invite, install **T
 ![The expo bot comment on a PR. The Updates table has one row for iOS and one for Android, each with an Open QR Code button.](/screenshots/expo-pr-comment.png)
 
 ::: tip The database is fake
-PR previews use the dev database. Everyone in it is invented, so you can add, approve and delete freely.
+Regular previews use the dev database. [Connected Events previews](../features/events/README.md#connect-the-isolated-events-project) use a separate database with the same fictional accounts. Use the test phone numbers and codes there.
 :::
 
 ::: warning If the PR changes native code

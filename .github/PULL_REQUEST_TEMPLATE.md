@@ -31,6 +31,7 @@
 - [ ] Security review with the `security-audit` skill (if `supabase/`, auth, keys, env vars, dependencies or CI changed). Findings go to a code owner privately, never in this PR
 
 ## How to test
+<!-- For Events PRs, specify whether the QR and dashboard share the isolated Events database or use the default preview. -->
 <!-- Steps a reviewer can follow: scan the Expo QR code in VineMe (Dev) or open the Vercel preview, sign in as a seeded user (🐞 → Users), then check each acceptance criterion. -->
 
 ## Docs

@@ -19,6 +19,7 @@ The complete list of variables per environment is in [guides/environment-setup.m
 | Secret | Where | Used by |
 | --- | --- | --- |
 | Supabase anon key | `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Both apps. Public by design: RLS protects data |
+| Events preview | `EVENTS_SUPABASE_URL`, `EVENTS_SUPABASE_PUBLISHABLE_KEY` | EAS development and Vercel Preview for the Events PR head only. These values ship in both clients. Use only the isolated project’s public client values. |
 | Supabase service role key | Edge Function secrets; `SUPABASE_SERVICE_ROLE_KEY` on Vercel | Edge Functions; `apps/web/app/api/contact/route.ts` (server only) |
 | ChurchSuite | `CHURCHSUITE_*` Edge Function secrets; per-church secret in `churchsuite_connections`, read via RPC | ChurchSuite functions |
 | SendGrid | `SENDGRID_API_KEY` (Edge Functions and Vercel) | Exports, contact form, missing-service email |

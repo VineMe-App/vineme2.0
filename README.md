@@ -58,6 +58,8 @@ npm run db:types         # Generate Supabase types into packages/shared/src/data
 
 ## Vercel Deployment (`apps/web`)
 
+For a connected Events PR, see the [isolated preview setup](docs/features/events/README.md#connect-the-isolated-events-project).
+
 - Connect the Vercel project to `VineMe-App/vineme2.0`.
 - Set **Root Directory** to `apps/web`.
 - Set **Ignored Build Step** to `git diff HEAD^ HEAD --quiet -- . ../../packages/shared`.
