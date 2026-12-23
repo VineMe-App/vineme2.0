@@ -194,8 +194,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     scheme: 'vineme',
     extra: {
-      supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL,
-      supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+      // Keep the Supabase URL and key out of this config. It feeds the
+      // fingerprint, so a preview on another database would get a runtime
+      // version no installed build has. The app reads the EXPO_PUBLIC_ values.
       isExpoGo, // Pass this flag to runtime code
       eas: {
         projectId: 'd4bf96e9-a94f-464d-ad98-a1265703c652',

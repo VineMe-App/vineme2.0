@@ -39,6 +39,7 @@ Variables starting `EXPO_PUBLIC_` are bundled into the app, so **anyone with the
 | Variable | Needed | What it's for | Where to get it |
 | --- | --- | --- | --- |
 | `EXPO_PUBLIC_EVENT_BOOKINGS` | No | Events branch only. Set `true` for connected bookings on Metro or VineMe (Dev). Defaults to the fixture demo. | Local development with both Events migrations |
+| `EVENTS_SUPABASE_URL`, `EVENTS_SUPABASE_PUBLISHABLE_KEY` | No | EAS development and Vercel Preview (specific PR head only). Paired public overrides for [Events PRs](../features/events/README.md#connect-the-isolated-events-project). | Isolated Events project URL and publishable key. EAS can also look up the designated publishable key during the Events build. |
 | `EXPO_PUBLIC_SUPABASE_URL` | Yes | Supabase API URL | Local: `supabase status`. Prod: Supabase dashboard → Project Settings → API |
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Yes | Public anon key. RLS protects the data | As above |
 | `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` | For maps | Google Maps SDK key, injected at build time by `app.config.ts` and `plugins/withGoogleMapsApiKey.js` | Google Cloud Console. Restrict it to the app's package and bundle ID |

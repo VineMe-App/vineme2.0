@@ -4,6 +4,8 @@
 
 Last verified against code: 2026-11-22
 
+The [isolated Events preview](../features/events/README.md#connect-the-isolated-events-project) uses seeded accounts with outbound integrations disabled.
+
 Every variable, and where to set it per environment: [guides/environment-setup.md](../guides/environment-setup.md).
 
 | Service | Used for | Called from | Secrets / env |

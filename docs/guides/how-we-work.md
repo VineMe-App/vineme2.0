@@ -124,8 +124,10 @@ Six checks must pass before you can merge into `dev`:
 
 ::: details Everything else that happens on a PR
 - **Risk label:** `risk:high` when any file matches [`.github/CODEOWNERS`](../../.github/CODEOWNERS) (`supabase/`, auth, API routes, `.github/`, security docs, ADRs, `CONTRIBUTING.md`, `AGENTS.md`, skills). Otherwise `risk:standard`.
-- **Vercel preview:** the website and Clergy Dashboard, on the dev database.
-- **Expo PR preview:** a QR code comment when `apps/mobile/` or `packages/shared/` changed.
+- **Vercel preview:** the website and Clergy Dashboard on dev by default. [Connected Events previews](../features/events/README.md#connect-the-isolated-events-project) use an isolated project.
+- **Expo PR preview:** a QR code for same-repository PRs carrying the Events workflow. Older branches filter for changes to mobile, shared code and the lockfile.
+- **Events database checks** run against a disposable local database on the CI runner for Supabase changes targeting `feat/597-events`.
+- **Supabase Events Deploy** runs only on pushes to `feat/597-events` and applies pending migrations to the separate VineMe Events project.
 - **Supabase preview branch:** a throwaway database, only when `supabase/` changed.
 - **Codex review:** on open, and when someone comments `@codex review`. It follows the "Review guidelines" in [`AGENTS.md`](../../AGENTS.md#review-guidelines), which tell it to focus on church data isolation, auth checks, secrets and personal data rather than what CI already checks. Resolve or answer each comment: unresolved threads block the merge.
 - **CodeQL:** security scanning.

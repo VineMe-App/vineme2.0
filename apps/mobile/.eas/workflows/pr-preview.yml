@@ -1,6 +1,6 @@
 # Every same-repository PR publishes an over-the-air update and
 # comments on the PR with a QR code. Open it in the "VineMe (Dev)" development
-# build, which uses the dev database through the EAS "development" environment.
+# build. Only PRs targeting the Events branch can select the isolated project.
 # If the PR changes native code, a new development build is made first
 # (Android: APK link in the comment; iOS: uploaded to TestFlight).
 # See docs/guides/deployment.md (section 4).
@@ -81,6 +81,14 @@ jobs:
     environment: development
     env:
       APP_VARIANT: development
+      EVENTS_PR: ${{ github.event.pull_request.base.ref == 'feat/597-events' && 'true' || 'false' }}
+    hooks:
+      before_update:
+        - name: Select the Events preview database
+          run: node ../../scripts/events-preview.cjs
+      after_update:
+        - name: Check the Events connection before sharing the QR code
+          run: node ../../scripts/events-preview.cjs --verify
     params:
       branch: pr-${{ github.event.pull_request.number || github.ref_name }}
       message: ${{ github.event.pull_request.title || 'PR preview' }}
@@ -91,4 +99,4 @@ jobs:
     after: [build_android, build_ios]
     type: github-comment
     params:
-      message: Scan the QR code with the VineMe (Dev) app to try this PR against the dev database.
+      message: Scan the QR code for your platform with VineMe (Dev) to try this PR.
