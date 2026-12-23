@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it } from '@jest/globals';
 import type { ConfigContext } from 'expo/config';
 import appConfig from '../../../app.config';
 
