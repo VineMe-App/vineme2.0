@@ -63,14 +63,14 @@ export default function ContactForm() {
         className="scroll-mt-16 px-5 pb-8 pt-8 sm:px-6 lg:scroll-mt-12 lg:pb-14 lg:pt-16"
       >
         <div className="mx-auto w-full max-w-2xl text-center">
-          <h2 className="font-heading text-4xl font-black text-brand-dark sm:text-5xl">
+          <h2 className="font-heading text-4xl font-black text-foreground sm:text-5xl">
             Thank you so much!
           </h2>
-          <p className="mt-5 text-lg text-brand-dark/65">
+          <p className="mt-5 text-lg text-foreground/65">
             We&apos;ve received your message and we&apos;ll be in touch over the
             next few days to chat about your church.
           </p>
-          <p className="mt-3 text-base text-brand-dark/55">
+          <p className="mt-3 text-base text-foreground/55">
             Please check your inbox for an email confirmation from
             connect@vineme.app.
           </p>
@@ -85,16 +85,16 @@ export default function ContactForm() {
       className="scroll-mt-16 px-5 pb-2 pt-8 sm:px-6 lg:scroll-mt-12 lg:pb-4 lg:pt-16"
     >
       <div className="mx-auto w-full max-w-4xl text-center">
-        <h2 className="font-heading text-4xl font-black text-brand-dark sm:text-5xl">
+        <h2 className="font-heading text-4xl font-black text-foreground sm:text-5xl">
           Is VineMe right for your church?
         </h2>
-        <p className="mt-5 text-lg text-brand-dark/65">
+        <p className="mt-5 text-lg text-foreground/65">
           Let&apos;s have a conversation about how we can help your community
           thrive.
         </p>
         <form
           onSubmit={handleSubmit}
-          className="relative mt-10 rounded-lg bg-brand-dark/5 p-6 text-left sm:p-10"
+          className="relative mt-10 rounded-lg bg-foreground/5 p-6 text-left sm:p-10"
         >
           <div className="grid gap-8 md:grid-cols-2">
             <FormField
@@ -142,7 +142,7 @@ export default function ContactForm() {
             />
           </div>
           <label className="mt-8 block">
-            <span className="text-xs font-black uppercase tracking-[0.18em] text-brand-dark/55">
+            <span className="text-xs font-black uppercase tracking-[0.18em] text-foreground/55">
               Your Message
             </span>
             <textarea
@@ -153,7 +153,7 @@ export default function ContactForm() {
               placeholder="Tell us about your community..."
               required
               maxLength={5000}
-              className="mt-3 w-full resize-none border-0 border-b border-brand-dark/10 bg-transparent px-0 py-3 text-lg outline-none placeholder:text-brand-dark/25 focus:border-brand-pink"
+              className="mt-3 w-full resize-none border-0 border-b border-foreground/10 bg-transparent px-0 py-3 text-lg outline-none placeholder:text-foreground/25 focus:border-brand-pink"
             />
           </label>
 
@@ -218,7 +218,7 @@ function FormField({
 }: FormFieldProps) {
   return (
     <label className="block">
-      <span className="text-xs font-black uppercase tracking-[0.18em] text-brand-dark/55">
+      <span className="text-xs font-black uppercase tracking-[0.18em] text-foreground/55">
         {label}
       </span>
       <input
@@ -228,7 +228,7 @@ function FormField({
         onChange={onChange}
         placeholder={placeholder}
         required={required}
-        className="mt-3 w-full border-0 border-b border-brand-dark/10 bg-transparent px-0 py-3 text-lg outline-none placeholder:text-brand-dark/25 focus:border-brand-pink"
+        className="mt-3 w-full border-0 border-b border-foreground/10 bg-transparent px-0 py-3 text-lg outline-none placeholder:text-foreground/25 focus:border-brand-pink"
       />
     </label>
   );

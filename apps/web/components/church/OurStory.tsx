@@ -2,31 +2,31 @@ import Image from "next/image";
 
 export default function OurStory() {
   return (
-    <section className="bg-brand-dark/5 px-5 py-8 sm:px-6 lg:py-16">
+    <section className="bg-foreground/5 px-5 py-8 sm:px-6 lg:py-16">
       <div className="mx-auto w-full max-w-6xl">
         <div className="grid gap-10 md:grid-cols-[3fr_2fr] md:items-center lg:gap-16">
           <div>
             <div className="md:flex md:items-start md:justify-between md:gap-6">
               <div>
-                <h2 className="font-heading text-4xl font-black text-brand-dark">
+                <h2 className="font-heading text-4xl font-black text-foreground">
                   Our Story
                 </h2>
-                <p className="mt-4 text-xl font-bold text-brand-dark/60">
+                <p className="mt-4 text-xl font-bold text-foreground/60">
                   A Faith Project, Not a Tech Project
                 </p>
               </div>
-              <div className="hidden rounded-lg bg-white px-5 py-4 shadow-sm md:inline-flex md:shrink-0">
+              <div className="hidden rounded-lg bg-card px-5 py-4 shadow-sm md:inline-flex md:shrink-0">
                 <p>
                   <span className="block font-heading text-3xl font-black text-brand-pink">
                     18 months
                   </span>
-                  <span className="text-xs font-black uppercase tracking-[0.18em] text-brand-dark/55">
+                  <span className="text-xs font-black uppercase tracking-[0.18em] text-foreground/55">
                     trialling at HTB
                   </span>
                 </p>
               </div>
             </div>
-            <p className="mt-5 text-lg leading-8 text-brand-dark/80">
+            <p className="mt-5 text-lg leading-8 text-foreground/80">
               VineMe was born out of a passion and a desire to see people enjoy
               the joy and fruitfulness we have been so blessed to experience in
               our small groups. We know first-hand how transformative being
@@ -39,12 +39,12 @@ export default function OurStory() {
               leaders who share our conviction that the Body of Christ is called
               to live out our faith together.
             </p>
-            <div className="mt-8 inline-flex rounded-lg bg-white px-5 py-4 shadow-sm md:hidden">
+            <div className="mt-8 inline-flex rounded-lg bg-card px-5 py-4 shadow-sm md:hidden">
               <p>
                 <span className="block font-heading text-3xl font-black text-brand-pink">
                   18 months
                 </span>
-                <span className="text-xs font-black uppercase tracking-[0.18em] text-brand-dark/55">
+                <span className="text-xs font-black uppercase tracking-[0.18em] text-foreground/55">
                   trialling at HTB
                 </span>
               </p>

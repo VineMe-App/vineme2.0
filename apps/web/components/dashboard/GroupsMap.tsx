@@ -165,7 +165,7 @@ export function GroupsMap({
         );
         button.addEventListener("mouseleave", () => onHoverRef.current(null));
         button.addEventListener("focus", () => {
-          button.style.outline = "2px solid var(--brand-dark, #2c2235)";
+          button.style.outline = "2px solid var(--foreground, #2c2235)";
           button.style.outlineOffset = "2px";
           onHoverRef.current(group.id);
         });

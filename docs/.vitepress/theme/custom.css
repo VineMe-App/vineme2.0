@@ -4,12 +4,11 @@
  * Pure #ff0083 is below 4.5:1 contrast on light backgrounds for body-size text, so links use the
  * deeper stage pink (#d2056b) and pure pink is kept for buttons, accents and hover.
  */
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
-
+/* Allo, the same file the web app loads (allo-font package, OFL-1.1). See DESIGN.md "Typography". */
 @font-face {
-  font-family: 'Cal Sans';
-  src: url('../../../apps/web/app/fonts/cal-sans/CalSansVF.woff2') format('woff2');
-  font-weight: 400 700;
+  font-family: 'Allo';
+  src: url('../../../apps/web/app/fonts/allo/AlloVariableFriendly.woff2') format('woff2');
+  font-weight: 100 900;
   font-display: swap;
 }
 
@@ -21,8 +20,8 @@
   --vm-dark: #2c2235;
   --vm-beige: #fffbee;
 
-  --vp-font-family-base: 'Nunito', ui-sans-serif, system-ui, sans-serif;
-  --vp-font-family-heading: 'Cal Sans', 'Nunito', ui-sans-serif, system-ui, sans-serif;
+  --vp-font-family-base: 'Allo', ui-sans-serif, system-ui, sans-serif;
+  --vp-font-family-heading: 'Allo', ui-sans-serif, system-ui, sans-serif;
 
   --vp-c-brand-1: var(--vm-pink-deep);
   --vp-c-brand-2: var(--vm-pink);
@@ -73,6 +72,11 @@
   --vm-diagram-border: rgba(255, 251, 238, 0.1);
 }
 
+/* Allo's open 4, 6 and 9 */
+html {
+  font-feature-settings: 'ss03';
+}
+
 /* Header */
 .VPNavBarTitle .title {
   font-family: var(--vp-font-family-heading);
@@ -91,6 +95,10 @@
   font-family: var(--vp-font-family-heading);
   font-weight: 700;
   letter-spacing: -0.015em;
+}
+/* Weight ladder (DESIGN.md): page titles 800, sections 700 */
+.vp-doc h1 {
+  font-weight: 800;
 }
 .vp-doc h2 {
   border-top-color: var(--vp-c-divider);
@@ -136,7 +144,7 @@
 }
 .vm-diagram foreignObject,
 .vm-viewer foreignObject {
-  /* Nunito's line box is slightly taller than Mermaid measures; don't clip descenders. */
+  /* Allo's line box is slightly taller than Mermaid measures; don't clip descenders. */
   overflow: visible;
 }
 .vm-diagram-svg svg {

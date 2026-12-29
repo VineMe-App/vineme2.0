@@ -12,7 +12,6 @@ import {
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -23,6 +22,7 @@ import {
 } from "@/components/dashboard/DashboardPage";
 import { useAdmin } from "@/lib/dashboard/admin-context";
 import { cn } from "@/lib/utils";
+import { VineMeLogo } from "@/components/shared/VineMeLogo";
 
 interface NavItem {
   href: string;
@@ -116,22 +116,15 @@ export function DashboardNav() {
           className="flex shrink-0 items-center py-2"
           aria-label="VineMe dashboard home"
         >
-          <Image
-            src="/images/vineme-assets/LOGO/vineme_svg-04.svg"
-            alt=""
-            width={90}
-            height={90}
-            className="h-10 w-auto"
-            priority
-          />
-          <Image
-            src="/images/vineme-assets/LOGO/vineme_svg-05.svg"
-            alt="VineMe"
-            width={111}
-            height={30}
-            className="-ml-2 hidden h-5 w-auto translate-y-1.5 sm:block"
-            priority
-          />
+          <VineMeLogo variant="mark" alt="" className="h-10 w-auto" priority />
+          <span className="hidden sm:contents">
+            <VineMeLogo
+              variant="wordmark"
+              alt="VineMe"
+              className="-ml-2 h-5 w-auto translate-y-1.5"
+              priority
+            />
+          </span>
         </Link>
 
         <ul className="-mb-px flex min-w-0 flex-1 gap-1 overflow-x-auto sm:gap-2">

@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { VineMeLogo } from "@/components/shared/VineMeLogo";
 
 const navItems = [
   { href: "/church", label: "I lead a church" },
@@ -37,31 +37,27 @@ export default function Navbar() {
   return (
     <header
       ref={navRef}
-      className="sticky top-0 z-50 border-b border-brand-dark/10 bg-white/95 backdrop-blur"
+      className="sticky top-0 z-50 border-b border-foreground/10 bg-background/95 backdrop-blur"
     >
       <nav className="mx-auto w-full max-w-6xl px-5 py-2 sm:px-6 sm:py-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 sm:gap-3">
-            <Image
-              src="/images/vineme-assets/LOGO/vineme_svg-04.svg"
+            <VineMeLogo
+              variant="mark"
               alt="VineMe logo"
-              width={90}
-              height={90}
               className="h-16 w-auto sm:-ml-6 sm:h-[3.375rem]"
               priority
             />
-            <Image
-              src="/images/vineme-assets/LOGO/vineme_svg-05.svg"
+            <VineMeLogo
+              variant="wordmark"
               alt="VineMe"
-              width={111}
-              height={30}
               className="-ml-4 h-6 w-auto translate-y-2.5 sm:-ml-4 sm:h-[1.6875rem] sm:translate-y-2.5"
               priority
             />
           </div>
           <button
             type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-brand-dark/15 text-brand-dark md:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-foreground/15 text-foreground md:hidden"
             aria-expanded={isOpen}
             aria-controls="mobile-navigation"
             aria-label="Toggle navigation"
@@ -98,7 +94,7 @@ export default function Navbar() {
                   className={`transition-colors ${
                     isActive
                       ? "text-brand-pink"
-                      : "text-brand-dark hover:text-brand-pink"
+                      : "text-foreground hover:text-brand-pink"
                   }`}
                 >
                   {item.label}
@@ -110,7 +106,7 @@ export default function Navbar() {
       </nav>
       <div
         id="mobile-navigation"
-        className={`absolute left-0 right-0 top-full z-40 overflow-hidden border-b border-brand-dark/10 bg-white transition-[max-height,opacity] duration-200 md:hidden ${
+        className={`absolute left-0 right-0 top-full z-40 overflow-hidden border-b border-foreground/10 bg-background transition-[max-height,opacity] duration-200 md:hidden ${
           isOpen ? "max-h-56 opacity-100" : "max-h-0 opacity-0"
         }`}
       >
@@ -126,7 +122,7 @@ export default function Navbar() {
                 className={`w-full px-5 py-4 text-left font-black transition-colors ${
                   isActive
                     ? "text-brand-pink"
-                    : "text-brand-dark hover:text-brand-pink"
+                    : "text-foreground hover:text-brand-pink"
                 }`}
               >
                 {item.label}

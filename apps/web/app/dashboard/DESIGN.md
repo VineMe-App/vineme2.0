@@ -1,21 +1,21 @@
 # Dashboard design guide
 
-Scope: the church admin dashboard (`app/dashboard/**`) only. Marketing pages
-(`/`, `/church`, `/find`, `/legal/*`) and `/login` keep their own Nunito and
-brand styling and must not use anything described here.
+Scope: the church admin dashboard (`app/dashboard/**`) only. Colours, the
+Allo font and dark mode are shared with the marketing pages (`/`, `/church`,
+`/find`, `/legal/*`) and `/login` through `app/globals.css`; the layout and
+component rules here are for the dashboard only.
 
 ## How the scope works
 
-- `app/dashboard/layout.tsx` wraps every dashboard route in `.admin-theme`
-  and loads Cal Sans. Nothing is applied globally.
+- `app/dashboard/layout.tsx` wraps every dashboard route in `.admin-theme`.
 - `AdminThemeScope` mirrors the theme classes onto `<body>` while on
   `/dashboard`, so portaled coss UI (Sheet, Select, Menu, ...) is themed too.
 - `AdminGate` (client) does the Supabase church-admin check once for the
   whole area and renders `DashboardNav` plus the page. Pages do not repeat it.
 - The marketing `Navbar` returns `null` on `/dashboard*`; the dashboard has
   its own nav.
-- `.admin-theme` lives in `app/globals.css`. It defines the coss ui colour
-  tokens and overrides `--font-heading` and the base `font-family`.
+- `.admin-theme` lives in `app/globals.css`. It only sets `--radius` and the
+  default border colour; the coss ui colour tokens are global.
 - New dashboard routes go under `app/dashboard/` so they inherit the layout,
   the access check and the nav. Add the tab to `navItems` in
   `components/dashboard/DashboardNav.tsx`.
@@ -100,52 +100,55 @@ Use these shared pieces instead of drawing your own. The colour rules are in the
 
 ## Colour
 
-Brand colours are the source of truth and are unchanged from the marketing
-site. coss tokens are mapped onto them inside `.admin-theme`.
+Colours come from the `--vm-*` tokens in the root `DESIGN.md`, defined in
+`app/globals.css` for the whole web app. The semantic variables below point at
+the light tokens and switch to the `--vm-dark-*` tokens when `<html>` has the
+`dark` class (set from the system setting by the root layout).
 
-| Token | Value | Use |
+| Token | Points at | Use |
 |---|---|---|
-| `--brand-pink` | `#ff0083` | Primary actions, focus ring, key accents |
-| `--brand-dark` | `#2c2235` | Body text, dark surfaces (header card) |
-| `--brand-beige` | `#fffbee` | Page and card backgrounds, table header |
-| `--primary` | `var(--brand-pink)` | coss `Button` default, `bg-primary` |
-| `--ring` | `var(--brand-pink)` | Focus ring on coss inputs and buttons |
-| `--input` | brand-dark at 15% | Input borders |
-| `--muted-foreground` | brand-dark at 65% | Helper text, descriptions |
-| `--tray` | black at 8% on white | Solid version of `bg-muted` on the page, for grey shapes that join or overlap (the Follow-ups totals trays and neck) |
-| `--destructive` (+ `-foreground`) | red 500 / 700 | Errors, destructive actions |
-| `--success`, `--warning`, `--info` | emerald / amber / blue | Status badges, alerts |
-| `--chart-stage-1` to `--chart-stage-4` | Blackberry, Plum, Orchid, Soft pink | Stages, in order: Not contacted, Reached out, Spoken to, Attended |
-| `--chart-stage-1-on-dark` | Blush | Not contacted on a dark row or card |
+| `--background`, `--foreground` | `--vm-color-background`, `--vm-color-foreground` | Page and body text |
+| `--card`, `--popover` (+ `-foreground`) | `--vm-color-card`, `--vm-color-popover` | Cards, sheets, menus |
+| `--primary` (+ `-foreground`) | `--vm-color-primary` (`#FF0083`) | coss `Button` default, `bg-primary` |
+| `--primary-tint` (+ `-foreground`) | `--vm-color-primary-tint` | Selected rows and pink badges |
+| `--ring` | `--vm-color-ring` | Focus ring on coss inputs and buttons |
+| `--input` | `--vm-color-input` | Input borders |
+| `--muted-foreground` | `--vm-color-muted-foreground` | Helper text, descriptions |
+| `--tray` | `--muted` mixed onto the background as one solid colour | Grey shapes that join or overlap (the Follow-ups totals trays and neck) |
+| `--destructive`, `--success`, `--warning`, `--info` (+ `-foreground`, `-tint`) | the status tokens | Errors, status badges, alerts |
+| `--chart-stage-1` to `--chart-stage-4` | `--vm-color-chart-stage-*` | Stages, in order: Not contacted, Reached out, Spoken to, Attended |
+| `--chart-stage-1-on-dark` | `--vm-dark-color-chart-stage-1` (Blush) | Not contacted on a dark row or card, in both modes |
 | `--chart-left` | Raspberry | Joined a group, then left it |
 | `--chart-archived`, `--chart-no-requests` | Mauve grey, Thistle | Archived and no requests, in every chart |
 | `--chart-needs-attention`, `--chart-on-track`, `--chart-needs-first-contact` | red, emerald, grey lilac | Follow-up state |
-| `--chart-shade-1` to `--chart-shade-4` | four pink steps | Table cells shaded by share of the column's top value. Not used since #441 took the graded shading off the Groups scorecard |
+| `--chart-shade-1` to `--chart-shade-4` | four pink steps (plum pinks in dark mode) | Table cells shaded by share of the column's top value. Not used since #441 took the graded shading off the Groups scorecard |
+| `--stage-bar-open` | `--vm-color-stage-bar-open` | An open stage bar on Follow-ups |
+| `--avatar-1` to `--avatar-6` (+ `-foreground`) | `--vm-color-avatar-*` | Avatars without a photo (used from #606) |
+| `--brand-pink`, `--brand-dark`, `--brand-beige` | the brand tokens | Older names. Pink and Deep Faith stay fixed in both modes; beige becomes the dark sidebar step |
 
 Rules:
 
-- Use brand utilities (`bg-brand-pink`, `text-brand-dark`, `bg-brand-beige`)
-  for layout surfaces and text. Use coss semantic tokens (`bg-primary`,
-  `text-muted-foreground`, `border-input`) inside coss components.
-- Do not hard-code hex values. Do not edit the `--brand-*` variables for the
-  dashboard; change the mapping in `.admin-theme` instead.
+- Use the semantic utilities (`bg-background`, `bg-card`, `text-foreground`,
+  `text-muted-foreground`, `border-input`, `bg-primary`) for surfaces and text,
+  so both modes work. `bg-brand-dark` is only for surfaces meant to stay dark
+  in both modes (the Follow-ups accordion bars).
+- Do not hard-code hex values. Change a colour in the root `DESIGN.md` and
+  `app/globals.css`, never in a component.
 - `.admin-theme *` sets the default border colour to `--border` (coss expects
   this; Tailwind's default is `currentColor`). Keep it in `@layer base`.
-- Dark mode is not supported. The `dark:` variants in coss files are inert.
-- Charts use the chart tokens only (values and rules in the root `DESIGN.md`, "Chart colours"). Stages use `--chart-stage-1` to `--chart-stage-4`, archived uses `--chart-archived`, and a single-measure series uses `--chart-stage-4` (never green, and never `--brand-pink`, which is for things people can act on). Red and green in a chart only ever mean needs attention and on track. Status badges still use emerald, amber and blue.
+- Dark mode is supported and follows the system setting. Check every change
+  in both modes. The `dark:` variants in coss files now apply.
+- Charts use the chart tokens only (values and rules in the root `DESIGN.md`, "Chart colours"). Stages use `--chart-stage-1` to `--chart-stage-4`, archived uses `--chart-archived`, and a single-measure series uses `--chart-stage-4` (never green, and never `--primary`, which is for things people can act on). Red and green in a chart only ever mean needs attention and on track. Status badges still use emerald, amber and blue.
 
 ## Typography
 
-- **Font:** Cal Sans v2 variable (weights 400-700), SIL OFL 1.1. Files and
-  licence are in `app/fonts/cal-sans/`. Loaded via `next/font/local` in
-  `app/dashboard/layout.tsx` as `--font-cal-sans`.
-- **Body and UI text:** Cal Sans, with Nunito as the fallback, set on
-  `.admin-theme`.
-- **Headings:** use the existing `font-heading` class. Inside the dashboard
-  it resolves to Cal Sans; on marketing pages it still resolves to Nunito
-  Black.
-- **Weights:** Cal Sans stops at 700. `font-black` (900) renders as 700, so
-  prefer `font-bold` in new dashboard code.
+- **Font:** Allo, the same as the website, loaded once in the root layout
+  (`app/layout.tsx`) as `--font-allo` from `app/fonts/allo/`. Weights 100-900,
+  with the `ss03` open figures on (see the root `DESIGN.md`, "Typography").
+- **Headings:** use the existing `font-heading` class. It resolves to Allo
+  everywhere.
+- **Weights:** follow the weight ladder in the root `DESIGN.md`: 400 read,
+  500 meta, 600 labels and buttons, 700 sections, 800 page titles.
 - **Sizes:** coss components size themselves (`text-base` on touch,
   `sm:text-sm` on desktop). For page headings use `text-3xl`-`text-5xl`;
   section headings `text-2xl`-`text-3xl`; small uppercase labels use

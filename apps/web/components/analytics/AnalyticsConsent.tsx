@@ -17,7 +17,7 @@ import {
  */
 // Both choices share one style so neither is nudged.
 const choiceButtonClass =
-  "min-h-11 cursor-pointer rounded-md border border-brand-dark px-5 font-bold text-brand-dark transition-colors hover:bg-brand-beige";
+  "min-h-11 cursor-pointer rounded-md border border-foreground px-5 font-bold text-foreground transition-colors hover:bg-brand-beige";
 
 export function AnalyticsConsent() {
   const [open, setOpen] = useState(false);

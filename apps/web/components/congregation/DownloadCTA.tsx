@@ -15,7 +15,7 @@ const links = [
 
 export default function DownloadCTA() {
   return (
-    <section className="bg-brand-dark/5 px-5 py-12 sm:px-6 lg:py-20">
+    <section className="bg-foreground/5 px-5 py-12 sm:px-6 lg:py-20">
       <div className="relative mx-auto w-full max-w-3xl overflow-hidden rounded-lg bg-[#2C2235] p-7 sm:p-10 lg:p-14">
         <div
           aria-hidden="true"
@@ -50,7 +50,7 @@ export default function DownloadCTA() {
             ))}
           </div>
           <div className="mt-8 hidden items-center md:flex md:flex-col">
-            <div className="rounded-lg border border-brand-dark/10 bg-white p-3 shadow-sm">
+            <div className="rounded-lg border border-foreground/10 bg-card p-3 shadow-sm">
               <Image
                 src="/images/vineme-qr.png"
                 alt="QR code to download VineMe"
@@ -59,7 +59,7 @@ export default function DownloadCTA() {
                 className="h-[200px] w-[200px]"
               />
             </div>
-            <p className="mt-4 rounded-full bg-white/90 px-4 py-2 text-lg font-medium leading-snug text-brand-dark">
+            <p className="mt-4 rounded-full bg-card/90 px-4 py-2 text-lg font-medium leading-snug text-foreground">
               Scan to get started
             </p>
             <p className="mt-6 text-center text-sm font-medium text-white/60">

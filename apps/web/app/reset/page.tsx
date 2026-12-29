@@ -10,7 +10,7 @@ export default function ResetPage() {
 
   return (
     <section className="flex min-h-[calc(100vh-80px)] items-center justify-center px-6 text-center">
-      <p className="font-heading text-3xl font-black text-brand-dark">
+      <p className="font-heading text-3xl font-black text-foreground">
         Resetting...
       </p>
     </section>

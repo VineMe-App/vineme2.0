@@ -13,11 +13,11 @@ export default function Hero() {
     <section className="px-5 pb-14 pt-8 sm:px-6 lg:pb-24 lg:pt-16">
       <div className="mx-auto grid w-full max-w-6xl items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
         <div>
-          <h1 className="font-heading text-5xl font-black leading-[1.05] text-brand-dark sm:text-6xl lg:text-7xl">
+          <h1 className="font-heading text-5xl font-black leading-[1.05] text-foreground sm:text-6xl lg:text-7xl">
             We don&apos;t have a capacity problem. We have a{" "}
             <span className="text-brand-pink">connection gap.</span>
           </h1>
-          <p className="mt-7 max-w-2xl text-lg leading-8 text-brand-dark/80 sm:text-xl">
+          <p className="mt-7 max-w-2xl text-lg leading-8 text-foreground/80 sm:text-xl">
           Your church is growing, but growth shifts the pastoral problem.
           More people, same few hands, and the gap between Sunday and real belonging gets wider.
           </p>
@@ -42,8 +42,8 @@ export default function Hero() {
               priority
             />
           </div>
-          <div className="absolute -bottom-8 left-5 max-w-xs rounded-lg border-l-4 border-brand-pink bg-white p-5 shadow-xl shadow-brand-dark/15 lg:left-auto lg:right-[+8px]">
-            <p className="text-base font-bold leading-6 text-brand-dark">
+          <div className="absolute -bottom-8 left-5 max-w-xs rounded-lg border-l-4 border-brand-pink bg-card p-5 shadow-xl shadow-brand-dark/15 lg:left-auto lg:right-[+8px]">
+            <p className="text-base font-bold leading-6 text-foreground">
             Every week a church goes without a clear connection pathway,
             faithful congregation still feel like outsiders.
             </p>

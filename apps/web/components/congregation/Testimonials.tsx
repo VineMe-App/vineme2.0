@@ -1,6 +1,6 @@
 export default function Testimonials() {
   return (
-    <section className="bg-white px-5 pb-14 pt-8 sm:px-6 lg:pb-8 lg:pt-16">
+    <section className="bg-background px-5 pb-14 pt-8 sm:px-6 lg:pb-8 lg:pt-16">
       <figure className="relative mx-auto max-w-6xl px-4 py-8 text-center">
         <span
           aria-hidden="true"
@@ -14,7 +14,7 @@ export default function Testimonials() {
           and looking to build community. Thank you for creating this app to
           help everyone connect. God bless you 😊🙏
         </blockquote>
-        <figcaption className="mt-10 text-sm font-medium text-brand-dark/60 sm:mt-12 sm:text-base">
+        <figcaption className="mt-10 text-sm font-medium text-foreground/60 sm:mt-12 sm:text-base">
           — A returning Londoner
         </figcaption>
       </figure>

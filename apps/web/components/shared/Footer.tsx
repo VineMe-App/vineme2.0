@@ -1,21 +1,15 @@
-import Image from "next/image";
 import Link from "next/link";
 import { AnalyticsSettingsLink } from "@/components/analytics/AnalyticsSettingsLink";
+import { VineMeLogo } from "@/components/shared/VineMeLogo";
 
 export default function Footer() {
   return (
-    <footer className="bg-white px-5 py-10 sm:px-6 lg:py-12">
+    <footer className="bg-background px-5 py-10 sm:px-6 lg:py-12">
       <div className="mx-auto w-full max-w-6xl">
         <div className="border-t border-neutral-200 pb-8 pt-8">
           <div className="flex flex-col md:flex-row md:items-end md:justify-between">
             <div>
-              <Image
-                src="/images/vineme-assets/LOGO/vineme_svg-05.svg"
-                alt="VineMe"
-                width={111}
-                height={30}
-                className="h-6 w-auto"
-              />
+              <VineMeLogo variant="wordmark" alt="VineMe" className="h-6 w-auto" />
               <p className="mt-2 text-xs text-neutral-500">
                 &copy; {new Date().getFullYear()}{" "}
                 <a

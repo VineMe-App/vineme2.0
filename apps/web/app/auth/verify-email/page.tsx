@@ -2,9 +2,9 @@
 
 import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { buildVerifyEmailDeepLink } from "@/lib/auth/verify-email";
+import { VineMeLogo } from "@/components/shared/VineMeLogo";
 
 const FALLBACK_DELAY_MS = 2000;
 const COPY_FEEDBACK_MS = 2500;
@@ -57,10 +57,10 @@ export default function VerifyEmailPage() {
 
   return (
     <section className="flex min-h-[calc(100vh-5rem)] items-center justify-center bg-brand-beige px-5 py-16 sm:px-6 lg:py-24">
-      <div className="w-full max-w-lg rounded-3xl border border-[#EEDDF3] bg-white p-6 shadow-2xl shadow-brand-dark/10 sm:p-10">
+      <div className="w-full max-w-lg rounded-3xl border border-border bg-card p-6 shadow-2xl shadow-brand-dark/10 sm:p-10">
         <div className="mb-8 flex justify-center">
-          <Image
-            src="/images/vineme-assets/LOGO/vineme_svg-05.svg"
+          <VineMeLogo
+            variant="wordmark"
             alt="VineMe"
             width={180}
             height={49}
@@ -80,10 +80,10 @@ export default function VerifyEmailPage() {
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-pink">
               Email verification
             </p>
-            <h1 className="mt-2 font-heading text-3xl font-black text-brand-dark">
+            <h1 className="mt-2 font-heading text-3xl font-black text-foreground">
               Verifying your email...
             </h1>
-            <p className="mt-3 text-base leading-7 text-brand-dark/75">
+            <p className="mt-3 text-base leading-7 text-foreground/75">
               Opening the VineMe app to finish confirming your email address.
             </p>
           </div>
@@ -92,19 +92,19 @@ export default function VerifyEmailPage() {
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-pink">
               Email verification
             </p>
-            <h1 className="mt-2 font-heading text-3xl font-black text-brand-dark">
+            <h1 className="mt-2 font-heading text-3xl font-black text-foreground">
               Open VineMe App
             </h1>
-            <p className="mt-3 text-base leading-7 text-brand-dark/75">
+            <p className="mt-3 text-base leading-7 text-foreground/75">
               {errorDescription
                 ? "This verification link may have expired or already been used. Open VineMe to request a fresh link."
                 : "If the VineMe app didn't open automatically, use the button below or copy the app link to continue."}
             </p>
 
-            <ol className="mx-auto mt-6 max-w-sm space-y-2 text-left text-sm leading-6 text-brand-dark/80">
+            <ol className="mx-auto mt-6 max-w-sm space-y-2 text-left text-sm leading-6 text-foreground/80">
               <li>1. Make sure the VineMe app is installed on your phone.</li>
               <li>
-                2. Tap <strong className="text-brand-dark">Open VineMe App</strong>{" "}
+                2. Tap <strong className="text-foreground">Open VineMe App</strong>{" "}
                 below.
               </li>
               <li>
@@ -125,7 +125,7 @@ export default function VerifyEmailPage() {
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#EEDDF3] bg-[#FFFDF5] px-6 py-3 text-base font-bold text-brand-dark transition-colors duration-150 hover:bg-[#FFECEF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-pink"
+                className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-border bg-[#FFFDF5] px-6 py-3 text-base font-bold text-foreground transition-colors duration-150 hover:bg-[#FFECEF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-pink"
               >
                 {copyStatus === "copied" ? (
                   <>

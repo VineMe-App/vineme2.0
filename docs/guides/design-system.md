@@ -15,7 +15,7 @@ If the design tool and `DESIGN.md` disagree, `DESIGN.md` is right, and the desig
 | Tokens (colour, type, spacing, radii, motion) and design rules | [`DESIGN.md`](../../DESIGN.md): YAML tokens plus prose | Dan and Esther (product designers), changed by PR |
 | Exploration and component designs | A design tool (Paper today) | Dan and Esther |
 | Reference components | [`design/components/`](https://github.com/VineMe-App/vineme2.0/tree/dev/design/components) | Dan and Esther |
-| Code tokens | Mobile: `apps/mobile/src/theme/tokens/`. Web: `apps/web/app/globals.css`, `apps/web/tailwind.config.ts` | Kept in line with `DESIGN.md` |
+| Code tokens | Web: `apps/web/app/globals.css` (every `--vm-*` token, with the coss ui and chart variables pointing at them). Mobile: `apps/mobile/src/theme/tokens/` (not on `--vm-*` yet) | Kept in line with `DESIGN.md` |
 | Shared components | Mobile: `apps/mobile/src/components/ui/`. Web: `apps/web/components/ui/` | Developers and agents |
 
 ## Two paths into code
@@ -32,7 +32,7 @@ flowchart LR
 For example a new colour, a change to the type scale, a new radius, or a different typeface.
 
 1. **Explore it in your design tool.**
-2. **Open a PR that changes `DESIGN.md`:** the YAML tokens **and** the prose that describes them. If the change alters one of the "Rules for agents", record it under "Design decisions" too.
+2. **Open a PR that changes `DESIGN.md`:** the YAML tokens **and** the prose that describes them. Tokens use the same `--vm-*` names in the design tool, `DESIGN.md` and code (`--vm-dark-*` for dark mode). If the change alters one of the "Rules for agents", record it under "Design decisions" too.
 3. **Update the code tokens in the same PR**, so the apps match `DESIGN.md`. They're the files listed under [Who owns what](#who-owns-what).
 4. **Show the effect across the apps.** A token change restyles every app at once. Changing the typeface, for example, changes every screen in the mobile app, the website and the dashboard. Add screenshots to the PR showing the change in each app it touches, in light and dark mode, before and after. The reviewer judges the whole effect, not a YAML diff.
 5. **Get it reviewed.** Every token change is reviewed by Dan and Olly. Add them under **Reviewers** (whichever of them didn't write the PR). `reviewer-gate` then waits for both.
