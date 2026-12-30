@@ -585,6 +585,7 @@ type GroupRow = {
     };
   } | null;
   group_memberships: {
+    user_id: string;
     member: Maybe<{
       name: string | null;
       first_name: string | null;
@@ -598,7 +599,7 @@ export async function fetchGroups(admin: AdminContextValue): Promise<Group[]> {
     admin.supabase
       .from("groups")
       .select(
-        "id, title, description, image_url, whatsapp_link, meeting_day, meeting_time, at_capacity, status, location, group_memberships(member:users!group_memberships_user_id_fkey(name, first_name, avatar_url))",
+        "id, title, description, image_url, whatsapp_link, meeting_day, meeting_time, at_capacity, status, location, group_memberships(user_id, member:users!group_memberships_user_id_fkey(name, first_name, avatar_url))",
       )
       .eq("church_id", admin.churchId)
       .in("status", ["approved", "closed"])
@@ -615,6 +616,7 @@ export async function fetchGroups(admin: AdminContextValue): Promise<Group[]> {
         .map((m) => {
           const name = one(m.member)?.name || "Unnamed";
           return {
+            id: m.user_id,
             name,
             firstName: one(m.member)?.first_name?.trim() || name,
             avatarUrl: one(m.member)?.avatar_url || null,

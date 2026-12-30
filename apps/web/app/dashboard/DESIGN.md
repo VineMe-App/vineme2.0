@@ -52,6 +52,7 @@ Use these shared pieces instead of drawing your own. The colour rules are in the
 - `StageBadge` and `StageDot`: a stage as a white badge with a coloured dot, or the dot alone beside a heading. `FurthestStageBadge` is the same badge for how far a person has got, including Connected, Archived and No requests. Pass `onDark` on dark bars.
 - `FollowUpCounts` with `getFollowUpCounts`: "3 need attention", "1 on track", "1 needs first contact", each with a dot. States with nobody in them are left out. Pass `onLight` on white.
 - `IconAction`: an outlined icon button with a tooltip and a screen reader label. Use it for actions that repeat on every card (40px) or table row (32px, `size="row"`), so pink stays for the one main action on a screen.
+- `FollowUpStepper`: where one request has got to. Four segments, one per stage (Not contacted, Reached out, Spoken to, Attended), pink up to the current stage, which is also named in words. It isn't on a page yet.
 - `HistoryEntry`: one line of a request's history. Circles are stages and results in their chart colours. Anything else, such as a note, gets a blue diamond.
 
 ## Sheet editor pattern
@@ -77,11 +78,32 @@ Use these shared pieces instead of drawing your own. The colour rules are in the
   Review the diff afterwards. The CLI can append theme variables to
   `app/globals.css` (`:root` and a `.dark` block). Revert those and add any
   new tokens under `.admin-theme` so the marketing pages stay untouched.
-- Installed today: `button`, `input`, `field`, `label`, `form`, `spinner`,
-  `card`, `table`, `badge`, `avatar`, `sheet`, `checkbox`, `select`,
-  `textarea`, `scroll-area`, `progress`, `popover`, `tooltip`.
+- Installed today: `accordion`, `button`, `input`, `field`, `label`, `form`,
+  `spinner`, `card`, `table`, `badge`, `avatar`, `sheet`, `checkbox`,
+  `select`, `textarea`, `scroll-area`, `progress`, `popover`, `tooltip`,
+  `menu`, `tabs`, plus our own `alert`, `switch`, `search-input`,
+  `phone-input`, `country-code-picker` and `otp-input` (#606).
+- The website and `/login` use the same components. Everything they need is
+  in `:root`, so they work outside `.admin-theme`. Popups render outside it too,
+  so give a bare `border` an explicit colour (`border-border`).
 - Use `Field` + `FieldLabel` + `Input` for form controls. Do not pass `id` /
-  `htmlFor`; Base UI links the label and control automatically.
+  `htmlFor`; Base UI links the label and control automatically. Labels are
+  600. For something the person can still go ahead with, pass `warning` to the
+  `Input` and add a `FieldWarning` under it (amber border and triangle);
+  `FieldError` stays for things that stop them.
+- Input text is 16/24 on phones and touch screens and 14/20 on desktop, so
+  phones don't zoom in when a field gets focus.
+- Messages in a page: always `Alert` (`error`, `warning`, `info` or `success`)
+  with `AlertTitle`, `AlertDescription` and, if there is something to do,
+  `AlertAction`. Never style a message by hand.
+- Search: always `SearchInput`, the pill with a search icon and a clear button
+  (Groups and Members).
+- Phone numbers: `PhoneInput`, with the country code picker inside the field
+  (Popular first, then all countries; "Scotland" or "44" both find +44). Join
+  the two with `toInternationalNumber` (`lib/auth/phone-number.ts`). Codes:
+  `OtpInput`, six boxes that take a pasted or autofilled code.
+- `Switch` for on/off settings: brand pink when on.
+- `Button` is a pill (fully round) with a 600 label, in every variant and size.
 - `Button` renders `type="button"` by default. Set `type="submit"` explicitly
   on submit buttons.
 - Panels: `Card` (+ `CardHeader`, `CardTitle`, `CardDescription`, `CardPanel`,
@@ -90,7 +112,10 @@ Use these shared pieces instead of drawing your own. The colour rules are in the
 - Badges: always coss `Badge`, `size="lg"` in tables. Status uses `success`
   (connected), `warning` (pending), `info` (waiting); roles use `secondary`.
   Always keep the text label.
-- People: `PersonAvatar` (coss `Avatar` with initials as the fallback). In drawers and on the
+- People: `PersonAvatar` (coss `Avatar` with initials as the fallback). Always pass
+  `personId` (the person's `users.id`): it picks one of the six avatar colours with
+  `avatarColor` from `@vineme/shared`, the same hash the mobile app uses, so a
+  person keeps one colour everywhere. Never pick it from a name. In drawers and on the
   profile page pass `enlargeable`: tapping a photo grows it out of the avatar into a centred card with the person's name
   and a close button, while the card fades in around it. The close button, Escape or a click outside
   shrinks it back; under reduced motion it fades. Initials never enlarge. In the group drawer
@@ -123,7 +148,7 @@ the light tokens and switch to the `--vm-dark-*` tokens when `<html>` has the
 | `--chart-needs-attention`, `--chart-on-track`, `--chart-needs-first-contact` | red, emerald, grey lilac | Follow-up state |
 | `--chart-shade-1` to `--chart-shade-4` | four pink steps (plum pinks in dark mode) | Table cells shaded by share of the column's top value. Not used since #441 took the graded shading off the Groups scorecard |
 | `--stage-bar-open` | `--vm-color-stage-bar-open` | An open stage bar on Follow-ups |
-| `--avatar-1` to `--avatar-6` (+ `-foreground`) | `--vm-color-avatar-*` | Avatars without a photo (used from #606) |
+| `--avatar-1` to `--avatar-6` (+ `-foreground`) | `--vm-color-avatar-*` | Avatars without a photo, picked by `avatarColor(personId)` |
 | `--brand-pink`, `--brand-dark`, `--brand-beige` | the brand tokens | Older names. Pink and Deep Faith stay fixed in both modes; beige becomes the dark sidebar step |
 
 Rules:
@@ -174,7 +199,7 @@ Rules:
   inside it.
 - Cards: use coss `Card` / `CardFrame` (rounded-2xl, subtle border and
   shadow).
-- Controls follow coss defaults (`rounded-lg`, 32-40px height). Use
+- Controls follow coss defaults (`rounded-lg` fields, pill buttons, 32-40px height). Use
   `size="xl"` for primary page-level buttons and `className="w-full"` for
   full-width form actions.
 - Grids: `gap-5` for stat tiles, `gap-8` between major panels; stack on
@@ -218,7 +243,6 @@ and subtract that padding (plus the 1px border) from the card radius.
 
 - Do add new admin UI by composing `components/ui/*`.
 - Do keep new coss components in `components/ui/` and run lint and build.
-- Don't import `components/ui/*` into marketing pages or `/login`.
 - Don't add `:root` colour or font overrides for dashboard needs.
 - Don't add a second heading font.
 

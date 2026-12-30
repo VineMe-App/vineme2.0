@@ -1,6 +1,7 @@
 "use client";
 
 import { Field as FieldPrimitive } from "@base-ui/react/field";
+import { TriangleAlertIcon } from "lucide-react";
 import type React from "react";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +25,7 @@ export function FieldLabel({
   return (
     <FieldPrimitive.Label
       className={cn(
-        "inline-flex items-center gap-2 font-medium text-base/4.5 text-foreground data-disabled:opacity-64 sm:text-sm/4",
+        "inline-flex items-center gap-2 font-semibold text-base/4.5 text-foreground data-disabled:opacity-64 sm:text-sm/4",
         className,
       )}
       data-slot="field-label"
@@ -69,6 +70,30 @@ export function FieldError({
       data-slot="field-error"
       {...props}
     />
+  );
+}
+
+/**
+ * A warning under a field: something the person can still go ahead with, such
+ * as a group name that is already used. Give the control `warning` too.
+ */
+export function FieldWarning({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"p">): React.ReactElement {
+  return (
+    <p
+      className={cn(
+        "flex items-center gap-1.5 text-warning-foreground text-xs",
+        className,
+      )}
+      data-slot="field-warning"
+      {...props}
+    >
+      <TriangleAlertIcon aria-hidden="true" className="size-3.5 shrink-0" />
+      <span>{children}</span>
+    </p>
   );
 }
 

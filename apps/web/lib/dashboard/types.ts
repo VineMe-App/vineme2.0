@@ -104,7 +104,13 @@ export interface Group {
   area: string;
   meets: string;
   /** The group's active leaders, A to Z by full name. */
-  leaders: { name: string; firstName: string; avatarUrl: string | null }[];
+  leaders: {
+    /** The leader's `users.id`. */
+    id: string;
+    name: string;
+    firstName: string;
+    avatarUrl: string | null;
+  }[];
   members: number;
   atCapacity: boolean;
   /** Pending approval and denied groups are left out. */

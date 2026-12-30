@@ -29,7 +29,11 @@ export function MemberTableRow({
       </TableCell>
       <TableCell>
         <div className="flex items-center gap-3">
-          <PersonAvatar name={member.name} src={member.avatarUrl} />
+          <PersonAvatar
+            personId={member.id}
+            name={member.name}
+            src={member.avatarUrl}
+          />
           <div className="flex items-center gap-2">
             <p className="font-medium text-foreground">{member.name}</p>
             {isNew ? (

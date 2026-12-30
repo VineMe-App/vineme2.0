@@ -204,6 +204,7 @@ function MemberDetails({ member }: { member: Member }) {
       <SheetHeader>
         <div className="flex items-center gap-3">
           <PersonAvatar
+            personId={member.id}
             name={member.name}
             src={member.avatarUrl}
             className="size-12"
@@ -243,6 +244,7 @@ function MemberDetails({ member }: { member: Member }) {
             rows={[
               {
                 key: member.id,
+                personId: member.id,
                 name: member.name,
                 avatarUrl: member.avatarUrl,
                 phone,

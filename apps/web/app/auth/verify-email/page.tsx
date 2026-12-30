@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { buildVerifyEmailDeepLink } from "@/lib/auth/verify-email";
 import { VineMeLogo } from "@/components/shared/VineMeLogo";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const FALLBACK_DELAY_MS = 2000;
 const COPY_FEEDBACK_MS = 2500;
@@ -144,13 +145,12 @@ export default function VerifyEmailPage() {
               </button>
 
               {copyStatus === "error" && (
-                <p
-                  className="text-sm font-medium text-[#C10007]"
-                  role="alert"
-                >
-                  Could not copy automatically. Tap &ldquo;Open VineMe App&rdquo;
-                  above to continue.
-                </p>
+                <Alert variant="error" className="text-left">
+                  <AlertDescription className="text-foreground">
+                    Could not copy automatically. Tap &ldquo;Open VineMe
+                    App&rdquo; above to continue.
+                  </AlertDescription>
+                </Alert>
               )}
             </div>
           </div>

@@ -2,19 +2,18 @@
 
 import { usePageState } from "@/lib/dashboard/session";
 import { usePageLoader } from "@/components/dashboard/DashboardLoader";
-import { Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { MemberSheet } from "@/components/dashboard/MemberSheet";
 import { MemberTableRow } from "@/components/dashboard/MemberTableRow";
 import { Button } from "@/components/ui/button";
+import { SearchInput } from "@/components/ui/search-input";
 import {
   CardFrame,
   CardFrameDescription,
   CardFrameHeader,
   CardFrameTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectItem,
@@ -266,23 +265,14 @@ function Members() {
 
         <div className="space-y-3 px-6 pb-4">
           <div className="flex flex-col gap-3 lg:flex-row">
-            <div className="relative flex-1">
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute start-3 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <Input
-                className="[&_input]:ps-9"
-                type="search"
-                name="member-search"
-                aria-label="Search members"
-                placeholder="Search by name, group, role or stage"
-                value={query}
-                onChange={(event) =>
-                  changeFilter(setQuery)(event.target.value)
-                }
-              />
-            </div>
+            <SearchInput
+              className="flex-1"
+              name="member-search"
+              aria-label="Search members"
+              placeholder="Search by name, group, role or stage"
+              value={query}
+              onValueChange={changeFilter(setQuery)}
+            />
             <div className="flex gap-3">
               <Select
                 items={groupOptions}

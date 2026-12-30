@@ -3,12 +3,28 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { XIcon } from "lucide-react";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { avatarColor, type AvatarColor } from "@vineme/shared/src/avatar-color";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { getInitials } from "@/lib/dashboard/utils";
 import { cn } from "@/lib/utils";
 
+/** The six avatar pairs from DESIGN.md, written out so Tailwind sees each class. */
+const colorClasses: Record<AvatarColor, string> = {
+  1: "bg-avatar-1 text-avatar-1-foreground",
+  2: "bg-avatar-2 text-avatar-2-foreground",
+  3: "bg-avatar-3 text-avatar-3-foreground",
+  4: "bg-avatar-4 text-avatar-4-foreground",
+  5: "bg-avatar-5 text-avatar-5-foreground",
+  6: "bg-avatar-6 text-avatar-6-foreground",
+};
+
 interface PersonAvatarProps {
+  /**
+   * The person's `users.id`. It picks their initials colour, the same one the
+   * mobile app uses. Never pass a name. Without it, initials are grey (pair 6).
+   */
+  personId?: string | null;
   name: string;
   /** `users.avatar_url`. Falls back to initials if empty or the image fails. */
   src?: string | null;
@@ -22,6 +38,7 @@ interface PersonAvatarProps {
 }
 
 export function PersonAvatar({
+  personId,
   name,
   src,
   className,
@@ -42,7 +59,13 @@ export function PersonAvatar({
           onLoadingStatusChange={(status) => setIsLoaded(status === "loaded")}
         />
       ) : null}
-      <AvatarFallback className={fallbackClassName}>
+      <AvatarFallback
+        className={cn(
+          "font-semibold",
+          colorClasses[personId ? avatarColor(personId) : 6],
+          fallbackClassName,
+        )}
+      >
         {getInitials(name)}
       </AvatarFallback>
     </Avatar>

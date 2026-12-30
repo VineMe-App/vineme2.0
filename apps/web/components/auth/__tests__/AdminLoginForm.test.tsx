@@ -197,4 +197,61 @@ describe("AdminLoginForm lazy Supabase loading", () => {
       "This dashboard is only available to church admins."
     );
   });
+  it("signs in with a phone number, joining the country code and the number", async () => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-anon-key";
+    mockSignInWithOtp.mockResolvedValue({ error: null });
+    mockVerifyOtp.mockResolvedValue({ data: { user: null }, error: null });
+
+    act(() => {
+      root.render(<AdminLoginForm />);
+    });
+
+    const phoneTab = [...container.querySelectorAll('[role="tab"]')].find(
+      (tab) => tab.textContent === "Phone"
+    ) as HTMLElement;
+    await act(async () => {
+      phoneTab.click();
+    });
+
+    // The country code picker starts on the United Kingdom.
+    expect(container.textContent).toContain("+44");
+
+    const phoneInput = container.querySelector("#phone") as HTMLInputElement;
+    act(() => {
+      setInputValue(phoneInput, "07700 900123");
+    });
+
+    await act(async () => {
+      (container.querySelector("form") as HTMLFormElement).dispatchEvent(
+        new Event("submit", { bubbles: true, cancelable: true })
+      );
+    });
+
+    expect(mockSignInWithOtp).toHaveBeenCalledWith({
+      phone: "+447700900123",
+      options: { shouldCreateUser: false },
+    });
+    expect(container.textContent).toContain(
+      "We sent a sign-in code to your phone."
+    );
+
+    // Six separate boxes for the code.
+    expect(container.querySelectorAll('[data-slot="otp-input"] input')).toHaveLength(6);
+
+    act(() => {
+      setInputValue(container.querySelector("#code") as HTMLInputElement, "654321");
+    });
+    await act(async () => {
+      (container.querySelector("form") as HTMLFormElement).dispatchEvent(
+        new Event("submit", { bubbles: true, cancelable: true })
+      );
+    });
+
+    expect(mockVerifyOtp).toHaveBeenCalledWith({
+      phone: "+447700900123",
+      token: "654321",
+      type: "sms",
+    });
+  });
 });

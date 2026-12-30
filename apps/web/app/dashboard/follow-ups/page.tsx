@@ -45,6 +45,7 @@ import {
   needsAttentionLabel,
   stages as stageTerms,
 } from "@/lib/dashboard/terms";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const stages: (StageMeta & { note: string })[] = [
   {
@@ -92,21 +93,16 @@ function FollowUpsLoader() {
   if (loader || query.status === "loading") return loader;
   if (query.status === "error") {
     return (
-      <PageMessage>
-        We could not load your follow-ups. Refresh to try again.
-      </PageMessage>
+      <DashboardPage>
+        <Alert variant="error" className="">
+          <AlertTitle>We could not load your follow-ups</AlertTitle>
+          <AlertDescription>Refresh to try again.</AlertDescription>
+        </Alert>
+      </DashboardPage>
     );
   }
 
   return <FollowUpsView initialPeople={query.data} />;
-}
-
-function PageMessage({ children }: { children: React.ReactNode }) {
-  return (
-    <DashboardPage>
-      <p className="text-muted-foreground">{children}</p>
-    </DashboardPage>
-  );
 }
 
 function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {

@@ -213,7 +213,7 @@ Every chart uses the `chart` tokens and nothing else. They are the same in light
 
 ### Avatars and categories
 
-- **Avatars** without a photo use one of six pastel pairs (`avatar-1` to `avatar-6`, each with its `-foreground` for the initials), picked by a hash of the person's id, so a person keeps the same colour everywhere.
+- **Avatars** without a photo use one of six pastel pairs (`avatar-1` to `avatar-6`, each with its `-foreground` for the initials), picked by a hash of the person's id (`avatarColor` in `@vineme/shared`), so a person keeps the same colour everywhere. Never pick it from a name.
 - **Group categories** colour a group card's border and its labelled dot: `category-service` (pink, a group in this service), `category-church` (deep pink, another service in the church) and `category-outside` (Deep Faith, outside the church). The dot always has its label beside it.
 
 ## Typography
@@ -394,7 +394,7 @@ Every piece of VineMe copy should sound like a welcoming friend introducing you 
 
 ## Components
 
-The component audit in the design tool (the VineMe file in Paper) is the reference for how each component looks, in light and dark mode, on the web and on mobile. Web components live in `apps/web/components/ui/`; they move to the audit in #606. Mobile components live in `apps/mobile/src/components/ui/`; they move in #608.
+The component audit in the design tool (the VineMe file in Paper) is the reference for how each component looks, in light and dark mode, on the web and on mobile. Web components live in `apps/web/components/ui/` and follow the audit's "Web desired" designs; `apps/web/app/dashboard/DESIGN.md` lists them and when to use each. Mobile components live in `apps/mobile/src/components/ui/`; they move in #608.
 
 The older HTML sticker sheets in `design/components/` (badge, button, card, typography) predate the audit and still show the first DESIGN.md's colours. Where they disagree with the audit, the audit is right.
 
@@ -404,8 +404,8 @@ The older HTML sticker sheets in `design/components/` (badge, button, card, typo
 
 | Surface | Code | Status |
 |---|---|---|
-| Website (marketing pages) | `apps/web/app/globals.css` | On the `--vm-*` tokens, Allo and dark mode. Components move to the audit in #606. |
-| Clergy dashboard | `apps/web/app/globals.css`; layout and components in `apps/web/app/dashboard/DESIGN.md` | On the `--vm-*` tokens, Allo and dark mode. Components move to the audit in #606, charts on phones in #607. It keeps its sticky top bar for now (decision 6). |
+| Website (marketing pages) | `apps/web/app/globals.css` | On the `--vm-*` tokens, Allo and dark mode, with the shared components from `apps/web/components/ui/`. |
+| Clergy dashboard | `apps/web/app/globals.css`; layout and components in `apps/web/app/dashboard/DESIGN.md` | On the `--vm-*` tokens, Allo and dark mode, with the audited components. Charts on phones move in #607. It keeps its sticky top bar for now (decision 6). |
 | Docs site | `docs/.vitepress/theme/custom.css` | Allo, with its own VitePress colours and dark mode (not on the `--vm-*` tokens). |
 | Mobile app | Tokens in `apps/mobile/src/theme/`, primitives in `apps/mobile/src/components/ui/` | **Not moved yet.** Still Figtree and its own palettes. It moves to these tokens, Allo and the audited components in #608. |
 

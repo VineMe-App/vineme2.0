@@ -74,7 +74,7 @@ export function DashboardNav() {
   const pathname = usePathname();
   const prefetch = usePrefetchDashboard();
   const memory = usePageMemory();
-  const { fullName, avatarUrl } = useAdmin();
+  const { userId, fullName, avatarUrl } = useAdmin();
   const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -175,7 +175,12 @@ export function DashboardNav() {
             }
             className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
-            <PersonAvatar name={fullName} src={avatarUrl} className="size-9" />
+            <PersonAvatar
+              personId={userId}
+              name={fullName}
+              src={avatarUrl}
+              className="size-9"
+            />
           </Link>
         </div>
       </nav>
