@@ -28,6 +28,8 @@ export default function AdminLoginForm() {
   const [step, setStep] = useState<LoginStep>("identifier");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  /** The last code tried was wrong: the boxes turn red until it changes. */
+  const [codeInvalid, setCodeInvalid] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSendCode = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -101,6 +103,7 @@ export default function AdminLoginForm() {
     event.preventDefault();
     setError("");
     setMessage("");
+    setCodeInvalid(false);
 
     const trimmedCode = code.trim();
     if (!trimmedCode) {
@@ -129,7 +132,7 @@ export default function AdminLoginForm() {
             });
 
       if (verifyError || !data.user) {
-        setError(verifyError?.message ?? "We could not verify that code.");
+        setCodeInvalid(true);
         return;
       }
 
@@ -179,9 +182,20 @@ export default function AdminLoginForm() {
             id="code"
             name="code"
             value={code}
-            onValueChange={setCode}
-            aria-describedby="code-help"
+            onValueChange={(next) => {
+              setCode(next);
+              setCodeInvalid(false);
+            }}
+            invalid={codeInvalid}
+            disabled={isSubmitting}
+            className="justify-center"
+            aria-describedby={codeInvalid ? "code-error code-help" : "code-help"}
           />
+          {codeInvalid ? (
+            <p id="code-error" role="alert" className="text-destructive-foreground text-vm-body-md">
+              That code didn&apos;t work. Check it and try again.
+            </p>
+          ) : null}
           <p id="code-help" className="text-muted-foreground text-xs">
             Enter the 6-digit code we sent to {identifier}.
           </p>
@@ -198,6 +212,7 @@ export default function AdminLoginForm() {
           onClick={() => {
             setStep("identifier");
             setCode("");
+            setCodeInvalid(false);
             setError("");
             setMessage("");
           }}

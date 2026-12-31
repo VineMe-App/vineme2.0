@@ -197,6 +197,60 @@ describe("AdminLoginForm lazy Supabase loading", () => {
       "This dashboard is only available to church admins."
     );
   });
+  it("marks the code boxes red with a message by them when the code is wrong", async () => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "http://localhost:54321";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-anon-key";
+    mockSignInWithOtp.mockResolvedValue({ error: null });
+    mockVerifyOtp.mockResolvedValue({
+      data: { user: null },
+      error: { message: "Token has expired or is invalid" },
+    });
+
+    act(() => {
+      root.render(<AdminLoginForm />);
+    });
+    act(() => {
+      setInputValue(
+        container.querySelector("#identifier") as HTMLInputElement,
+        "admin@church.org"
+      );
+    });
+    await act(async () => {
+      container
+        .querySelector("form")!
+        .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+
+    const boxes = () =>
+      [...container.querySelectorAll<HTMLInputElement>("[data-slot=otp-input] input")];
+    expect(boxes()).toHaveLength(6);
+    expect(boxes().some((box) => box.hasAttribute("aria-invalid"))).toBe(false);
+
+    act(() => {
+      setInputValue(container.querySelector("#code") as HTMLInputElement, "000000");
+    });
+    await act(async () => {
+      container
+        .querySelector("form")!
+        .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+
+    const message = container.querySelector("#code-error");
+    expect(message?.getAttribute("role")).toBe("alert");
+    expect(message?.textContent).toBe("That code didn't work. Check it and try again.");
+    expect(boxes().every((box) => box.getAttribute("aria-invalid") === "true")).toBe(true);
+    expect(
+      container.querySelector("[data-slot=otp-input]")?.getAttribute("aria-describedby")
+    ).toBe("code-error code-help");
+
+    // Changing the code clears the red state.
+    act(() => {
+      setInputValue(container.querySelector("#code") as HTMLInputElement, "1");
+    });
+    expect(container.querySelector("#code-error")).toBeNull();
+    expect(boxes().some((box) => box.hasAttribute("aria-invalid"))).toBe(false);
+  });
+
   it("signs in with a phone number, joining the country code and the number", async () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-anon-key";
