@@ -35,14 +35,23 @@ import {
   inTimeMeasures,
   needsAttentionAfter,
 } from '@/lib/dashboard/terms';
-import { ChartCard, EmptyChart, Legend, Scope, TabHeading } from './charts';
+import {
+  ChartBarList,
+  ChartBarRow,
+  ChartCard,
+  ChartState,
+  ChartToggle,
+  Legend,
+  Scope,
+  TabHeading,
+} from './charts';
 import {
   CardFrame,
   CardFrameDescription,
   CardFrameHeader,
   CardFrameTitle,
 } from '@/components/ui/card';
-import { HowCounted, KeyItem, rateWithCount } from './TeamTab';
+import { HowCounted, KeyItem } from './TeamTab';
 
 type CountColumn = 'requests' | 'members' | 'needsAttention';
 type Column = 'name' | CountColumn | InTimeMeasure;
@@ -258,39 +267,41 @@ function MeasureChart({
   return (
     <ChartCard
       title={inTimeMeasures[measure].label}
-      description={`By group, highest first. Paler bars have fewer than ${SMALL_GROUP_REQUESTS} requests in these dates.`}
+      description="By group, highest first."
     >
       {shown.length === 0 ? (
-        <EmptyChart>No requests to count yet.</EmptyChart>
+        <ChartState title="Nothing to measure yet">
+          Rates show once someone asks to join a group in these dates.
+        </ChartState>
       ) : (
-        <ul className="flex flex-col gap-2.5">
+        <ChartBarList label={`${inTimeMeasures[measure].label}, by group`}>
           {shown.map((row) => {
             const summary = row.measures[measure];
             return (
-              <li
+              <ChartBarRow
                 key={row.id}
-                className={cn(
-                  'grid grid-cols-[minmax(6rem,12rem)_1fr_auto] items-center gap-3 text-sm',
-                  row.small && 'opacity-50'
-                )}
-              >
-                <span className="truncate">{row.name}</span>
-                <span className="h-3 rounded-full bg-muted">
-                  <span
-                    className="block h-3 rounded-full transition-[width] duration-500"
-                    style={{
-                      width: `${summary.rate}%`,
-                      background: 'var(--chart-stage-4)',
-                    }}
-                  />
-                </span>
-                <span className="text-muted-foreground tabular-nums">
-                  {rateWithCount(summary)}
-                </span>
-              </li>
+                label={row.name}
+                value={`${summary.rate}%`}
+                count={`${summary.hits} of ${summary.judged}`}
+                max={100}
+                track
+                segments={[
+                  {
+                    key: measure,
+                    label: inTimeMeasures[measure].label,
+                    value: Number(summary.rate),
+                    color: 'var(--chart-stage-4)',
+                  },
+                ]}
+                note={
+                  row.small
+                    ? `Fewer than ${SMALL_GROUP_REQUESTS} requests, so read with care`
+                    : undefined
+                }
+              />
             );
           })}
-        </ul>
+        </ChartBarList>
       )}
     </ChartCard>
   );
@@ -321,11 +332,10 @@ function MeasureCell({
 }
 
 /**
- * Opens one measure as a bar chart across groups, under the table. Labelled
- * buttons, so it's clear they do something.
+ * Opens one measure as a bar chart across groups, under the table. One chart
+ * is always on show.
  */
-// A muted pill with the picked measure in pink. One chart is always on show.
-function ChartToggle({
+function MeasureSwitch({
   chart,
   onChange,
 }: {
@@ -333,26 +343,17 @@ function ChartToggle({
   onChange: (chart: InTimeMeasure) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
       <span className="text-muted-foreground text-sm">Chart</span>
-      <div
-        role="group"
-        aria-label="Chart by group"
-        className="flex gap-1 rounded-xl bg-muted p-1"
-      >
-        {inTimeMeasureKeys.map((key) => (
-          <Button
-            key={key}
-            size="sm"
-            variant={chart === key ? 'default' : 'ghost'}
-            aria-pressed={chart === key}
-            aria-label={`Chart of ${inTimeMeasures[key].label.toLowerCase()} by group`}
-            onClick={() => onChange(key)}
-          >
-            {inTimeMeasures[key].stage.label}
-          </Button>
-        ))}
-      </div>
+      <ChartToggle
+        label="Chart by group"
+        value={chart}
+        onValueChange={onChange}
+        options={inTimeMeasureKeys.map((key) => ({
+          value: key,
+          label: inTimeMeasures[key].stage.label,
+        }))}
+      />
     </div>
   );
 }
@@ -565,7 +566,7 @@ export function GroupsTab({
             </div>
           </div>
           {data.measuresAvailable ? (
-            <ChartToggle chart={chart} onChange={showChart} />
+            <MeasureSwitch chart={chart} onChange={showChart} />
           ) : null}
         </CardFrameHeader>
         <Table variant="card" className="min-w-[44rem]">

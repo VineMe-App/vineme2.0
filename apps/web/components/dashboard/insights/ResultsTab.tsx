@@ -28,7 +28,16 @@ import {
   reReferralReasons,
   stages,
 } from "@/lib/dashboard/terms";
-import { archivedColor, ChartCard, EmptyChart, Scope, TabHeading } from "./charts";
+import {
+  archivedColor,
+  ChartBarList,
+  ChartBarRow,
+  ChartCard,
+  ChartState,
+  Legend,
+  Scope,
+  TabHeading,
+} from "./charts";
 
 /** The connection bar, in order: Connected, Not yet connected by stage, Archived. */
 const connectionParts: {
@@ -175,11 +184,13 @@ export function ResultsTab({
           }
         >
           {barTotal === 0 ? (
-            <EmptyChart>Nobody has asked to join a group in these dates.</EmptyChart>
+            <ChartState title="Nobody has asked to join a group in these dates.">
+              Try a longer date range.
+            </ChartState>
           ) : (
             <>
               <div
-                className="flex h-10 w-full overflow-hidden rounded-lg"
+                className="flex h-10 w-full gap-0.5"
                 role="img"
                 aria-label={parts.map((part) => `${part.label} ${part.count}`).join(", ")}
               >
@@ -189,28 +200,22 @@ export function ResultsTab({
                     <div
                       key={part.key}
                       title={`${part.label}: ${plural(part.count, "person", "people")} (${percent(part.count, barTotal)}%)`}
-                      className="h-full transition-[flex-grow] duration-500 hover:opacity-80"
+                      className="h-full rounded-[3px] transition-[flex-grow] duration-500 hover:opacity-80 motion-reduce:transition-none"
                       style={{ flexGrow: part.count, flexBasis: 0, background: part.color }}
                     />
                   ))}
               </div>
-              <ul className="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
-                {parts.map((part) => (
-                  <li key={part.key} className="flex items-center gap-2 text-sm">
-                    <span
-                      aria-hidden
-                      className="size-2.5 shrink-0 rounded-full"
-                      style={{ background: part.color }}
-                    />
-                    <span>
-                      {part.notYet ? `${outcomes.notYetConnected.label}: ${part.label}` : part.label}
-                    </span>
-                    <span className="text-muted-foreground">
-                      {part.count} · {percent(part.count, barTotal)}%
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <Legend
+                className="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3"
+                series={parts.map((part) => ({
+                  key: part.key,
+                  label: part.notYet
+                    ? `${outcomes.notYetConnected.label}: ${part.label}`
+                    : part.label,
+                  color: part.color,
+                  count: `${part.count} · ${percent(part.count, barTotal)}%`,
+                }))}
+              />
             </>
           )}
         </ChartCard>
@@ -226,35 +231,27 @@ export function ResultsTab({
           }
         >
           {archived.length === 0 ? (
-            <EmptyChart>No requests were archived in these dates.</EmptyChart>
+            <ChartState title="No requests were archived in these dates." />
           ) : (
             <>
-              <ul className="flex flex-col gap-3">
+              <ChartBarList label="Archived requests by reason">
                 {reasons.map(({ reason, count }) => (
-                  <li key={reason}>
-                    <div className="flex items-center justify-between gap-3 text-sm">
-                      <span className="flex items-center gap-2">
-                        {reason}
-                        {reReferralReasons.includes(reason) ? (
-                          <Badge variant="info">Offer another group</Badge>
-                        ) : null}
-                      </span>
-                      <span className="text-muted-foreground">
-                        {count} · {percent(count, archived.length)}%
-                      </span>
-                    </div>
-                    <div className="mt-1 h-2 rounded-full bg-muted">
-                      <div
-                        className="h-2 rounded-full transition-[width] duration-500"
-                        style={{
-                          width: `${(count / mostReasons) * 100}%`,
-                          background: archivedColor,
-                        }}
-                      />
-                    </div>
-                  </li>
+                  <ChartBarRow
+                    key={reason}
+                    label={reason}
+                    labelExtra={
+                      reReferralReasons.includes(reason) ? (
+                        <Badge variant="info">Offer another group</Badge>
+                      ) : undefined
+                    }
+                    value={count}
+                    count={`${percent(count, archived.length)}%`}
+                    max={mostReasons}
+                    track
+                    segments={[{ key: reason, label: reason, value: count, color: archivedColor }]}
+                  />
                 ))}
-              </ul>
+              </ChartBarList>
               <p className="mt-4 text-muted-foreground text-sm">
                 {reReferralReasons.join(" and ")} mean the person still wants a
                 group, so they are worth offering another one.
@@ -271,29 +268,28 @@ export function ResultsTab({
           }
         >
           {waits.length === 0 ? (
-            <EmptyChart>No requests were archived for this reason in these dates.</EmptyChart>
+            <ChartState title="No requests were archived for this reason in these dates." />
           ) : (
-            <ul className="flex flex-col gap-3">
+            <ChartBarList label="Requests by how long people had waited">
               {bands.map((band) => (
-                <li key={band.label}>
-                  <div className="flex items-center justify-between gap-3 text-sm">
-                    <span>{band.label}</span>
-                    <span className="text-muted-foreground">
-                      {band.count} · {percent(band.count, waits.length)}%
-                    </span>
-                  </div>
-                  <div className="mt-1 h-2 rounded-full bg-muted">
-                    <div
-                      className="h-2 rounded-full transition-[width] duration-500"
-                      style={{
-                        width: `${percent(band.count, waits.length)}%`,
-                        background: "var(--chart-stage-4)",
-                      }}
-                    />
-                  </div>
-                </li>
+                <ChartBarRow
+                  key={band.label}
+                  label={band.label}
+                  value={band.count}
+                  count={`${percent(band.count, waits.length)}%`}
+                  max={waits.length}
+                  track
+                  segments={[
+                    {
+                      key: band.label,
+                      label: band.label,
+                      value: band.count,
+                      color: "var(--chart-stage-4)",
+                    },
+                  ]}
+                />
               ))}
-            </ul>
+            </ChartBarList>
           )}
         </ChartCard>
       </div>

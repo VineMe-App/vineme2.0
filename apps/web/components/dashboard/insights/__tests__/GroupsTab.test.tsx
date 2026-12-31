@@ -185,20 +185,20 @@ describe("GroupsTab memoization regression", () => {
     // Reached out is the chart on show from the start
     const chartToggles = Array.from(
       container.querySelectorAll<HTMLButtonElement>(
-        'button[aria-label^="Chart of"]',
+        '[role=tablist][aria-label="Chart by group"] [role=tab]',
       ),
     );
     assert.equal(chartToggles.length, 3, "Expected three chart toggles");
     const [reachedOutToggle, spokenToToggle] = chartToggles;
-    assert.equal(reachedOutToggle.getAttribute("aria-pressed"), "true");
-    assert.equal(spokenToToggle.getAttribute("aria-pressed"), "false");
+    assert.equal(reachedOutToggle.getAttribute("aria-selected"), "true");
+    assert.equal(spokenToToggle.getAttribute("aria-selected"), "false");
 
     // Switch chart -> ZERO scans
     act(() => {
       spokenToToggle.click();
     });
-    assert.equal(spokenToToggle.getAttribute("aria-pressed"), "true");
-    assert.equal(reachedOutToggle.getAttribute("aria-pressed"), "false");
+    assert.equal(spokenToToggle.getAttribute("aria-selected"), "true");
+    assert.equal(reachedOutToggle.getAttribute("aria-selected"), "false");
     assert.equal(trackedRequests.getReads(), 0);
     assert.equal(trackedGroups.getReads(), 0);
 
@@ -206,7 +206,7 @@ describe("GroupsTab memoization regression", () => {
     act(() => {
       spokenToToggle.click();
     });
-    assert.equal(spokenToToggle.getAttribute("aria-pressed"), "true");
+    assert.equal(spokenToToggle.getAttribute("aria-selected"), "true");
     assert.equal(trackedRequests.getReads(), 0);
     assert.equal(trackedGroups.getReads(), 0);
 
