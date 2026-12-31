@@ -174,7 +174,7 @@ Rules:
 Every chart is built from the shared parts in `components/dashboard/insights/charts.tsx`, so charts look and behave the same on Overview and Insights. Don't draw your own.
 
 - `ChartCard`: the card, with the title and description. Its `action` (the toggles) sits to the right of the title on wider screens and wraps under the description on a phone.
-- `ChartToggle`: a chart's switch, such as Stage / Follow-up, chart / table or Reached out / Spoken to / Attended. 44px tall and full width on a phone; the picked option is brand pink.
+- `ChartToggle`: a chart's switch, such as Stage / Follow-up, chart / table or Reached out / Spoken to / Attended. The same white-on-grey `Tabs` as "Group by" on Follow-ups (not pink, and not a pill), 44px tall and full width on a phone.
 - `Legend`: one legend for every chart, with an optional count after each label ("33 · 21%").
 - `ChartBarRow` (in a `ChartBarList`): one row of a horizontal bar chart. The name, the value in bold and an optional muted count sit on one line, over a full-width 14px bar, so the bar keeps its room on a phone. One colour on a muted track for rates, or stacked series with 2px gaps. Give it `details` and the row becomes a button that opens its numbers in place, under the row; one row is open at a time. Used by Pending requests by group, the Groups measure chart and the Results reason and wait bars.
 - `ChartTip` is the hover tooltip on a desktop. `ChartTipPanel` shows a tapped bar's or point's numbers in place, under the row or the chart, in 14px text; never a tooltip under a finger.

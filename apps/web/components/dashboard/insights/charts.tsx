@@ -111,9 +111,9 @@ export interface ChartOption<T extends string> {
 }
 
 /**
- * A chart's switch, such as Stage / Follow-up or chart / table. 44px tall on
- * a phone, where it stretches to the card's width; the picked option is
- * brand pink.
+ * A chart's switch, such as Stage / Follow-up or chart / table: the same
+ * white-on-grey Tabs as "Group by" on Follow-ups. 44px tall on a phone, where
+ * it stretches to the card's width.
  */
 export function ChartToggle<T extends string>({
   value,
@@ -137,7 +137,7 @@ export function ChartToggle<T extends string>({
     >
       <TabsList
         aria-label={label}
-        className="max-sm:w-full *:data-[slot=tab-indicator]:hidden"
+        className="max-sm:w-full"
       >
         {options.map((option) => (
           <TabsTab
@@ -145,7 +145,7 @@ export function ChartToggle<T extends string>({
             value={option.value}
             aria-label={option.ariaLabel}
             title={option.ariaLabel}
-            className="max-sm:h-11 data-active:bg-primary data-active:text-primary-foreground data-active:hover:text-primary-foreground"
+            className="max-sm:h-11"
           >
             {option.label}
           </TabsTab>
