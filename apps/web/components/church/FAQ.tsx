@@ -42,7 +42,7 @@ export default function FAQ() {
     <section className="px-5 pb-10 pt-8 sm:px-6 lg:pb-12 lg:pt-16">
       <div className="mx-auto w-full max-w-4xl">
         <div className="text-center">
-          <h2 className="font-heading text-4xl font-black text-brand-dark sm:text-5xl">
+          <h2 className="font-heading text-4xl font-black text-foreground sm:text-5xl">
             Frequently Asked Questions
           </h2>
           <div className="mx-auto mt-6 h-1 w-20 bg-brand-pink" />
@@ -53,11 +53,11 @@ export default function FAQ() {
             return (
               <div
                 key={faq.question}
-                className="rounded-lg border border-brand-dark/10 bg-white shadow-sm"
+                className="rounded-lg border border-foreground/10 bg-card shadow-sm"
               >
                 <button
                   type="button"
-                  className="flex w-full items-center justify-between gap-4 px-5 py-5 text-left text-lg font-black text-brand-dark sm:px-7"
+                  className="flex w-full items-center justify-between gap-4 px-5 py-5 text-left text-lg font-black text-foreground sm:px-7"
                   aria-expanded={isOpen}
                   onClick={() => setOpenIndex(isOpen ? null : index)}
                 >
@@ -65,7 +65,7 @@ export default function FAQ() {
                   <span className="text-brand-pink">{isOpen ? "-" : "+"}</span>
                 </button>
                 {isOpen ? (
-                  <p className="px-5 pb-6 leading-7 text-brand-dark/70 sm:px-7">
+                  <p className="px-5 pb-6 leading-7 text-foreground/70 sm:px-7">
                     {faq.answer}
                   </p>
                 ) : null}

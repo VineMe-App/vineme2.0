@@ -10,7 +10,7 @@ const brand = {
   beige: '#fffbee',
 }
 
-const font = `'Nunito', ui-sans-serif, system-ui, sans-serif`
+const font = `'Allo', ui-sans-serif, system-ui, sans-serif`
 
 const light: MermaidConfig['themeVariables'] = {
   fontFamily: font,

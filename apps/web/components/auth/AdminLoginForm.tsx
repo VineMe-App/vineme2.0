@@ -159,7 +159,7 @@ export default function AdminLoginForm() {
     return (
       <form className="space-y-5" onSubmit={handleVerifyCode}>
         <div>
-          <label htmlFor="code" className="text-sm font-black text-brand-dark">
+          <label htmlFor="code" className="text-sm font-black text-foreground">
             Verification code
           </label>
           <input
@@ -171,7 +171,7 @@ export default function AdminLoginForm() {
             placeholder="Enter 6-digit code"
             value={code}
             onChange={(event) => setCode(event.target.value)}
-            className="mt-2 w-full rounded-xl border border-brand-dark/15 px-4 py-3 text-brand-dark outline-none transition-colors placeholder:text-brand-dark/35 focus:border-brand-pink"
+            className="mt-2 w-full rounded-xl border border-foreground/15 px-4 py-3 text-foreground outline-none transition-colors placeholder:text-foreground/35 focus:border-brand-pink"
           />
         </div>
 
@@ -191,13 +191,13 @@ export default function AdminLoginForm() {
             setError("");
             setMessage("");
           }}
-          className="w-full text-sm font-black text-brand-pink hover:text-brand-dark"
+          className="w-full text-sm font-black text-brand-pink hover:text-foreground"
         >
           Use a different email or phone
         </button>
 
         {message ? (
-          <p className="text-sm leading-6 text-brand-dark/65">{message}</p>
+          <p className="text-sm leading-6 text-foreground/65">{message}</p>
         ) : null}
         {error ? (
           <p className="text-sm font-bold leading-6 text-brand-pink">{error}</p>
@@ -211,7 +211,7 @@ export default function AdminLoginForm() {
       <div>
         <label
           htmlFor="identifier"
-          className="text-sm font-black text-brand-dark"
+          className="text-sm font-black text-foreground"
         >
           Church admin email or phone
         </label>
@@ -223,9 +223,9 @@ export default function AdminLoginForm() {
           placeholder="you@church.org or +447..."
           value={identifier}
           onChange={(event) => setIdentifier(event.target.value)}
-          className="mt-2 w-full rounded-xl border border-brand-dark/15 px-4 py-3 text-brand-dark outline-none transition-colors placeholder:text-brand-dark/35 focus:border-brand-pink"
+          className="mt-2 w-full rounded-xl border border-foreground/15 px-4 py-3 text-foreground outline-none transition-colors placeholder:text-foreground/35 focus:border-brand-pink"
         />
-        <p className="mt-2 text-xs leading-5 text-brand-dark/55">
+        <p className="mt-2 text-xs leading-5 text-foreground/55">
           Use international format for phone numbers, e.g. +447...
         </p>
       </div>
@@ -239,7 +239,7 @@ export default function AdminLoginForm() {
       </button>
 
       {message ? (
-        <p className="text-sm leading-6 text-brand-dark/65">{message}</p>
+        <p className="text-sm leading-6 text-foreground/65">{message}</p>
       ) : null}
       {error ? (
         <p className="text-sm font-bold leading-6 text-brand-pink">{error}</p>

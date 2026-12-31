@@ -32,8 +32,8 @@ async function render() {
   }
   // Mermaid sizes nodes by measuring text, so the brand fonts must be loaded first or labels get clipped.
   await Promise.all([
-    document.fonts.load("15px 'Nunito'"),
-    document.fonts.load("700 15px 'Nunito'"),
+    document.fonts.load("15px 'Allo'"),
+    document.fonts.load("700 15px 'Allo'"),
   ]).catch(() => {})
   await document.fonts.ready
   mermaid.initialize(mermaidConfig(isDark.value))

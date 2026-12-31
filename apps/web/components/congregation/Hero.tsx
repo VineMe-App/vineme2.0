@@ -18,10 +18,10 @@ export default function Hero() {
     <section className="overflow-hidden px-5 pb-14 pt-6 sm:px-6 lg:pb-20 lg:pt-10">
       <div className="mx-auto grid w-full max-w-6xl gap-12 lg:grid-cols-2 lg:items-start">
         <div className="relative">
-          <h1 className="font-heading text-5xl font-black leading-[1.05] text-brand-dark sm:text-6xl lg:text-7xl">
+          <h1 className="font-heading text-5xl font-black leading-[1.05] text-foreground sm:text-6xl lg:text-7xl">
             Life is better in community.
           </h1>
-          <p className="mt-5 text-2xl font-medium leading-tight text-brand-dark sm:text-3xl lg:mt-8 lg:text-4xl">
+          <p className="mt-5 text-2xl font-medium leading-tight text-foreground sm:text-3xl lg:mt-8 lg:text-4xl">
             Find yours here.
           </p>
 
@@ -51,7 +51,7 @@ export default function Hero() {
 
             <div className="relative z-10 flex items-end gap-8">
               <div className="flex shrink-0 flex-col items-center">
-                <div className="shrink-0 rounded-lg border border-brand-dark/10 bg-white p-4 shadow-sm">
+                <div className="shrink-0 rounded-lg border border-foreground/10 bg-card p-4 shadow-sm">
                   <Image
                     src="/images/vineme-qr.png"
                     alt="QR code to download VineMe"
@@ -60,7 +60,7 @@ export default function Hero() {
                     className="h-[280px] w-[280px]"
                   />
                 </div>
-                <p className="mt-4 rounded-full bg-white/90 px-4 py-2 text-lg font-medium leading-snug text-brand-dark">
+                <p className="mt-4 rounded-full bg-card/90 px-4 py-2 text-lg font-medium leading-snug text-foreground">
                   Scan to get started
                 </p>
               </div>
@@ -79,7 +79,7 @@ export default function Hero() {
                     </a>
                   ))}
                 </div>
-                <p className="max-w-[11rem] text-sm font-medium leading-snug text-brand-dark/60">
+                <p className="max-w-[11rem] text-sm font-medium leading-snug text-foreground/60">
                   Or find us on the App Store and Google Play.
                 </p>
               </div>
@@ -99,7 +99,7 @@ export default function Hero() {
                   "url('/images/vineme-assets/LOGO/vineme_svg-02.svg')",
               }}
             />
-            <div className="relative z-10 w-[13.2rem] rounded-lg border border-brand-dark/10 bg-white p-3 shadow-sm">
+            <div className="relative z-10 w-[13.2rem] rounded-lg border border-foreground/10 bg-card p-3 shadow-sm">
               <Image
                 src="/images/vineme-qr.png"
                 alt="QR code to download VineMe"
@@ -108,7 +108,7 @@ export default function Hero() {
                 className="h-auto w-full"
               />
             </div>
-            <p className="relative z-10 mt-4 rounded-full bg-white/90 px-4 py-2 text-lg font-medium leading-snug text-brand-dark">
+            <p className="relative z-10 mt-4 rounded-full bg-card/90 px-4 py-2 text-lg font-medium leading-snug text-foreground">
               Share VineMe
             </p>
           </div>
