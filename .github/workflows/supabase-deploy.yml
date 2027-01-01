@@ -23,9 +23,12 @@ on:
       - '.github/workflows/supabase-deploy.yml'
   workflow_dispatch:
 
+# Shared with reset-dev-data.yml, so a deploy and a reset never overlap. queue: max
+# makes them wait in line; by default a new waiting run cancels the one before it.
 concurrency:
   group: supabase-deploy-${{ github.ref_name }}
   cancel-in-progress: false
+  queue: max
 
 permissions:
   contents: read
