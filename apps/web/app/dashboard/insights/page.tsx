@@ -14,6 +14,7 @@ import {
 } from "@/lib/dashboard/insights-filters";
 import { fetchInsights } from "@/lib/dashboard/queries";
 import { useDashboardQuery } from "@/lib/dashboard/use-dashboard-query";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function InsightsPage() {
   // useSearchParams needs a Suspense boundary on prerendered pages.
@@ -48,9 +49,10 @@ function InsightsView() {
       </h1>
 
       {query.status === "error" ? (
-        <p className="mt-8 text-muted-foreground">
-          We could not load your insights. Refresh to try again.
-        </p>
+        <Alert variant="error" className="mt-8">
+          <AlertTitle>We could not load your insights</AlertTitle>
+          <AlertDescription>Refresh to try again.</AlertDescription>
+        </Alert>
       ) : null}
       {query.status === "ready" ? (
         <InsightsBoard

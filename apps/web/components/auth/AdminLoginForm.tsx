@@ -1,34 +1,35 @@
 "use client";
 
+import type { Country } from "@vineme/shared/src/countries";
+import { MailIcon, SmartphoneIcon } from "lucide-react";
 import { useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { DEFAULT_COUNTRY } from "@/components/ui/country-code-picker";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { OtpInput } from "@/components/ui/otp-input";
+import { PhoneInput } from "@/components/ui/phone-input";
+import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs";
+import { toInternationalNumber } from "@/lib/auth/phone-number";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 type LoginStep = "identifier" | "code";
 type LoginMethod = "email" | "phone";
 
-function parseIdentifier(value: string) {
-  const trimmed = value.trim();
-
-  if (trimmed.includes("@")) {
-    return {
-      method: "email" as const,
-      value: trimmed.toLowerCase(),
-    };
-  }
-
-  return {
-    method: "phone" as const,
-    value: trimmed.replace(/[\s()-]/g, ""),
-  };
-}
-
 export default function AdminLoginForm() {
-  const [identifier, setIdentifier] = useState("");
   const [loginMethod, setLoginMethod] = useState<LoginMethod>("email");
+  const [email, setEmail] = useState("");
+  const [country, setCountry] = useState<Country>(DEFAULT_COUNTRY);
+  const [phone, setPhone] = useState("");
+  // The email or international phone number the code was sent to.
+  const [identifier, setIdentifier] = useState("");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<LoginStep>("identifier");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  /** The last code tried was wrong: the boxes turn red until it changes. */
+  const [codeInvalid, setCodeInvalid] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSendCode = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -41,17 +42,19 @@ export default function AdminLoginForm() {
       return;
     }
 
-    const parsedIdentifier = parseIdentifier(identifier);
+    const parsedIdentifier =
+      loginMethod === "email"
+        ? { method: "email" as const, value: email.trim().toLowerCase() }
+        : {
+            method: "phone" as const,
+            value: toInternationalNumber(country.dialCode, phone),
+          };
     if (!parsedIdentifier.value) {
-      setError("Enter your church admin email address or phone number.");
-      return;
-    }
-
-    if (
-      parsedIdentifier.method === "phone" &&
-      !parsedIdentifier.value.startsWith("+")
-    ) {
-      setError("Enter your phone number in international format, e.g. +447...");
+      setError(
+        loginMethod === "email"
+          ? "Enter your church admin email address."
+          : "Enter your phone number.",
+      );
       return;
     }
 
@@ -83,7 +86,6 @@ export default function AdminLoginForm() {
       }
 
       setIdentifier(parsedIdentifier.value);
-      setLoginMethod(parsedIdentifier.method);
       setStep("code");
       setMessage(
         parsedIdentifier.method === "email"
@@ -101,6 +103,7 @@ export default function AdminLoginForm() {
     event.preventDefault();
     setError("");
     setMessage("");
+    setCodeInvalid(false);
 
     const trimmedCode = code.trim();
     if (!trimmedCode) {
@@ -129,7 +132,7 @@ export default function AdminLoginForm() {
             });
 
       if (verifyError || !data.user) {
-        setError(verifyError?.message ?? "We could not verify that code.");
+        setCodeInvalid(true);
         return;
       }
 
@@ -155,95 +158,129 @@ export default function AdminLoginForm() {
     }
   };
 
+  const feedback = (
+    <>
+      {message ? (
+        <Alert variant="info">
+          <AlertDescription className="text-foreground">{message}</AlertDescription>
+        </Alert>
+      ) : null}
+      {error ? (
+        <Alert variant="error">
+          <AlertDescription className="text-foreground">{error}</AlertDescription>
+        </Alert>
+      ) : null}
+    </>
+  );
+
   if (step === "code") {
     return (
       <form className="space-y-5" onSubmit={handleVerifyCode}>
-        <div>
-          <label htmlFor="code" className="text-sm font-black text-foreground">
-            Verification code
-          </label>
-          <input
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="code">Verification code</Label>
+          <OtpInput
             id="code"
             name="code"
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            placeholder="Enter 6-digit code"
             value={code}
-            onChange={(event) => setCode(event.target.value)}
-            className="mt-2 w-full rounded-xl border border-foreground/15 px-4 py-3 text-foreground outline-none transition-colors placeholder:text-foreground/35 focus:border-brand-pink"
+            onValueChange={(next) => {
+              setCode(next);
+              setCodeInvalid(false);
+            }}
+            invalid={codeInvalid}
+            disabled={isSubmitting}
+            className="justify-center"
+            aria-describedby={codeInvalid ? "code-error code-help" : "code-help"}
           />
+          {codeInvalid ? (
+            <p id="code-error" role="alert" className="text-destructive-foreground text-vm-body-md">
+              That code didn&apos;t work. Check it and try again.
+            </p>
+          ) : null}
+          <p id="code-help" className="text-muted-foreground text-xs">
+            Enter the 6-digit code we sent to {identifier}.
+          </p>
         </div>
 
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="block w-full rounded-xl bg-brand-pink px-6 py-4 text-center font-black text-white shadow-lg shadow-brand-pink/20 transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {isSubmitting ? "Checking access..." : "Verify and sign in"}
-        </button>
+        <Button type="submit" size="xl" className="w-full" loading={isSubmitting}>
+          Verify and sign in
+        </Button>
 
-        <button
+        <Button
           type="button"
+          variant="link"
+          className="w-full"
           onClick={() => {
             setStep("identifier");
             setCode("");
+            setCodeInvalid(false);
             setError("");
             setMessage("");
           }}
-          className="w-full text-sm font-black text-brand-pink hover:text-foreground"
         >
           Use a different email or phone
-        </button>
+        </Button>
 
-        {message ? (
-          <p className="text-sm leading-6 text-foreground/65">{message}</p>
-        ) : null}
-        {error ? (
-          <p className="text-sm font-bold leading-6 text-brand-pink">{error}</p>
-        ) : null}
+        {feedback}
       </form>
     );
   }
 
   return (
     <form className="space-y-5" onSubmit={handleSendCode}>
-      <div>
-        <label
-          htmlFor="identifier"
-          className="text-sm font-black text-foreground"
-        >
-          Church admin email or phone
-        </label>
-        <input
-          id="identifier"
-          name="identifier"
-          type="text"
-          autoComplete="username"
-          placeholder="you@church.org or +447..."
-          value={identifier}
-          onChange={(event) => setIdentifier(event.target.value)}
-          className="mt-2 w-full rounded-xl border border-foreground/15 px-4 py-3 text-foreground outline-none transition-colors placeholder:text-foreground/35 focus:border-brand-pink"
-        />
-        <p className="mt-2 text-xs leading-5 text-foreground/55">
-          Use international format for phone numbers, e.g. +447...
-        </p>
-      </div>
-
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className="block w-full rounded-xl bg-brand-pink px-6 py-4 text-center font-black text-white shadow-lg shadow-brand-pink/20 transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
+      <Tabs
+        value={loginMethod}
+        onValueChange={(value) => {
+          if (value === "email" || value === "phone") {
+            setLoginMethod(value);
+            setError("");
+          }
+        }}
       >
-        {isSubmitting ? "Sending code..." : "Send sign-in code"}
-      </button>
+        <TabsList aria-label="Sign in with" className="w-full">
+          <TabsTab value="email" className="flex-1">
+            <MailIcon aria-hidden="true" />
+            Email
+          </TabsTab>
+          <TabsTab value="phone" className="flex-1">
+            <SmartphoneIcon aria-hidden="true" />
+            Phone
+          </TabsTab>
+        </TabsList>
+      </Tabs>
 
-      {message ? (
-        <p className="text-sm leading-6 text-foreground/65">{message}</p>
-      ) : null}
-      {error ? (
-        <p className="text-sm font-bold leading-6 text-brand-pink">{error}</p>
-      ) : null}
+      {loginMethod === "email" ? (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="identifier">Church admin email</Label>
+          <Input
+            id="identifier"
+            name="email"
+            type="email"
+            autoComplete="username"
+            placeholder="you@church.org"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="phone">Mobile number</Label>
+          <PhoneInput
+            id="phone"
+            name="phone"
+            placeholder="7700 900123"
+            country={country}
+            onCountryChange={setCountry}
+            value={phone}
+            onValueChange={setPhone}
+          />
+        </div>
+      )}
+
+      <Button type="submit" size="xl" className="w-full" loading={isSubmitting}>
+        Send sign-in code
+      </Button>
+
+      {feedback}
     </form>
   );
 }

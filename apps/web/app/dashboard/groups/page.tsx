@@ -7,8 +7,6 @@ import {
   ChevronRightIcon,
   LayoutGridIcon,
   MapIcon,
-  SearchIcon,
-  XIcon,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -20,6 +18,7 @@ import { IconAction } from "@/components/dashboard/IconAction";
 import { PersonAvatar } from "@/components/dashboard/PersonAvatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SearchInput } from "@/components/ui/search-input";
 import {
   Card,
   CardDescription,
@@ -27,7 +26,6 @@ import {
   CardPanel,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs";
 import { fetchGroups } from "@/lib/dashboard/queries";
 import type { Group } from "@/lib/dashboard/types";
@@ -36,6 +34,7 @@ import { useDashboardQuery } from "@/lib/dashboard/use-dashboard-query";
 import { cn } from "@/lib/utils";
 import { DashboardPage } from "@/components/dashboard/DashboardPage";
 import { groupTerms } from "@/lib/dashboard/terms";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const GroupsMap = dynamic(
   () =>
@@ -216,32 +215,13 @@ function GroupsView() {
         className="mt-5 flex shrink-0 flex-col gap-3 rounded-2xl border bg-card p-3 shadow-xs/5"
       >
         <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-0 flex-[999_1_20rem]">
-            <SearchIcon
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              type="search"
-              size="lg"
-              aria-label="Search groups"
-              placeholder="Search by group, leader, member or someone who asked to join"
-              value={searchText}
-              onChange={(event) => setSearchText(event.target.value)}
-              className="rounded-full [&_input]:ps-9 [&_input]:pe-10"
-            />
-            {searchText ? (
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                aria-label="Clear search"
-                onClick={() => setSearchText("")}
-                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full"
-              >
-                <XIcon aria-hidden="true" />
-              </Button>
-            ) : null}
-          </div>
+          <SearchInput
+            className="flex-[999_1_20rem]"
+            aria-label="Search groups"
+            placeholder="Search by group, leader, member or someone who asked to join"
+            value={searchText}
+            onValueChange={setSearchText}
+          />
 
           <Tabs
             value={status}
@@ -325,9 +305,10 @@ function GroupsView() {
       </div>
 
       {query.status === "error" ? (
-        <p className="mt-8 text-muted-foreground">
-          We could not load your groups. Refresh to try again.
-        </p>
+        <Alert variant="error" className="mt-8">
+          <AlertTitle>We could not load your groups</AlertTitle>
+          <AlertDescription>Refresh to try again.</AlertDescription>
+        </Alert>
       ) : null}
       {query.status === "ready" && statusCounts[status] === 0 ? (
         <p className="mt-8 text-muted-foreground">
@@ -493,7 +474,8 @@ function GroupCard({
             <span className="flex shrink-0 -space-x-2">
               {group.leaders.map((leader, index) => (
                 <PersonAvatar
-                  key={`${leader.name}-${index}`}
+                  key={`${leader.id}-${index}`}
+                  personId={leader.id}
                   name={leader.name}
                   src={leader.avatarUrl}
                   className="size-6 ring-2 ring-card"

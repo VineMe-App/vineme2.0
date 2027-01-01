@@ -275,6 +275,7 @@ function PeopleSection({
               {/* Outside the row's button, so the photo can enlarge on its own. */}
               <span className="flex p-2 pr-0">
                 <PersonAvatar
+                  personId={person.userId}
                   name={person.name}
                   src={person.avatarUrl}
                   className="size-8"

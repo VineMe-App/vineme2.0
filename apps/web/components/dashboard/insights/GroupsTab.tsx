@@ -324,7 +324,7 @@ function MeasureCell({
  * Opens one measure as a bar chart across groups, under the table. Labelled
  * buttons, so it's clear they do something.
  */
-// Same pill as "Group by" on Follow-ups. One chart is always on show.
+// A muted pill with the picked measure in pink. One chart is always on show.
 function ChartToggle({
   chart,
   onChange,

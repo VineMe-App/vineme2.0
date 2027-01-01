@@ -41,6 +41,7 @@ import type { Member, OverviewData } from "@/lib/dashboard/types";
 import { useDashboardQuery } from "@/lib/dashboard/use-dashboard-query";
 import { waitingChangeLabel } from "@/lib/dashboard/utils";
 import { cn } from "@/lib/utils";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const SHOW_INVITE_USER = false;
 
@@ -77,9 +78,10 @@ export default function OverviewPage() {
       </div>
 
       {query.status === "error" ? (
-        <p className="mt-8 text-muted-foreground">
-          We could not load your numbers. Refresh to try again.
-        </p>
+        <Alert variant="error" className="mt-8">
+          <AlertTitle>We could not load your numbers</AlertTitle>
+          <AlertDescription>Refresh to try again.</AlertDescription>
+        </Alert>
       ) : (
         <>
           <StatCards overview={overview} />
@@ -323,7 +325,11 @@ function OpenRequestsRow({
     >
       <TableCell>
         <div className="flex items-center gap-3">
-          <PersonAvatar name={person.name} src={person.avatarUrl} />
+          <PersonAvatar
+            personId={person.id}
+            name={person.name}
+            src={person.avatarUrl}
+          />
           <span className="font-medium text-foreground">{person.name}</span>
         </div>
       </TableCell>

@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
 export interface ContactRow {
   /** Stable key, e.g. the person's id. */
   key: string;
+  /** The person's `users.id`, for their avatar colour. */
+  personId?: string;
   name: string;
   avatarUrl?: string | null;
   phone: string;
@@ -73,6 +75,7 @@ function ContactCard({
   return (
     <div className="flex items-center gap-3 rounded-xl border p-[11px]">
       <PersonAvatar
+        personId={row.personId}
         name={row.name}
         src={row.avatarUrl}
         className="size-10"

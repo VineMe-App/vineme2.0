@@ -104,6 +104,7 @@ function FollowUpEditor({
   const contactMessage = missingPhoneMessage(contact);
   const leaderRows: ContactRow[] = (person.leaders ?? []).map((leader) => ({
     key: leader.id,
+    personId: leader.id,
     name: leader.name,
     ...(leaderPhones[leader.id] ?? { phone: "", state: "loading" as const }),
   }));
@@ -124,6 +125,7 @@ function FollowUpEditor({
         {/* Clear of the close button. On phones the buttons drop below the name. */}
         <div className="flex flex-wrap items-center gap-3 pe-8 sm:flex-nowrap">
           <PersonAvatar
+            personId={person.userId}
             name={person.name}
             src={person.avatarUrl}
             className="size-12"

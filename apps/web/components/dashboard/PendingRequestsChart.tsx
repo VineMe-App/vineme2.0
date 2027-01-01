@@ -24,6 +24,7 @@ import { getFollowUpStage } from "@/lib/dashboard/follow-up-utils";
 import type { PendingRequestChartItem } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
 import { followUpStates, stages as stageTerms } from "@/lib/dashboard/terms";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export type PendingChartView = "stage" | "follow-up";
 
@@ -204,9 +205,10 @@ export function PendingRequestsChart({
       </CardHeader>
       <CardPanel>
         {hasError ? (
-          <p className="text-muted-foreground">
-            We could not load the requests. Refresh to try again.
-          </p>
+          <Alert variant="error" className="">
+            <AlertTitle>We could not load the requests</AlertTitle>
+            <AlertDescription>Refresh to try again.</AlertDescription>
+          </Alert>
         ) : !people ? (
           <p className="text-muted-foreground">Loading...</p>
         ) : rows.length === 0 ? (

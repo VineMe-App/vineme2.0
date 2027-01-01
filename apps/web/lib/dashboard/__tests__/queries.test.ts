@@ -1352,6 +1352,7 @@ describe("pagination and Insights scan benchmark", () => {
 // ---------------------------------------------------------------------------
 
 type FixtureMembership = {
+  user_id?: string;
   role: 'leader' | 'member';
   status: 'active' | 'pending' | 'inactive' | 'archived';
   member: {
@@ -1421,7 +1422,10 @@ function createTestHarness(fixtures: {
             }
             return true;
           })
-          .map((membership) => ({ member: membership.member }));
+          .map((membership) => ({
+            user_id: membership.user_id,
+            member: membership.member,
+          }));
 
         return {
           ...group,
@@ -1494,16 +1498,19 @@ describe('fetchGroups', () => {
           location: { name: 'Northside', address: '1 High St' },
           group_memberships: [
             {
+              user_id: 'user-zara',
               role: 'leader',
               status: 'active',
               member: { name: 'Zara Patel', first_name: '  Zara  ' },
             },
             {
+              user_id: 'user-aaron',
               role: 'leader',
               status: 'active',
               member: { name: 'Aaron Smith', first_name: '   ' },
             },
             {
+              user_id: 'user-unnamed',
               role: 'leader',
               status: 'active',
               member: { name: null, first_name: null },
@@ -1600,7 +1607,7 @@ describe('fetchGroups', () => {
 
     const select = groupsUrl?.searchParams.get('select') ?? '';
     expect(select).toContain(
-      'group_memberships(member:users!group_memberships_user_id_fkey(name,first_name,avatar_url))'
+      'group_memberships(user_id,member:users!group_memberships_user_id_fkey(name,first_name,avatar_url))'
     );
     expect(select).not.toContain('!inner');
     expect(select).not.toMatch(/group_memberships\([^)]*\b(role|status)\b/);
@@ -1610,9 +1617,9 @@ describe('fetchGroups', () => {
 
     const northside = groups.find((group) => group.id === 'group-1');
     expect(northside?.leaders).toEqual([
-      { name: 'Aaron Smith', firstName: 'Aaron Smith', avatarUrl: null },
-      { name: 'Unnamed', firstName: 'Unnamed', avatarUrl: null },
-      { name: 'Zara Patel', firstName: 'Zara', avatarUrl: null },
+      { id: 'user-aaron', name: 'Aaron Smith', firstName: 'Aaron Smith', avatarUrl: null },
+      { id: 'user-unnamed', name: 'Unnamed', firstName: 'Unnamed', avatarUrl: null },
+      { id: 'user-zara', name: 'Zara Patel', firstName: 'Zara', avatarUrl: null },
     ]);
     expect(northside?.members).toBe(1);
     expect(northside?.pendingRequests).toBe(1);

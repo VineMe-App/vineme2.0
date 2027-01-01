@@ -105,6 +105,7 @@ export function FollowUpCards({
           onClick={() => onSelect(person.id)}
         >
           <PersonAvatar
+            personId={person.userId}
             name={person.name}
             src={person.avatarUrl}
             className="size-14"

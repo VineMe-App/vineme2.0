@@ -20,6 +20,7 @@ import {
   isAnalyticsConfigured,
   resetAnalyticsUser,
 } from "@/lib/analytics/client";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const BIO_MAX_LENGTH = 500;
 
@@ -115,10 +116,11 @@ export default function ProfilePage() {
 
         <div className="mt-8 flex flex-col items-center text-center">
           <PersonAvatar
+            personId={userId}
             name={fullName}
             src={avatarUrl}
             className="size-28"
-            fallbackClassName="bg-brand-beige font-heading text-4xl font-bold text-primary"
+            fallbackClassName="font-heading text-4xl font-bold"
             enlargeable
           />
           <h2 className="mt-5 font-heading text-2xl font-bold sm:text-3xl">
@@ -169,9 +171,10 @@ export default function ProfilePage() {
                 </div>
               </div>
               {saveFailed ? (
-                <p className="text-destructive-foreground text-sm">
-                  We could not save your bio. Try again.
-                </p>
+                <Alert variant="error">
+                  <AlertTitle>We could not save your bio</AlertTitle>
+                  <AlertDescription>Try again.</AlertDescription>
+                </Alert>
               ) : null}
             </div>
           ) : (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const initialFormState = {
   contact_name: "",
@@ -181,7 +182,11 @@ export default function ContactForm() {
           </div>
 
           {status === "error" ? (
-            <p className="mt-6 text-sm text-red-600">{errorMessage}</p>
+            <Alert variant="error" className="mt-6">
+              <AlertDescription className="text-foreground">
+                {errorMessage}
+              </AlertDescription>
+            </Alert>
           ) : null}
 
           <button

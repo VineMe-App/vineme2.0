@@ -11,6 +11,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Accordion } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs";
 import { FollowUpGuide } from "@/components/dashboard/FollowUpGuide";
 import {
   FollowUpLeaderSection,
@@ -45,6 +46,7 @@ import {
   needsAttentionLabel,
   stages as stageTerms,
 } from "@/lib/dashboard/terms";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const stages: (StageMeta & { note: string })[] = [
   {
@@ -92,21 +94,16 @@ function FollowUpsLoader() {
   if (loader || query.status === "loading") return loader;
   if (query.status === "error") {
     return (
-      <PageMessage>
-        We could not load your follow-ups. Refresh to try again.
-      </PageMessage>
+      <DashboardPage>
+        <Alert variant="error" className="">
+          <AlertTitle>We could not load your follow-ups</AlertTitle>
+          <AlertDescription>Refresh to try again.</AlertDescription>
+        </Alert>
+      </DashboardPage>
     );
   }
 
   return <FollowUpsView initialPeople={query.data} />;
-}
-
-function PageMessage({ children }: { children: React.ReactNode }) {
-  return (
-    <DashboardPage>
-      <p className="text-muted-foreground">{children}</p>
-    </DashboardPage>
-  );
 }
 
 function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
@@ -305,28 +302,16 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
         )}
       >
         <span className="text-muted-foreground text-sm">Group by</span>
-        <div
-          role="group"
-          aria-label="Group follow-ups by"
-          className="flex gap-1 rounded-xl bg-muted p-1"
+        {/* The same switch as Stage / Follow-up on Overview. */}
+        <Tabs
+          value={groupBy}
+          onValueChange={(next) => setGroupBy(next as typeof groupBy)}
         >
-          {(
-            [
-              ["leader", "Group leader"],
-              ["stage", "Stage"],
-            ] as const
-          ).map(([mode, label]) => (
-            <Button
-              key={mode}
-              size="sm"
-              variant={groupBy === mode ? "default" : "ghost"}
-              aria-pressed={groupBy === mode}
-              onClick={() => setGroupBy(mode)}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
+          <TabsList aria-label="Group follow-ups by">
+            <TabsTab value="leader">Group leader</TabsTab>
+            <TabsTab value="stage">Stage</TabsTab>
+          </TabsList>
+        </Tabs>
       </div>
 
       {groupBy === "stage" ? (

@@ -34,6 +34,7 @@ import type {
 import { requestStatusLabel } from "@/lib/dashboard/utils";
 import { needsHelp, people } from "@/lib/dashboard/terms";
 import { getCardWording } from "@/lib/dashboard/follow-up-wording";
+import { FollowUpStateDot } from "@/components/dashboard/FollowUpCounts";
 import { HistoryEntry, formatHistoryDate } from "@/components/dashboard/HistoryEntry";
 
 interface MemberSheetProps {
@@ -204,6 +205,7 @@ function MemberDetails({ member }: { member: Member }) {
       <SheetHeader>
         <div className="flex items-center gap-3">
           <PersonAvatar
+            personId={member.id}
             name={member.name}
             src={member.avatarUrl}
             className="size-12"
@@ -243,6 +245,7 @@ function MemberDetails({ member }: { member: Member }) {
             rows={[
               {
                 key: member.id,
+                personId: member.id,
                 name: member.name,
                 avatarUrl: member.avatarUrl,
                 phone,
@@ -421,8 +424,10 @@ function PendingRow({
             <StageBadge stage={request.stage ?? 0} />
             <Badge
               variant={request.followUp ? followUpBadge[request.followUp] : "outline"}
-              className="px-1.5"
+              className="gap-1.5 px-1.5"
             >
+              {/* The same dot as on the Follow-ups cards. */}
+              {request.followUp ? <FollowUpStateDot state={request.followUp} /> : null}
               {getCardWording(request)}
             </Badge>
             <GroupBadges request={request} />
