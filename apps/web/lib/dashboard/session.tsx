@@ -12,13 +12,23 @@ import {
 type PageMemory = Map<string, unknown>;
 const Memory = createContext<PageMemory | null>(null);
 
+/** Postgres cancelled the query at its statement timeout. */
+const STATEMENT_TIMEOUT = "57014";
+
+// A timeout often clears on a second try. Anything else, such as an access
+// error, shows at once.
+export function retryTimeoutOnce(failureCount: number, error: unknown) {
+  const code = (error as { code?: string } | null)?.code;
+  return failureCount < 1 && code === STATEMENT_TIMEOUT;
+}
+
 // AdminGate remounts this boundary on every identity or scope change.
 export function DashboardSession({ children }: { children: ReactNode }) {
   const [client] = useState(
     () =>
       new QueryClient({
         defaultOptions: {
-          queries: { retry: false, gcTime: 10 * 60_000, networkMode: "always" },
+          queries: { retry: retryTimeoutOnce, gcTime: 10 * 60_000, networkMode: "always" },
         },
       }),
   );
