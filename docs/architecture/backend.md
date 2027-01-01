@@ -60,7 +60,7 @@ Other tables: `new_church_requests` (someone who requests a church while onboard
 
 Journey status changes are recorded in `group_membership_notes` with `note_type = 'journey_status_change'`. That table is the only record of *when* a request moved stage.
 
-`note_type = 'clergy_note'` is a note written by clergy on the dashboard; `spoken_to` is their "I've spoken to them" tick, which restarts the follow-up clock. `acted_as` says whether the author was acting as the group's leader (`leader`) or as a church admin (`admin`). For notes the app inserts, `trg_group_membership_notes_acted_as` fills it in, whatever the client sends. It's empty on notes from before January 2027 and on a member's own leave note.
+`note_type = 'clergy_note'` is a note written by clergy on the dashboard; `spoken_to` is their "I've spoken to them" tick, which restarts the follow-up clock and the wait before `group-leader-reminder-notifications` nudges the leaders. `acted_as` says whether the author was acting as the group's leader (`leader`) or as a church admin (`admin`). For notes the app inserts, `trg_group_membership_notes_acted_as` fills it in, whatever the client sends. It's empty on notes from before January 2027 and on a member's own leave note.
 
 > The Clergy Dashboard defines its own words on top of these (connected, plugged in, needs help…). Use [apps/web/docs/dashboard/glossary.md](../../apps/web/docs/dashboard/glossary.md) for those, not this table.
 
@@ -118,7 +118,7 @@ sequenceDiagram
 | `create-referred-user` | mobile `services/referrals.ts` | user JWT | — | Creates an auth user and `public.users` profile for someone being referred |
 | `delete-auth-user` | mobile `services/users.ts` | user JWT | — | Deletes from `auth.users` via the Admin API |
 | `push-notify` (deployed as `push-notify-2`) | DB webhook on `notifications` insert; `group-leader-reminder-notifications` | service / self | Expo Push | Sends a push to all of a user's device tokens |
-| `group-leader-reminder-notifications` | `pg_cron` job `group-leader-reminder-notifications` | secret key only | — | Nudges leaders about pending requests (3 / 7 / 14 days by journey status, restarted by a clergy note ticked "I've spoken to them"); returns aggregate counts only |
+| `group-leader-reminder-notifications` | `pg_cron` job `group-leader-reminder-notifications` | secret key only | — | Nudges leaders about pending requests (3 / 7 / 14 days by journey status); returns aggregate counts only |
 | `notify-missing-service` | _caller not found in app code; check before changing_ | — | SendGrid | Emails the team when a user's service is missing |
 | `export-groups-csv` | mobile admin `ExportGroupsCsv.tsx` | church admin JWT | SendGrid | Exports groups and members as ChurchSuite import CSVs (download or email) |
 | `create-churchsuite-connection` | mobile `admin/churchsuite.tsx` | church admin JWT | ChurchSuite | Stores credentials and provisions VineMe tags |
