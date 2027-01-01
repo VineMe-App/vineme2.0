@@ -80,9 +80,17 @@ describe('PendingRequestsChart', () => {
   });
 
   const groupOrder = () =>
-    [...container.querySelectorAll('[role=group] p[title]')].map((el) =>
-      el.getAttribute('title')
-    );
+    [
+      ...container.querySelectorAll(
+        'ul[aria-label^="Pending requests by group"] > li span[title]'
+      ),
+    ].map((el) => el.getAttribute('title'));
+  const rowButton = (name: string) =>
+    [
+      ...container.querySelectorAll<HTMLButtonElement>(
+        'ul[aria-label^="Pending requests by group"] > li > button'
+      ),
+    ].find((el) => el.querySelector(`span[title="${name}"]`)) as HTMLButtonElement;
 
   it('switches to follow-up states and re-sorts the groups', () => {
     act(() => {
@@ -101,11 +109,44 @@ describe('PendingRequestsChart', () => {
     expect(legend).toContain('Needs attention');
     expect(legend).toContain('On track');
     expect(legend).toContain('Needs first contact');
-    expect(
-      container.querySelector(
-        '[aria-label="Beta, Needs attention: 2 requests"]'
-      )
-    ).not.toBeNull();
+
+    // Tapping a row opens its numbers in place, under the row.
+    const beta = rowButton('Beta');
+    expect(beta.getAttribute('aria-expanded')).toBe('false');
+    act(() => beta.click());
+    expect(beta.getAttribute('aria-expanded')).toBe('true');
+    const panel = document.getElementById(
+      beta.getAttribute('aria-controls') ?? ''
+    );
+    expect(panel?.closest('li')).toBe(beta.closest('li'));
+    const needsAttention = [...(panel?.querySelectorAll('li') ?? [])].find(
+      (li) => li.textContent?.startsWith('Needs attention')
+    );
+    expect(needsAttention?.textContent).toBe('Needs attention2');
+
+    // Only one row is open at a time.
+    act(() => rowButton('Alpha').click());
+    expect(beta.getAttribute('aria-expanded')).toBe('false');
+    expect(rowButton('Alpha').getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('shows the empty, loading and error states', () => {
+    act(() => {
+      root.render(<PendingRequestsChart people={[]} hasError={false} />);
+    });
+    expect(container.textContent).toContain('Nobody is waiting');
+
+    act(() => {
+      root.render(<PendingRequestsChart people={null} hasError={false} />);
+    });
+    expect(container.querySelector('[role=status]')).not.toBeNull();
+
+    act(() => {
+      root.render(<PendingRequestsChart people={null} hasError />);
+    });
+    expect(container.querySelector('[role=alert]')?.textContent).toContain(
+      'We could not load the requests'
+    );
   });
 
   it('accepts minimal PendingRequestChartItem records and toggles table view', () => {

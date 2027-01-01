@@ -6,6 +6,7 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -26,6 +27,14 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Sheet,
+  SheetHeader,
+  SheetPanel,
+  SheetPopup,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import {
   Table,
   TableBody,
@@ -57,11 +66,16 @@ import {
   axisTick,
   chartFont,
   ChartCard,
+  ChartState,
   ChartTip,
-  EmptyChart,
+  ChartTipPanel,
   Legend,
+  chartSurfaceClass,
   Scope,
+  shortPeriodLabel,
   TabHeading,
+  usePhone,
+  usePickColumn,
 } from "./charts";
 
 const lineColors: Record<InTimeMeasure, string> = {
@@ -117,47 +131,115 @@ function LineSample({ color, hollow = false }: { color: string; hollow?: boolean
  * about the tab it's on, such as how to read the Groups table.
  */
 export function HowCounted({ children }: { children?: React.ReactNode } = {}) {
+  const phone = usePhone();
+  const trigger = (
+    <>
+      <InfoIcon aria-hidden />
+      How are these counted?
+    </>
+  );
+  const content = (
+    <>
+      {children ? (
+        <div className="mt-2 mb-4 border-b pb-4 text-sm">{children}</div>
+      ) : null}
+      <p className="mt-1 text-muted-foreground text-sm">
+        Each measure counts from the day someone asked to join. A request
+        only counts once we know how it turned out.
+      </p>
+      <table className="mt-3 w-full text-left text-sm">
+        <thead className="text-muted-foreground">
+          <tr>
+            <th className="pb-1 pr-3 font-medium">What happened</th>
+            <th className="pb-1 pr-3 font-medium">Counts?</th>
+            <th className="pb-1 font-medium">Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          {inTimeCounting.map((row) => (
+            <tr key={row.happened} className="border-t align-top">
+              <td className="py-1.5 pr-3">{row.happened}</td>
+              <td className="py-1.5 pr-3">{row.counts}</td>
+              <td className="py-1.5">{row.result}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-3 text-muted-foreground text-sm">
+        Skipping a stage counts as reaching it: going straight to Attended
+        counts as reached out and spoken to on that day.
+      </p>
+    </>
+  );
+
+  // On a phone a popover would cover the screen anyway, so it is a sheet
+  // from the bottom that scrolls on its own.
+  if (phone) {
+    return (
+      <Sheet>
+        <SheetTrigger render={<Button variant="outline" size="sm" />}>
+          {trigger}
+        </SheetTrigger>
+        <SheetPopup side="bottom" className="max-h-[85dvh] rounded-t-2xl text-pretty">
+          <SheetHeader>
+            <SheetTitle>How are these counted?</SheetTitle>
+          </SheetHeader>
+          <SheetPanel>{content}</SheetPanel>
+        </SheetPopup>
+      </Sheet>
+    );
+  }
+
   return (
     <Popover>
-      <PopoverTrigger
-        render={<Button variant="outline" size="sm" />}
-      >
-        <InfoIcon aria-hidden />
-        How are these counted?
+      <PopoverTrigger render={<Button variant="outline" size="sm" />}>
+        {trigger}
       </PopoverTrigger>
       <PopoverPopup align="end" className="w-[min(28rem,calc(100vw-2rem))] text-pretty">
         <PopoverTitle className="text-base">How are these counted?</PopoverTitle>
-        {children ? (
-          <div className="mt-2 mb-4 border-b pb-4 text-sm">{children}</div>
-        ) : null}
-        <p className="mt-1 text-muted-foreground text-sm">
-          Each measure counts from the day someone asked to join. A request
-          only counts once we know how it turned out.
-        </p>
-        <table className="mt-3 w-full text-left text-sm">
-          <thead className="text-muted-foreground">
-            <tr>
-              <th className="pb-1 pr-3 font-medium">What happened</th>
-              <th className="pb-1 pr-3 font-medium">Counts?</th>
-              <th className="pb-1 font-medium">Result</th>
-            </tr>
-          </thead>
-          <tbody>
-            {inTimeCounting.map((row) => (
-              <tr key={row.happened} className="border-t align-top">
-                <td className="py-1.5 pr-3">{row.happened}</td>
-                <td className="py-1.5 pr-3">{row.counts}</td>
-                <td className="py-1.5">{row.result}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="mt-3 text-muted-foreground text-sm">
-          Skipping a stage counts as reaching it: going straight to Attended
-          counts as reached out and spoken to on that day.
-        </p>
+        {content}
       </PopoverPopup>
     </Popover>
+  );
+}
+
+/** On a phone, the three measures in one card, so the chart is on the first screen. */
+function MeasuresCard({
+  summaries,
+  lastYear,
+}: {
+  summaries: Record<InTimeMeasure, InTimeSummary>;
+  lastYear: Record<InTimeMeasure, InTimeSummary> | null;
+}) {
+  return (
+    <Card>
+      <CardPanel>
+        <ul className="flex flex-col divide-y">
+          {inTimeMeasureKeys.map((key) => {
+            const summary = summaries[key];
+            const previous = lastYear?.[key];
+            return (
+              <li key={key} className="py-3 first:pt-0 last:pb-0">
+                <p className="text-muted-foreground text-sm">{inTimeMeasures[key].label}</p>
+                <p className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="font-heading text-3xl font-bold tabular-nums">
+                    {summary.rate === null ? "–" : `${summary.rate}%`}
+                  </span>
+                  <span className="text-muted-foreground text-sm tabular-nums">
+                    {summary.judged
+                      ? `${summary.hits} of ${plural(summary.judged, "request")} in time`
+                      : "No requests to count yet"}
+                    {previous?.rate != null && summary.rate !== null
+                      ? ` · ${previous.rate}% last year`
+                      : ""}
+                  </span>
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      </CardPanel>
+    </Card>
   );
 }
 
@@ -252,6 +334,23 @@ export function TeamTab({
     [rows],
   );
   const reversedRows = useMemo(() => [...rows].reverse(), [rows]);
+  const phone = usePhone();
+  // Recharts' default 5px left margin plus the 40px y-axis, and the 12px right margin.
+  const { picked, handlers } = usePickColumn({
+    count: rows.length,
+    plotLeft: 45,
+    plotRight: 12,
+    points: true,
+  });
+  const pickedRow = picked !== null ? rows[picked] : undefined;
+  const titleOf = (row: Row) =>
+    `${filters.by === "week" ? "Week of " : ""}${row.label}${row.inProgress ? ", in progress" : ""}`;
+  const tipRows = (row: Row) =>
+    inTimeMeasureKeys.map((key) => ({
+      label: inTimeMeasures[key].label,
+      value: rateWithCount(row.measures[key]),
+      color: lineColors[key],
+    }));
 
   return (
     <div className="mt-6">
@@ -295,14 +394,17 @@ export function TeamTab({
       {!data.measuresAvailable ? (
         <Card className="mt-6">
           <CardPanel className="flex min-h-48">
-            <EmptyChart>
-              These figures will appear once the latest database update is live.
-            </EmptyChart>
+            <ChartState title="These figures will appear once the latest database update is live.">
+              The other Insights tabs still work.
+            </ChartState>
           </CardPanel>
         </Card>
       ) : (
         <>
-          <div className="mt-6 grid gap-5 lg:grid-cols-3">
+          <div className="mt-6 sm:hidden">
+            <MeasuresCard summaries={summaries} lastYear={previousSummaries} />
+          </div>
+          <div className="mt-6 grid gap-5 max-sm:hidden lg:grid-cols-3">
             {inTimeMeasureKeys.map((key) => (
               <MeasureCard
                 key={key}
@@ -319,7 +421,9 @@ export function TeamTab({
               description={`${plural(requests.length, "request")}. Each point shows the share of requests whose result is known.`}
             >
               {requests.length === 0 ? (
-                <EmptyChart>No requests in these dates.</EmptyChart>
+                <ChartState title="No requests in these dates.">
+                  Try a longer date range.
+                </ChartState>
               ) : (
                 <>
                   <Legend
@@ -329,17 +433,31 @@ export function TeamTab({
                       color: lineColors[key],
                     }))}
                   />
-                  <div className="mt-4 h-72">
+                  <div className={`mt-4 h-72 cursor-pointer ${chartSurfaceClass}`} {...handlers}>
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={rows} style={chartFont} margin={{ top: 12, right: 12 }}>
+                      <LineChart
+                        data={rows}
+                        style={chartFont}
+                        margin={{ top: 12, right: 12 }}
+                      >
                         <CartesianGrid vertical={false} stroke="var(--border)" />
                         <XAxis
                           dataKey="label"
                           tick={axisTick}
                           axisLine={false}
                           tickLine={false}
-                          minTickGap={8}
+                          minTickGap={phone ? 4 : 8}
+                          tickFormatter={(label: string) =>
+                            phone ? shortPeriodLabel(label, filters.by) : label
+                          }
                         />
+                        {pickedRow ? (
+                          <ReferenceLine
+                            x={pickedRow.label}
+                            stroke="var(--muted-foreground)"
+                            strokeDasharray="3 3"
+                          />
+                        ) : null}
                         <YAxis
                           domain={[0, 100]}
                           ticks={[0, 25, 50, 75, 100]}
@@ -349,22 +467,15 @@ export function TeamTab({
                           tickLine={false}
                           width={40}
                         />
-                        <Tooltip
-                          content={({ active, payload, label }) => {
-                            const row = payload?.[0]?.payload as Row | undefined;
-                            if (!active || !row) return null;
-                            return (
-                              <ChartTip
-                                title={row.inProgress ? `${String(label)}, in progress` : String(label)}
-                                rows={inTimeMeasureKeys.map((key) => ({
-                                  label: inTimeMeasures[key].label,
-                                  value: rateWithCount(row.measures[key]),
-                                  color: lineColors[key],
-                                }))}
-                              />
-                            );
-                          }}
-                        />
+                        {phone ? null : (
+                          <Tooltip
+                            content={({ active, payload }) => {
+                              const row = payload?.[0]?.payload as Row | undefined;
+                              if (!active || !row) return null;
+                              return <ChartTip title={titleOf(row)} rows={tipRows(row)} />;
+                            }}
+                          />
+                        )}
                         {inTimeMeasureKeys.map((key) => (
                           <Line
                             key={key}
@@ -373,6 +484,9 @@ export function TeamTab({
                             name={inTimeMeasures[key].label}
                             stroke={lineColors[key]}
                             strokeWidth={2}
+                            // Recharts redraws a line from the start whenever the
+                            // chart changes, so a tap would wipe the lines.
+                            isAnimationActive={false}
                             dot={(props: { cx?: number; cy?: number; index?: number; payload?: Row }) =>
                               props.cx == null || props.cy == null ? (
                                 <g key={`${key}-${props.index}`} />
@@ -394,6 +508,18 @@ export function TeamTab({
                       </LineChart>
                     </ResponsiveContainer>
                   </div>
+                  {pickedRow ? (
+                    <ChartTipPanel
+                      className="mt-3"
+                      title={titleOf(pickedRow)}
+                      aside={plural(pickedRow.requests, "request")}
+                      rows={tipRows(pickedRow)}
+                    />
+                  ) : phone ? (
+                    <p className="mt-2 text-center text-muted-foreground text-xs">
+                      Tap a point for its numbers.
+                    </p>
+                  ) : null}
                   {inProgressRow ? (
                     <p className="mt-2 text-center text-muted-foreground text-xs">
                       The hollow points are this {filters.by}, which is still in
@@ -401,7 +527,34 @@ export function TeamTab({
                     </p>
                   ) : null}
 
-                  <div className="mt-6 overflow-x-auto">
+                  <ul className="mt-6 flex flex-col gap-4 sm:hidden" aria-label={`By ${filters.by}`}>
+                    {reversedRows.map((row) => (
+                      <li key={row.key} className="border-t pt-3">
+                        <p className="flex items-center justify-between gap-3 text-sm">
+                          <span className="flex items-center gap-2 font-semibold">
+                            {filters.by === "week" ? `Week of ${row.label}` : row.label}
+                            {row.inProgress ? (
+                              <Badge variant="secondary">In progress</Badge>
+                            ) : null}
+                          </span>
+                          <span className="font-semibold tabular-nums">
+                            {plural(row.requests, "request")}
+                          </span>
+                        </p>
+                        <dl className="mt-1 flex flex-col gap-1 text-sm">
+                          {inTimeMeasureKeys.map((key) => (
+                            <div key={key} className="flex justify-between gap-3">
+                              <dt className="text-muted-foreground">{inTimeMeasures[key].label}</dt>
+                              <dd className="text-right tabular-nums">
+                                {rateWithCount(row.measures[key])}
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-6 overflow-x-auto max-sm:hidden">
                     <Table className="min-w-[40rem]">
                       <TableHeader>
                         <TableRow>

@@ -18,7 +18,7 @@ import { outcomes, requestStatuses } from "@/lib/dashboard/terms";
 import {
   archivedColor,
   ChartCard,
-  EmptyChart,
+  ChartState,
   noRequestsColor,
   Scope,
   StackedPeriodChart,
@@ -145,7 +145,9 @@ export function ActivityTab({
           description={`${plural(people.length, "person", "people")}, split by where they are now.`}
         >
           {people.length === 0 ? (
-            <EmptyChart>Nobody signed up in these dates.</EmptyChart>
+            <ChartState title="Nobody signed up in these dates.">
+              Try a longer date range.
+            </ChartState>
           ) : (
             <StackedPeriodChart
               rows={peopleRows}
@@ -160,7 +162,9 @@ export function ActivityTab({
           description={`${plural(requests.length, "request")}, split by what has happened to them since.`}
         >
           {requests.length === 0 ? (
-            <EmptyChart>No requests in these dates.</EmptyChart>
+            <ChartState title="No requests in these dates.">
+              Try a longer date range.
+            </ChartState>
           ) : (
             <StackedPeriodChart
               rows={requestRows}
