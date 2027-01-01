@@ -66,20 +66,14 @@ console.log(church_id)
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
   );
 
-  const { data: caller, error: callerError } = await supabase
-    .from('users')
-    .select('roles, church_id')
-    .eq('id', user.id)
+  const { data: adminRow, error: callerError } = await supabase
+    .from('church_admins')
+    .select('church_id')
+    .eq('user_id', user.id)
+    .eq('church_id', church_id)
     .maybeSingle();
 
-  const isChurchAdmin =
-    !callerError &&
-    !!caller &&
-    Array.isArray(caller.roles) &&
-    caller.roles.includes('church_admin') &&
-    caller.church_id === church_id;
-
-  if (!isChurchAdmin) {
+  if (callerError || !adminRow) {
     return Response.json({ ok: false, error: 'Forbidden' }, { status: 403 });
   }
 

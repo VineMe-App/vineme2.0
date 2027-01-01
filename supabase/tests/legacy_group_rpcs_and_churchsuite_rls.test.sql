@@ -93,6 +93,11 @@ BEGIN
     (v_admin_null, 'Admin', 'Unassigned', NULL, NULL, ARRAY['user', 'church_admin']::text[]),
     (v_member_b, 'Member', 'Beta', v_church_b, v_service_b, ARRAY['user']::text[]);
 
+  INSERT INTO public.church_admins (user_id, church_id, service_id)
+  VALUES
+    (v_admin_a, v_church_a, v_service_a),
+    (v_admin_b, v_church_b, v_service_b);
+
   INSERT INTO public.groups (
     id, title, description, meeting_day, meeting_time, location,
     service_id, church_id, status, created_by

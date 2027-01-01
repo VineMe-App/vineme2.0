@@ -63,6 +63,11 @@ begin
     (v_sam, 'Sam', 'Second', v_church_a, v_service_a2, array['user']::text[]),
     (v_bea, 'Bea', 'Bravo', v_church_b, v_service_b, array['user']::text[]);
 
+  insert into public.church_admins (user_id, church_id, service_id)
+  values
+    (v_admin_a, v_church_a, v_service_a1),
+    (v_admin_b, v_church_b, v_service_b);
+
   insert into public.groups (id, title, description, meeting_day, meeting_time, location, service_id, church_id, status, created_by)
   select ('c6000000-0000-4000-8000-00000000000' || g.n)::uuid, g.title, 'A group', 'Tuesday', '19:00',
     '{"address": "Example"}'::jsonb, g.service_id, g.church_id, g.status, g.created_by

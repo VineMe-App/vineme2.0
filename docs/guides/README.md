@@ -22,6 +22,7 @@
 | [Email verification hosting](./email-verification-hosting.md) | Host email verification pages |
 | [Font setup](./font-setup.md) | Figtree font setup |
 | **Runbooks** | |
+| [Manage church admins](./runbooks/manage-church-admins.md) | Add or remove a church admin (keeping `church_admins` and `users.roles` in step) |
 | [SendGrid click-tracking URLs](./runbooks/sendgrid-click-tracking.md) | Fix rewritten links in auth emails |
 | [Dev Supabase auth settings](./runbooks/dev-supabase-auth-settings.md) | Copy SMS, email and redirect settings from production to the dev project |
 

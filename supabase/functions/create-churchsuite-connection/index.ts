@@ -35,20 +35,41 @@ Deno.serve(async (req) => {
     );
   }
 
-  // Scoped as the calling user, so auth.uid() inside these RPCs resolves to them - the
-  // church_admin check and church_id always come from their own profile.
+  // Scoped as the calling user so auth.uid() inside create/delete RPCs resolves to them.
   const supabaseAsUser = createClient(
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_ANON_KEY')!,
     { global: { headers: { Authorization: authHeader } } }
   );
 
-  const { data: isChurchAdmin, error: roleError } = await supabaseAsUser.rpc(
-    'current_user_has_role',
-    { role: 'church_admin' }
+  const {
+    data: { user },
+    error: userError,
+  } = await supabaseAsUser.auth.getUser();
+
+  if (userError || !user) {
+    return Response.json(
+      { error: 'Invalid or expired session' },
+      { status: 401 }
+    );
+  }
+
+  const supabaseAdmin = createClient(
+    Deno.env.get('SUPABASE_URL')!,
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
   );
 
-  if (roleError || !isChurchAdmin) {
+  const { data: adminRow, error: adminError } = await supabaseAdmin
+    .from('church_admins')
+    .select('church_id')
+    .eq('user_id', user.id)
+    .order('created_at', { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  const churchId = adminRow?.church_id;
+
+  if (adminError || !churchId) {
     return Response.json(
       { error: 'Only a church admin can create a ChurchSuite connection' },
       { status: 403 }
@@ -69,23 +90,6 @@ Deno.serve(async (req) => {
       { status: 400 }
     );
   }
-
-  const { data: churchId, error: churchError } = await supabaseAsUser.rpc(
-    'current_user_church_id'
-  );
-
-  if (churchError || !churchId) {
-    await supabaseAsUser.rpc('delete_churchsuite_connection');
-    return Response.json(
-      { error: 'Could not resolve church for this connection' },
-      { status: 500 }
-    );
-  }
-
-  const supabaseAdmin = createClient(
-    Deno.env.get('SUPABASE_URL')!,
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-  );
 
   let accessToken: string;
   try {

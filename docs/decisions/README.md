@@ -51,6 +51,7 @@ Don't write one for bug fixes, refactors that keep behaviour, or copy and UI twe
 | [0023](./0023-ota-updates-and-eas-workflows.md) | Ship mobile JavaScript over the air and automate releases with EAS Workflows | **Proposed** | 2026-12-07 |
 | [0024](./0024-design-md-from-stitch.md) | Keep one DESIGN.md in the repo as the design source of truth | **Proposed** | 2026-12-09 |
 | [0025](./0025-run-every-test-in-ci.md) | Run every test in CI, with one runner per part of the repo | **Proposed** | 2026-12-12 |
+| [0026](./0026-church-admins-tenant-scope-table.md) | Store church admin tenant scope in a dedicated `public.church_admins` table | **Proposed** | 2026-12-18 |
 | [0027](./0027-posthog-product-analytics.md) | PostHog for product analytics, consent first and no personal data | **Proposed** | 2026-12-18 |
 | [0028](./0028-profile-visibility-rules.md) | Decide who can see a profile in one database function | **Proposed** | 2026-12-20 |
 | [0006](./0006-join-requests-share-contact-details-by-notice.md) | Join requests share contact details by notice, not opt-in consent | **Proposed** (confirm) | 2026-11-21 |

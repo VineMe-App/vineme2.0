@@ -98,20 +98,14 @@ Deno.serve(async (req) => {
       );
     }
 
-    const { data: caller, error: callerError } = await supabaseAdmin
-      .from('users')
-      .select('roles, church_id')
-      .eq('id', user.id)
+    const { data: adminRow, error: callerError } = await supabaseAdmin
+      .from('church_admins')
+      .select('church_id')
+      .eq('user_id', user.id)
+      .eq('church_id', churchId)
       .maybeSingle();
 
-    const isChurchAdmin =
-      !callerError &&
-      !!caller &&
-      Array.isArray(caller.roles) &&
-      caller.roles.includes('church_admin') &&
-      caller.church_id === churchId;
-
-    if (!isChurchAdmin) {
+    if (callerError || !adminRow) {
       return Response.json({ ok: false, error: 'Forbidden' }, { status: 403 });
     }
 

@@ -869,6 +869,11 @@ Looking for: people to do life with, honestly. Instagram is @not.a.real.handle.e
   ('32444b11-fe05-86d6-96c6-1a582b7ff942', NULL, NULL, NULL, NULL, ARRAY['user']::text[], true, false, 'male', NULL, NULL, true, false, NULL, NULL, NULL, now() - interval '221760 minutes', now() - interval '221760 minutes')
 ON CONFLICT (id) DO NOTHING;
 
+INSERT INTO public.church_admins ("user_id", "church_id", "service_id", "created_at", "updated_at") VALUES
+  ('fd301790-a3ec-8024-b4f5-782d83de2b65', 'd14e2a38-eeea-8787-aa22-a7c684655f5f', '0cd3eb4c-f915-8bcf-a727-5973231644b4', now() - interval '288000 minutes', now() - interval '288000 minutes'),
+  ('7253e7e6-1b41-8c44-9539-cb8831adc0a6', 'c75365aa-711d-871e-9711-d8afb7fc92b4', 'efed45b3-0774-8cae-a2b2-20bc5c7d65b6', now() - interval '288000 minutes', now() - interval '288000 minutes')
+ON CONFLICT (user_id, church_id) DO NOTHING;
+
 INSERT INTO public.user_safeguarding ("user_id", "is_vulnerable", "updated_at") VALUES
   ('f9c45db0-06ce-8a49-bfc3-a9562bcb05b5', true, now() - interval '43200 minutes'),
   ('dd84ebbe-f67a-8d19-9880-d3edc043a632', true, now() - interval '43200 minutes'),

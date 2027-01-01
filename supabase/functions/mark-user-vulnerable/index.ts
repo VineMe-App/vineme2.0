@@ -65,19 +65,12 @@ Deno.serve(async (req) => {
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
   );
 
-  const { data: caller, error: callerError } = await supabaseAdmin
-    .from('users')
-    .select('roles, church_id')
-    .eq('id', callingUser.id)
-    .maybeSingle();
+  const { data: adminRows, error: callerError } = await supabaseAdmin
+    .from('church_admins')
+    .select('church_id')
+    .eq('user_id', callingUser.id);
 
-  const isChurchAdmin =
-    !callerError &&
-    !!caller &&
-    Array.isArray(caller.roles) &&
-    caller.roles.includes('church_admin');
-
-  if (!isChurchAdmin) {
+  if (callerError || !adminRows || adminRows.length === 0) {
     return Response.json({ ok: false, error: 'Forbidden' }, { status: 403 });
   }
 
@@ -94,7 +87,11 @@ Deno.serve(async (req) => {
     );
   }
 
-  if (!targetUser.church_id || targetUser.church_id !== caller.church_id) {
+  const isAdminOfTargetChurch =
+    !!targetUser.church_id &&
+    adminRows.some((row) => row.church_id === targetUser.church_id);
+
+  if (!isAdminOfTargetChurch) {
     return Response.json(
       { ok: false, error: 'Cannot modify users from other churches' },
       { status: 403 }
