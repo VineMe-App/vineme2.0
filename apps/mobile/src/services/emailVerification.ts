@@ -129,7 +129,7 @@ export class EmailVerificationServiceImpl implements EmailVerificationService {
     email: string
   ): Promise<EmailVerificationResult> {
     try {
-      const result = await authService.resendVerificationEmail();
+      const result = await authService.resendVerificationEmail({ email });
 
       if (!result.success) {
         return {

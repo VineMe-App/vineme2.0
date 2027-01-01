@@ -7,7 +7,7 @@ import {
   addFollowUpNote,
   toggleFollowUpStep,
 } from "@/lib/dashboard/follow-up-utils";
-import { fetchContactPhone, fetchFollowUps } from "@/lib/dashboard/queries";
+import { fetchContactPhone, fetchFollowUpById } from "@/lib/dashboard/queries";
 import type { FollowUp } from "@/lib/dashboard/types";
 
 /**
@@ -17,10 +17,16 @@ import type { FollowUp } from "@/lib/dashboard/types";
 export function FollowUpReview({
   requestId,
   onClose,
+  onOpenPerson = onClose,
 }: {
   /** The pending request to show, or null when closed. */
   requestId: string | null;
   onClose: () => void;
+  /**
+   * What the person's name does. By default it goes back to the member drawer
+   * this was opened from.
+   */
+  onOpenPerson?: (userId: string) => void;
 }) {
   const admin = useAdmin();
   const [person, setPerson] = useState<FollowUp | null>(null);
@@ -29,9 +35,8 @@ export function FollowUpReview({
     if (!requestId) return;
     let isMounted = true;
 
-    fetchFollowUps(admin)
-      .then(async (followUps) => {
-        const found = followUps.find((followUp) => followUp.id === requestId);
+    fetchFollowUpById(admin, requestId)
+      .then(async (found) => {
         if (!found) return null;
         // Phone numbers are private, so look one up only when the drawer opens.
         const phone = await fetchContactPhone(admin, found.userId).catch(
@@ -70,8 +75,7 @@ export function FollowUpReview({
       }
       onAddToGroup={onClose}
       onArchive={onClose}
-      // Opened from a member drawer: the name goes back to it.
-      onOpenPerson={onClose}
+      onOpenPerson={onOpenPerson}
     />
   );
 }

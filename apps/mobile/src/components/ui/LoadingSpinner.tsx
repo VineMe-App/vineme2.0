@@ -1,8 +1,7 @@
-import React, { useEffect, useRef, useContext } from 'react';
-import { ActivityIndicator, StyleSheet, Animated } from 'react-native';
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
 import { Text } from './Text';
-import { ThemeContext } from '../../theme/provider/ThemeContext';
-import { fadeIn, pulse } from '../../utils/animations';
+import { CircleLoader } from './CircleLoader';
 
 type SpinnerSize = 'small' | 'medium' | 'large';
 
@@ -12,6 +11,7 @@ interface LoadingSpinnerProps {
   message?: string;
   overlay?: boolean;
   testID?: string;
+  accessibilityLabel?: string;
   animated?: boolean;
 }
 
@@ -21,65 +21,26 @@ export function LoadingSpinner({
   message,
   overlay = false,
   testID,
+  accessibilityLabel,
   animated = true,
 }: LoadingSpinnerProps) {
-  // Safely access theme context - won't throw if provider isn't ready
-  const themeContext = useContext(ThemeContext);
-  const spinnerColor =
-    color || themeContext?.theme?.colors?.primary?.[500] || '#ff0083';
-
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-
-  useEffect(() => {
-    if (animated) {
-      // Fade in animation
-      fadeIn(fadeAnim, 300).start();
-
-      // Pulse animation for the container
-      pulse(pulseAnim, 0.98, 1.02, 2000).start();
-    } else {
-      fadeAnim.setValue(1);
-      pulseAnim.setValue(1);
-    }
-  }, [fadeAnim, pulseAnim, animated]);
-
-  const containerStyle = overlay
-    ? [styles.container, styles.overlay]
-    : styles.container;
-
-  const indicatorNativeSize = size === 'small' ? 'small' : 'large';
-  const indicatorStyle =
-    size === 'small'
-      ? styles.indicatorSmall
-      : size === 'medium'
-        ? styles.indicatorMedium
-        : styles.indicatorLarge;
-
   return (
-    <Animated.View
-      style={[
-        containerStyle,
-        animated && {
-          opacity: fadeAnim,
-          transform: [{ scale: pulseAnim }],
-        },
-      ]}
+    <View
+      style={overlay ? [styles.container, styles.overlay] : styles.container}
       testID={testID}
     >
-      <ActivityIndicator
-        size={indicatorNativeSize}
-        color={spinnerColor}
-        style={indicatorStyle}
+      <CircleLoader
+        size={{ small: 20, medium: 32, large: 44 }[size]}
+        color={color}
+        accessibilityLabel={accessibilityLabel}
+        animated={animated}
       />
       {message && (
-        <Animated.View style={animated && { opacity: fadeAnim }}>
-          <Text variant="body" color="secondary" style={styles.message}>
-            {message}
-          </Text>
-        </Animated.View>
+        <Text variant="body" color="secondary" style={styles.message}>
+          {message}
+        </Text>
       )}
-    </Animated.View>
+    </View>
   );
 }
 
@@ -88,18 +49,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: 18, // lg spacing
-  },
-  indicatorSmall: {
-    width: 20,
-    height: 20,
-  },
-  indicatorMedium: {
-    width: 32,
-    height: 32,
-  },
-  indicatorLarge: {
-    width: 44,
-    height: 44,
   },
   overlay: {
     position: 'absolute',

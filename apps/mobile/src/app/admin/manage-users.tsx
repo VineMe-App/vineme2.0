@@ -14,11 +14,7 @@ import { adminServiceWrapper } from '@/services/adminServiceWrapper';
 import { ErrorMessage } from '@/components/ui/ErrorMessage';
 import { UserManagementCard } from '@/components/admin/UserManagementCard';
 import { AdminErrorBoundary } from '@/components/ui/AdminErrorBoundary';
-import {
-  AdminLoadingCard,
-  AdminSkeletonLoader,
-  AdminLoadingList,
-} from '@/components/ui/AdminLoadingStates';
+import { CircleLoader } from '@/components/ui/CircleLoader';
 import { ChurchAdminOnly } from '@/components/ui/RoleBasedRender';
 import { router, useLocalSearchParams } from 'expo-router';
 import { AdminPageLayout } from '@/components/admin/AdminHeader';
@@ -170,150 +166,146 @@ export default function ManageUsersScreen() {
     >
       <AdminErrorBoundary>
         <AdminPageLayout title="Manage Users">
-          {/* Filters */}
-          <View style={styles.filterContainer}>
-            <TouchableOpacity
-              style={[
-                styles.filterButton,
-                filter === 'all' && styles.filterButtonActive,
-              ]}
-              onPress={() => setFilter('all')}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: filter === 'all' }}
-            >
-              <Text
-                style={[
-                  styles.filterButtonText,
-                  filter === 'all' && styles.filterButtonTextActive,
-                ]}
-              >
-                All Users
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.filterButton,
-                filter === 'connected' && styles.filterButtonActive,
-              ]}
-              onPress={() => setFilter('connected')}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: filter === 'connected' }}
-            >
-              <Text
-                style={[
-                  styles.filterButtonText,
-                  filter === 'connected' && styles.filterButtonTextActive,
-                ]}
-              >
-                Connected
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.filterButton,
-                filter === 'unconnected' && styles.filterButtonActive,
-              ]}
-              onPress={() => setFilter('unconnected')}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: filter === 'unconnected' }}
-            >
-              <Text
-                style={[
-                  styles.filterButtonText,
-                  filter === 'unconnected' && styles.filterButtonTextActive,
-                ]}
-              >
-                Unconnected
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.filterButton,
-                filter === 'needs_group_help' && styles.filterButtonActive,
-              ]}
-              onPress={() => setFilter('needs_group_help')}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: filter === 'needs_group_help' }}
-            >
-              <Text
-                style={[
-                  styles.filterButtonText,
-                  filter === 'needs_group_help' &&
-                    styles.filterButtonTextActive,
-                ]}
-              >
-                Needs Help
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Counts indicator */}
-          <View style={styles.countsRow}>
-            <Text style={styles.countsText}>
-              All: {allCount} • Connected: {connectedCount} • Unconnected:{' '}
-              {unconnectedCount} • Needs Help: {needsGroupHelpCount}
-            </Text>
-          </View>
-
           {isLoading ? (
-            <View style={styles.content}>
-              <AdminLoadingCard
-                title="Loading Users"
-                message="Fetching church members and their group participation..."
-              />
-              <AdminLoadingList
-                count={5}
-                showAvatar={true}
-                showActions={false}
-              />
+            <View style={styles.loadingContainer}>
+              <CircleLoader accessibilityLabel="Loading users" />
             </View>
           ) : (
-            <ScrollView
-              style={styles.content}
-              showsVerticalScrollIndicator={false}
-              refreshControl={
-                Platform.OS === 'ios' ? (
-                  <RefreshControl
-                    refreshing={isLoading}
-                    onRefresh={handleRefresh}
-                  />
-                ) : undefined
-              }
-            >
-              {filteredUsers.length === 0 ? (
-                <View style={styles.emptyContainer}>
-                  <Text style={styles.emptyText}>
-                    {filter === 'all'
-                      ? 'No users found'
-                      : filter === 'connected'
-                        ? 'No connected users found'
-                        : filter === 'unconnected'
-                          ? 'No unconnected users found'
-                          : 'No users needing group help found'}
+            <>
+              {/* Filters */}
+              <View style={styles.filterContainer}>
+                <TouchableOpacity
+                  style={[
+                    styles.filterButton,
+                    filter === 'all' && styles.filterButtonActive,
+                  ]}
+                  onPress={() => setFilter('all')}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: filter === 'all' }}
+                >
+                  <Text
+                    style={[
+                      styles.filterButtonText,
+                      filter === 'all' && styles.filterButtonTextActive,
+                    ]}
+                  >
+                    All Users
                   </Text>
-                  <Text style={styles.emptySubtext}>
-                    {filter === 'unconnected'
-                      ? 'All users are connected to groups!'
-                      : filter === 'needs_group_help'
-                        ? 'All users have found suitable groups!'
-                        : 'Users will appear here as they join your church.'}
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.filterButton,
+                    filter === 'connected' && styles.filterButtonActive,
+                  ]}
+                  onPress={() => setFilter('connected')}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: filter === 'connected' }}
+                >
+                  <Text
+                    style={[
+                      styles.filterButtonText,
+                      filter === 'connected' && styles.filterButtonTextActive,
+                    ]}
+                  >
+                    Connected
                   </Text>
-                </View>
-              ) : (
-                <View style={styles.usersList}>
-                  {filteredUsers.map((user) => (
-                    <UserManagementCard
-                      key={user.id}
-                      user={user}
-                      onPress={() => handleUserPress(user.id)}
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.filterButton,
+                    filter === 'unconnected' && styles.filterButtonActive,
+                  ]}
+                  onPress={() => setFilter('unconnected')}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: filter === 'unconnected' }}
+                >
+                  <Text
+                    style={[
+                      styles.filterButtonText,
+                      filter === 'unconnected' && styles.filterButtonTextActive,
+                    ]}
+                  >
+                    Unconnected
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.filterButton,
+                    filter === 'needs_group_help' && styles.filterButtonActive,
+                  ]}
+                  onPress={() => setFilter('needs_group_help')}
+                  accessibilityRole="tab"
+                  accessibilityState={{
+                    selected: filter === 'needs_group_help',
+                  }}
+                >
+                  <Text
+                    style={[
+                      styles.filterButtonText,
+                      filter === 'needs_group_help' &&
+                        styles.filterButtonTextActive,
+                    ]}
+                  >
+                    Needs Help
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Counts indicator */}
+              <View style={styles.countsRow}>
+                <Text style={styles.countsText}>
+                  All: {allCount} • Connected: {connectedCount} • Unconnected:{' '}
+                  {unconnectedCount} • Needs Help: {needsGroupHelpCount}
+                </Text>
+              </View>
+
+              <ScrollView
+                style={styles.content}
+                showsVerticalScrollIndicator={false}
+                refreshControl={
+                  Platform.OS === 'ios' ? (
+                    <RefreshControl
+                      refreshing={isLoading}
+                      onRefresh={handleRefresh}
                     />
-                  ))}
-                </View>
-              )}
-            </ScrollView>
+                  ) : undefined
+                }
+              >
+                {filteredUsers.length === 0 ? (
+                  <View style={styles.emptyContainer}>
+                    <Text style={styles.emptyText}>
+                      {filter === 'all'
+                        ? 'No users found'
+                        : filter === 'connected'
+                          ? 'No connected users found'
+                          : filter === 'unconnected'
+                            ? 'No unconnected users found'
+                            : 'No users needing group help found'}
+                    </Text>
+                    <Text style={styles.emptySubtext}>
+                      {filter === 'unconnected'
+                        ? 'All users are connected to groups!'
+                        : filter === 'needs_group_help'
+                          ? 'All users have found suitable groups!'
+                          : 'Users will appear here as they join your church.'}
+                    </Text>
+                  </View>
+                ) : (
+                  <View style={styles.usersList}>
+                    {filteredUsers.map((user) => (
+                      <UserManagementCard
+                        key={user.id}
+                        user={user}
+                        onPress={() => handleUserPress(user.id)}
+                      />
+                    ))}
+                  </View>
+                )}
+              </ScrollView>
+            </>
           )}
         </AdminPageLayout>
       </AdminErrorBoundary>

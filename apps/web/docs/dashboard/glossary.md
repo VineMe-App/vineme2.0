@@ -51,7 +51,7 @@ Lines marked **Decision needed** are recommendations waiting for sign-off. The m
 | Left | Was added and has since left (status `inactive`). |
 | Archived | Closed with a reason (status `archived`). |
 | Resolved | Added or Archived. |
-| Archive reasons | No longer interested, Not contactable, Not suitable for group, Group at capacity, and any others where the app defines them. Read the list from that definition; never keep a second copy. |
+| Archive reasons | No longer interested, Not contactable, Not suitable for group, Group at capacity, and any others where the app defines them (`ARCHIVE_REASONS` in `apps/mobile/src/components/groups/ArchiveRequestModal.tsx`). Read the list from that definition. Until both apps use `@vineme/shared`, the dashboard keeps one copy in `lib/dashboard/archive-reasons.ts`, and a test fails if the two differ. |
 | Last action | The latest of: a stage moving forward (by a leader or clergy), a status change, a leader's note (`note_type` `manual`; the type doesn't prove who wrote it, since some manual notes come from people who aren't leaders of that group, and DEV-7 records who and in what role), or a clergy note marked "spoken to them". Other clergy notes don't count, so a note alone can't make an untouched request look on track. Counted in calendar days. |
 | Clergy note | A note added by clergy in the dashboard (FU-6), stored with its own note type so it never counts as a leader's note. It can be marked "spoken to them", which resets the clock without changing the stage. |
 
@@ -120,13 +120,12 @@ Every pending request is in one of three follow-up states, which add up to all p
 
 `reference/follow-ups.sql` holds the agreed logic, in its `follow_up` column.
 
-**Card wording.** Cards say what happened and when, in plain words, and never count days past a limit:
+**Card wording.** Cards sit under a heading with their stage, so each one only says how long it has been, in plain words. It never counts days past a limit:
 
 - Not contacted: "No contact in 5 days", counted from the request ("Requested today" on the first day)
-- Reached out: "Reached out today", "Reached out yesterday", "Reached out 3 days ago"
-- Spoken to and Attended: the same pattern
+- Reached out, Spoken to and Attended: "Updated today", "Updated yesterday", "Updated 3 days ago"
 
-The time comes from the stage date. If a later note or contact has reset the clock, the card adds it: "Reached out 12 days ago, updated 3 days ago". Cards don't say when the next contact is due; the page shows each stage's limit instead.
+"Updated" counts from the stage date, or from a later note or contact if that has reset the clock. If neither was recorded, the card says "Date not recorded". Cards don't say when the next contact is due; the guide on the page explains each stage's limit instead.
 
 ## Measures on Insights
 
@@ -156,6 +155,8 @@ Stage dates only exist from 7 January 2026, when the app started recording stage
 
 This answers a different question from needs attention. Needs attention asks "is this request slipping right now?" Followed up in time asks "how quickly did we get people through?" Never use one name for both.
 
+**Groups scorecard** (the Groups tab). One row per active group, with a **Whole church** row at the top. The Whole church row adds up the groups' requests, members and needs attention, and its three measures are the church's own figures, worked out exactly as on the Team tab. A group's measure is **Below church average** when it's lower than the Whole church figure; groups with fewer than 5 requests in the period are never marked, because small numbers swing a long way. Only two kinds of cell are tinted: any requests needing attention now (red), and a measure below church average (amber). There are no ranks.
+
 **Connected rate** (the Results tab headline). Of people who requested, the share who are connected, counted in people, not requests. On 22 October 2026 that was 182 of 259 (70%).
 
 **Plugged-in rate** (the Results tab). Of people who are connected, the share who were added to a group, including those who've since left.
@@ -166,11 +167,11 @@ This answers a different question from needs attention. Needs attention asks "is
 
 | Term | Meaning |
 | --- | --- |
-| At capacity / Taking new members | From `groups.at_capacity`, set by the leader. |
-| Closed groups | A group is closed when `groups.status = 'closed'`. Left out of every group count and filter, including the total, At capacity and Taking new members. A closed group never counts as at capacity, whatever its `at_capacity` flag says. They only appear in the Closed view (GRP-3). |
+| At capacity / Has space | From `groups.at_capacity`, set by the leader. |
+| Closed groups | A group is closed when `groups.status = 'closed'`. Left out of every group count and filter, including the total, At capacity and Has space. A closed group never counts as at capacity, whatever its `at_capacity` flag says. They only appear in the Closed view (GRP-3). |
 | Group status | Stored in `groups.status`: `approved` (shown as Active), `closed`, `pending` or `denied`. `pending` (awaiting approval) is the default for a new group, so pending approval already exists in the data; DEV-3 builds the approval flow. |
 | Leaders | Every active leader of the group, not just the first. |
-| Badge | On a group card: how many of its requests need attention, in red. If none do but some are pending, the pending count in a neutral colour. Groups are listed with the most needing attention first, on Groups and on Follow-ups. |
+| Follow-up counts | On a group card: how many of its pending requests need attention, are on track or need first contact, each with a coloured dot. Empty states are left out, and a group with nobody waiting shows nothing. Groups are listed with the most needing attention first, then the most pending, on Groups and on Follow-ups. |
 | Members (of a group) | People in the group now: active memberships, leaders included. |
 
 ## Colours
@@ -180,11 +181,12 @@ This answers a different question from needs attention. Needs attention asks "is
 | Needs attention | Red | `--chart-needs-attention` (`--destructive`) |
 | On track | Green (emerald) | `--chart-on-track` (`--success`) |
 | Needs first contact | Grey lilac `#A79FAD`, neither red nor green | `--chart-needs-first-contact` |
-| Not contacted | Lavender `#D9B8E8` | `--chart-stage-1` |
-| Reached out | Plum `#9A569F` | `--chart-stage-2` |
-| Spoken to | Soft pink `#FE7EA7` | `--chart-stage-3` |
-| Attended | Joyful Flame `#FF0083` | `--chart-stage-4` |
-| Archived | Purple-grey `#7D7489` | `--chart-archived` |
-| No requests | Pale lilac `#E6E1EC` | `--chart-no-requests` |
+| Not contacted | Blackberry `#41223D`, or Blush `#FFE8EA` on dark | `--chart-stage-1`, `--chart-stage-1-on-dark` |
+| Reached out | Plum `#A4519C` | `--chart-stage-2` |
+| Spoken to | Orchid `#D989D8` | `--chart-stage-3` |
+| Attended | Soft pink `#FF75A3` | `--chart-stage-4` |
+| Left | Raspberry `#B1105B` | `--chart-left` |
+| Archived | Mauve grey `#8C6E89` | `--chart-archived` |
+| No requests | Thistle `#CDBCCE` | `--chart-no-requests` |
 
-The chart palette (DEV-10) is set in the root `DESIGN.md` ("Chart colours") and stored as tokens in `.admin-theme` in `app/globals.css`. Each colour is the same in light and dark mode. Never hard-code a chart colour.
+The chart palette (DEV-10) is set in the root `DESIGN.md` ("Chart colours") and stored as tokens in `.admin-theme` in `app/globals.css`. Only Not contacted changes between light and dark. Never hard-code a chart colour.

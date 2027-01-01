@@ -101,13 +101,37 @@ export const parseDeepLink = (url: string): DeepLinkData | null => {
 
     const segments = path.split('/').filter(Boolean);
 
-    // Handle auth links: vineme://auth/verify-email
+    // Extract hash fragment params (e.g. Supabase tokens delivered via Universal/App Links)
+    const mergedParams: Record<string, any> = { ...(queryParams ?? {}) };
+    const hashIndex = url.indexOf('#');
+    if (hashIndex !== -1) {
+      const hashFragment = url.slice(hashIndex + 1);
+      const hashParams = new URLSearchParams(hashFragment);
+      hashParams.forEach((value, key) => {
+        if (mergedParams[key] === undefined) {
+          mergedParams[key] = value;
+        }
+      });
+    }
+    const resolvedParams =
+      Object.keys(mergedParams).length > 0 ? mergedParams : undefined;
+
+    // Handle auth links: vineme://auth/verify-email or https://vineme.app/auth/verify-email
     if (segments.length >= 2 && segments[0] === 'auth') {
       const [, id] = segments;
       return {
         type: 'auth',
         id,
-        params: queryParams ?? undefined,
+        params: resolvedParams,
+      };
+    }
+
+    // Handle legacy HTTPS App Link path: https://vineme.app/verify-email
+    if (segments.length >= 1 && segments[0] === 'verify-email') {
+      return {
+        type: 'auth',
+        id: 'verify-email',
+        params: resolvedParams,
       };
     }
 

@@ -90,6 +90,18 @@ export const followUpStates = {
   },
 } satisfies Record<string, Term>;
 
+/**
+ * Each stage's time limit in days, as in the glossary's "Follow-up states and
+ * time limits" table and `dashboard_requests.limit_days`. Shown as a key on
+ * Follow-ups, because the cards don't show due dates.
+ */
+export const stageLimits = [
+  { stage: stages.notContacted.label, days: 6, from: "the request" },
+  { stage: stages.reachedOut.label, days: 10, from: "the last action" },
+  { stage: stages.spokenTo.label, days: 14, from: "the last action" },
+  { stage: followUpStates.attendedNotAdded.label, days: 30, from: "the last action" },
+] as const;
+
 /** "Needs attention" agreeing with a count: "Needs attention" for 1, "Need attention" otherwise. */
 export function needsAttentionLabel(count: number): string {
   const label = followUpStates.needsAttention.label;
@@ -99,6 +111,17 @@ export function needsAttentionLabel(count: number): string {
 /** The same, to follow a count in a sentence: "1 needs attention", "2 need attention". */
 export function needsAttentionAfter(count: number): string {
   return needsAttentionLabel(count).toLowerCase();
+}
+
+/** A follow-up state in words after its count: "2 need first contact", "1 on track". */
+export function followUpStateAfter(
+  state: "needs_attention" | "on_track" | "needs_first_contact",
+  count: number,
+): string {
+  if (state === "needs_attention") return needsAttentionAfter(count);
+  if (state === "on_track") return followUpStates.onTrack.label.toLowerCase();
+  const label = followUpStates.needsFirstContact.label.toLowerCase();
+  return count === 1 ? label : label.replace(/^needs\b/, "need");
 }
 
 /** Where each person who has requested has got to, decided by their best request. */
@@ -196,7 +219,7 @@ export const groupTerms = {
     description: "The leader has marked the group full (`groups.at_capacity`).",
   },
   takingNewMembers: {
-    label: "Taking new members",
+    label: "Has space",
     description: "The group isn't marked at capacity.",
   },
   members: {
@@ -249,6 +272,20 @@ export const inTimeMeasures = {
     stage: stages.attended,
   },
 } satisfies Record<string, Term & { limitDays: number; stage: Term }>;
+
+/** The Groups scorecard on Insights: how a group compares with the church. */
+export const groupsScorecard = {
+  wholeChurch: {
+    label: "Whole church",
+    description:
+      "Every active group added up. Its measures are the church's own figures, the same as on the Team tab.",
+  },
+  belowChurchAverage: {
+    label: "Below church average",
+    description:
+      "A measure lower than the whole church's. Groups with too few requests to compare are left out.",
+  },
+} satisfies Record<string, Term>;
 
 /** How a request counts towards a followed up in time measure, from the glossary. */
 export const inTimeCounting: { happened: string; counts: string; result: string }[] = [

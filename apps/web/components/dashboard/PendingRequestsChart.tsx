@@ -1,7 +1,8 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { usePageState } from "@/lib/dashboard/session";
+import { ChartBarIcon, Table2Icon } from "lucide-react";
+import { useLayoutEffect, useRef } from "react";
 import {
   Card,
   CardAction,
@@ -20,15 +21,16 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs";
 import { getFollowUpStage } from "@/lib/dashboard/follow-up-utils";
-import type { FollowUp } from "@/lib/dashboard/types";
+import type { PendingRequestChartItem } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
 import { followUpStates, stages as stageTerms } from "@/lib/dashboard/terms";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export type PendingChartView = "stage" | "follow-up";
 
 type Series = { id: string; label: string; color: string };
 
-/** Stages in journey order, coloured from the chart palette (pale = earliest). */
+/** Stages in journey order, coloured from the chart palette. */
 const stageSeries: Series[] = [
   { id: "not-reached", label: stageTerms.notContacted.label, color: "var(--chart-stage-1)" },
   { id: "reached-out", label: stageTerms.reachedOut.label, color: "var(--chart-stage-2)" },
@@ -45,16 +47,21 @@ const followUpSeries: Series[] = [
 
 const views: Record<
   PendingChartView,
-  { label: string; description: string; series: Series[]; seriesOf: (person: FollowUp) => string }
+  {
+    label: string;
+    description: string;
+    series: Series[];
+    seriesOf: (person: PendingRequestChartItem) => string;
+  }
 > = {
   stage: {
-    label: "By stage",
+    label: "Stage",
     description: "Where each person waiting to join a group has got to.",
     series: stageSeries,
     seriesOf: getFollowUpStage,
   },
   "follow-up": {
-    label: "By follow-up state",
+    label: "Follow-up",
     description:
       "Which groups have requests slipping. The groups with the most needing attention are at the top.",
     series: followUpSeries,
@@ -68,7 +75,10 @@ type GroupRow = {
   counts: Record<string, number>;
 };
 
-export function buildRows(people: FollowUp[], view: PendingChartView): GroupRow[] {
+export function buildRows(
+  people: PendingRequestChartItem[],
+  view: PendingChartView,
+): GroupRow[] {
   const { series, seriesOf } = views[view];
   const rows = new Map<string, GroupRow>();
   for (const person of people) {
@@ -142,11 +152,11 @@ export function PendingRequestsChart({
   people,
   hasError,
 }: {
-  people: FollowUp[] | null;
+  people: PendingRequestChartItem[] | null;
   hasError: boolean;
 }) {
-  const [showTable, setShowTable] = useState(false);
-  const [view, setView] = useState<PendingChartView>("stage");
+  const [showTable, setShowTable] = usePageState("chart.showTable", false);
+  const [view, setView] = usePageState<PendingChartView>("chart.view", "stage");
   const { snapshot, register } = useRowReorder(view);
   const { series: stages, description } = views[view];
   const rows = people ? buildRows(people, view) : [];
@@ -177,21 +187,28 @@ export function PendingRequestsChart({
                 ))}
               </TabsList>
             </Tabs>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setShowTable((current) => !current)}
+            <Tabs
+              value={showTable ? "table" : "chart"}
+              onValueChange={(next) => setShowTable(next === "table")}
             >
-              {showTable ? "View as chart" : "View as table"}
-            </Button>
+              <TabsList aria-label="View as">
+                <TabsTab value="chart" aria-label="View as chart" title="View as chart">
+                  <ChartBarIcon aria-hidden />
+                </TabsTab>
+                <TabsTab value="table" aria-label="View as table" title="View as table">
+                  <Table2Icon aria-hidden />
+                </TabsTab>
+              </TabsList>
+            </Tabs>
           </CardAction>
         ) : null}
       </CardHeader>
       <CardPanel>
         {hasError ? (
-          <p className="text-muted-foreground">
-            We could not load the requests. Refresh to try again.
-          </p>
+          <Alert variant="error" className="">
+            <AlertTitle>We could not load the requests</AlertTitle>
+            <AlertDescription>Refresh to try again.</AlertDescription>
+          </Alert>
         ) : !people ? (
           <p className="text-muted-foreground">Loading...</p>
         ) : rows.length === 0 ? (
@@ -212,7 +229,7 @@ export function PendingRequestsChart({
                 >
                   <span
                     aria-hidden
-                    className="size-3 rounded-[3px]"
+                    className="size-3 shrink-0 rounded-full"
                     style={{ background: stage.color }}
                   />
                   {stage.label}

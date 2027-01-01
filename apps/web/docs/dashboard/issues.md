@@ -923,12 +923,12 @@ Number: #40
 
 **What to do**
 - One table, one row per group: requests, members, needs attention now, and the three Team measures.
-- Sortable by any column, with a small rank number in each cell and shading like the Metabase tables.
-- Show the count next to every percentage, and grey out groups with fewer than 5 requests in the period.
+- Sortable by any column. ~~A small rank number in each cell and shading like the Metabase tables.~~ Replaced by #441: no ranks or graded shading. A "Whole church" row sits at the top, and only cells worth a look are tinted (any requests needing attention, or a measure below the church's), with the reason in words on hover.
+- Each measure cell shows one number, the percentage, with its count ("11 of 18") on a smaller line below. Grey out groups with fewer than 5 requests in the period, and never mark them below average.
 - Add a "See stats" button to the group drawer that opens this tab, filtered to that group.
 - The three measures use the same counting rule as the Team tab (INS-4), and show how many requests each one is based on.
 - Head the tab "How are our groups doing?", framed as where to offer support. It isn't a league table: the leaders are volunteers.
-- Clicking a measure's column heading opens a bar chart of that measure across groups, sorted, with each bar showing its count. Clicking again closes it.
+- Clicking a measure's column heading opens a bar chart of that measure across groups, sorted, with each bar showing its count. Clicking again closes it. (Since #441 a "Chart" toggle in the table card's header picks the measure, because icons in the headings didn't look clickable; headings only sort. Reached out is on show by default, so there is always a chart under the table.)
 
 **Done when**
 - Clergy can spot which groups need support, without small numbers misleading them.

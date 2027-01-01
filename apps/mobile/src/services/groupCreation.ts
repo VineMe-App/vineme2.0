@@ -1,9 +1,5 @@
 import { supabase } from './supabase';
 import { permissionService } from './permissions';
-import {
-  triggerGroupRequestSubmittedNotification,
-  triggerJoinRequestReceivedNotification,
-} from './notifications';
 import { groupMembershipNotesService } from './groupMembershipNotes';
 import type { Group, GroupMembership } from '../types/database';
 import type {
@@ -11,7 +7,6 @@ import type {
   UpdateGroupData,
   AdminServiceResponse,
 } from './admin';
-import { getFullName } from '@/utils/name';
 
 /**
  * Service for group creation and leader management
@@ -174,25 +169,6 @@ export class GroupCreationService {
           data: null,
           error: new Error('Group created but failed to fetch details'),
         };
-      }
-
-      // Get creator name for notification
-      const { data: creator } = await supabase
-        .from('users')
-        .select('first_name, last_name')
-        .eq('id', creatorId)
-        .single();
-
-      // Send enhanced notification to church admins
-      if (creator) {
-        await triggerGroupRequestSubmittedNotification({
-          groupId: group.id,
-          groupTitle: group.title,
-          creatorId: creatorId,
-          creatorName: getFullName(creator),
-          churchId: groupData.church_id,
-          serviceId: groupData.service_id,
-        });
       }
 
       return { data: group, error: null };
@@ -812,35 +788,6 @@ export class GroupCreationService {
 
       if (error) {
         return { data: null, error: new Error(error.message) };
-      }
-
-      // Get requester and group info for notification
-      const [requesterResult, groupResult] = await Promise.all([
-        supabase
-          .from('users')
-          .select('first_name, last_name')
-          .eq('id', userId)
-          .single(),
-        supabase.from('groups').select('title').eq('id', groupId).single(),
-      ]);
-
-      // Send enhanced notification to group leaders
-      if (requesterResult.data && groupResult.data) {
-        // Collect leaderIds for the trigger
-        const { data: leaders } = await supabase
-          .from('group_memberships')
-          .select('user_id')
-          .eq('group_id', groupId)
-          .eq('role', 'leader')
-          .eq('status', 'active');
-        const leaderIds = (leaders || []).map((l) => l.user_id);
-        await triggerJoinRequestReceivedNotification({
-          groupId,
-          groupTitle: groupResult.data.title,
-          requesterId: userId,
-          requesterName: getFullName(requesterResult.data) || 'A member',
-          leaderIds,
-        });
       }
 
       // TODO: Store contact consent and message in a separate table

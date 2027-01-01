@@ -50,7 +50,65 @@
     </div>
 
     <script>
-        // Handle SendGrid tracking URLs - extract the final destination
+        function sanitizeRedirectPath(value) {
+            if (typeof value !== 'string') {
+                return null;
+            }
+            if (
+                !value.startsWith('/') ||
+                value.startsWith('//') ||
+                value.startsWith('/\\') ||
+                /[\u0000-\u001f\u007f]/.test(value)
+            ) {
+                return null;
+            }
+            return value;
+        }
+
+        function renderFallback(deepLink) {
+            const container = document.createElement('div');
+            container.className = 'container';
+
+            const heading = document.createElement('h1');
+            heading.textContent = 'Open VineMe App';
+            container.appendChild(heading);
+
+            const intro = document.createElement('p');
+            intro.textContent = "If the app didn't open automatically, please:";
+            container.appendChild(intro);
+
+            const steps = document.createElement('ol');
+            steps.style.textAlign = 'left';
+            steps.style.maxWidth = '400px';
+            steps.style.margin = '1rem auto';
+
+            [
+                'Make sure you have the VineMe app installed',
+                'Tap the button below to open the app',
+                'Or copy this link and open it manually',
+            ].forEach((stepText) => {
+                const item = document.createElement('li');
+                item.textContent = stepText;
+                steps.appendChild(item);
+            });
+            container.appendChild(steps);
+
+            const link = document.createElement('a');
+            link.setAttribute('href', deepLink);
+            link.textContent = 'Open VineMe App';
+            link.style.display = 'inline-block';
+            link.style.marginTop = '1rem';
+            link.style.padding = '0.75rem 1.5rem';
+            link.style.background = '#fff';
+            link.style.color = '#667eea';
+            link.style.textDecoration = 'none';
+            link.style.borderRadius = '8px';
+            link.style.fontWeight = '600';
+            container.appendChild(link);
+
+            document.body.replaceChildren(container);
+        }
+
         function extractFinalUrl() {
             const urlParams = new URLSearchParams(window.location.search);
             const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
@@ -61,81 +119,42 @@
                     urlParams.set(key, value);
                 }
             });
-            
-            // Check if this is a SendGrid tracking URL
-            // SendGrid tracking URLs have 'upn' parameter and redirect to final URL
-            const upn = urlParams.get('upn');
-            
-            if (upn) {
-                // This is a SendGrid tracking URL, try to extract the final destination
-                // SendGrid typically redirects, so we'll wait for the redirect or check hash
-                // For now, we'll check if there's a redirect parameter or try to follow the redirect
-                const redirectUrl = urlParams.get('redirect') || urlParams.get('url');
-                if (redirectUrl) {
-                    // Decode and redirect to the final URL
-                    try {
-                        const decoded = decodeURIComponent(redirectUrl);
-                        window.location.href = decoded;
-                        return;
-                    } catch (e) {
-                        console.error('Error decoding redirect URL:', e);
-                    }
-                }
-            }
-            
-            // Extract query parameters from URL (either direct or after SendGrid redirect)
+
+            // Extract query parameters from URL
             const accessToken = urlParams.get('access_token');
             const refreshToken = urlParams.get('refresh_token');
-            const redirect = urlParams.get('redirect');
+            const redirect = sanitizeRedirectPath(urlParams.get('redirect'));
             const email = urlParams.get('email');
             const type = urlParams.get('type');
-            
+
             // Build the deep link URL
             let deepLink = 'vineme://auth/verify-email';
             const params = new URLSearchParams();
-            
+
             if (accessToken) params.append('access_token', accessToken);
             if (refreshToken) params.append('refresh_token', refreshToken);
             if (redirect) params.append('redirect', redirect);
             if (email) params.append('email', email);
             if (type) params.append('type', type);
-            
+
             const queryString = params.toString();
             if (queryString) {
                 deepLink += '?' + queryString;
             }
-            
+
             // Try to open the app via deep link
             function openApp() {
-                // Try deep link first
                 window.location.href = deepLink;
-                
+
                 // Fallback: if app doesn't open within 2 seconds, show instructions
                 setTimeout(() => {
-                    document.body.innerHTML = `
-                        <div class="container">
-                            <h1>Open VineMe App</h1>
-                            <p>If the app didn't open automatically, please:</p>
-                            <ol style="text-align: left; max-width: 400px; margin: 1rem auto;">
-                                <li>Make sure you have the VineMe app installed</li>
-                                <li>Tap the button below to open the app</li>
-                                <li>Or copy this link and open it manually</li>
-                            </ol>
-                            <a href="${deepLink}" style="display: inline-block; margin-top: 1rem; padding: 0.75rem 1.5rem; background: #fff; color: #667eea; text-decoration: none; border-radius: 8px; font-weight: 600;">Open VineMe App</a>
-                        </div>
-                    `;
+                    renderFallback(deepLink);
                 }, 2000);
             }
-            
-            // Start the redirect process
+
             openApp();
         }
-        
-        // Wait a moment for SendGrid to redirect, then extract final URL
-        // SendGrid tracking URLs typically redirect immediately
-        setTimeout(extractFinalUrl, 100);
-        
-        // Also try immediately in case we're already at the final URL
+
         extractFinalUrl();
     </script>
 </body>

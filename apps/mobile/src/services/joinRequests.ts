@@ -1,12 +1,6 @@
 import { supabase } from './supabase';
 import { permissionService } from './permissions';
 import { groupMembershipNotesService } from './groupMembershipNotes';
-import {
-  triggerJoinRequestApprovedNotification,
-  triggerJoinRequestDeniedNotification,
-  triggerJoinRequestReceivedNotification,
-  triggerNewGroupReferralAcceptedNotification,
-} from './notifications';
 import { getFullName } from '../utils/name';
 import type {
   GroupJoinRequest,
@@ -130,50 +124,6 @@ export class JoinRequestService {
 
       if (error) {
         return { data: null, error: new Error(error.message) };
-      }
-
-      // Fire notifications to active leaders of this group
-      try {
-        // Fetch requester name and group title
-        const [requesterRes, groupRes] = await Promise.all([
-          supabase
-            .from('users')
-            .select('first_name, last_name')
-            .eq('id', requestData.user_id)
-            .single(),
-          supabase
-            .from('groups')
-            .select('title')
-            .eq('id', requestData.group_id)
-            .single(),
-        ]);
-
-        if (requesterRes.data && groupRes.data) {
-          const requesterName = getFullName(requesterRes.data) || 'A member';
-          const { data: leaders } = await supabase
-            .from('group_memberships')
-            .select('user_id')
-            .eq('group_id', requestData.group_id)
-            .eq('role', 'leader')
-            .eq('status', 'active');
-
-          const leaderIds = (leaders || []).map((l) => l.user_id);
-
-          if (leaderIds.length > 0) {
-            await triggerJoinRequestReceivedNotification({
-              groupId: requestData.group_id,
-              groupTitle: groupRes.data.title,
-              requesterId: requestData.user_id,
-              requesterName,
-              leaderIds,
-            });
-          }
-        }
-      } catch (notifyErr) {
-        console.error(
-          'Failed to trigger join request notifications:',
-          notifyErr
-        );
       }
 
       return { data, error: null };
@@ -449,63 +399,6 @@ export class JoinRequestService {
         if (__DEV__) console.warn('Failed to create approval note:', noteError);
       }
 
-      // Notify requester of approval
-      try {
-        const [groupRes, userRes] = await Promise.all([
-          supabase
-            .from('groups')
-            .select('id, title')
-            .eq('id', membershipRecord.group_id)
-            .single(),
-          supabase
-            .from('users')
-            .select('id, first_name, last_name')
-            .eq('id', membershipRecord.user_id)
-            .single(),
-        ]);
-
-        // Get approver name
-        let approvedByName: string | undefined;
-        const { data: approver } = await supabase
-          .from('users')
-          .select('first_name, last_name')
-          .eq('id', approverId)
-          .single();
-        approvedByName = getFullName(approver) || undefined;
-
-        if (groupRes.data && userRes.data && approvedByName) {
-          await triggerJoinRequestApprovedNotification({
-            groupId: groupRes.data.id,
-            groupTitle: groupRes.data.title,
-            requesterId: userRes.data.id,
-            approvedByName,
-          });
-
-          if (membershipRecord.referral_id) {
-            const { data: referralData } = await supabase
-              .from('referrals')
-              .select('referred_by_user_id')
-              .eq('id', membershipRecord.referral_id)
-              .single();
-
-            const referredUserName = getFullName(userRes.data);
-
-            if (referralData) {
-              await triggerNewGroupReferralAcceptedNotification({
-                referrerId: referralData.referred_by_user_id,
-                referredUserId: userRes.data.id,
-                referredUserName,
-                approvedByName,
-                groupTitle: groupRes.data.title,
-                groupId: groupRes.data.id,
-              });
-            }
-          }
-        }
-      } catch (e) {
-        if (__DEV__) console.warn('Failed to trigger approval notification', e);
-      }
-
       return { data: membership, error: null };
     } catch (error) {
       return {
@@ -668,38 +561,6 @@ export class JoinRequestService {
         );
       } catch (noteError) {
         if (__DEV__) console.warn('Failed to create archived note:', noteError);
-      }
-
-      // Notify requester of denial
-      try {
-        const [groupRes, userRes, declinerRes] = await Promise.all([
-          supabase
-            .from('groups')
-            .select('id, title')
-            .eq('id', membershipRecord.group_id)
-            .single(),
-          supabase
-            .from('users')
-            .select('id, first_name, last_name')
-            .eq('id', membershipRecord.user_id)
-            .single(),
-          supabase
-            .from('users')
-            .select('first_name, last_name')
-            .eq('id', declinerId)
-            .single(),
-        ]);
-        const deniedByName = getFullName(declinerRes?.data) || 'A group leader';
-        if (groupRes.data && userRes.data) {
-          await triggerJoinRequestDeniedNotification({
-            groupId: groupRes.data.id,
-            groupTitle: groupRes.data.title,
-            requesterId: userRes.data.id,
-            deniedByName,
-          });
-        }
-      } catch (e) {
-        if (__DEV__) console.warn('Failed to trigger denial notification', e);
       }
 
       return { data: true, error: null };

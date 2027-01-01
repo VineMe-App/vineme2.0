@@ -10,6 +10,7 @@ import { AuthButton } from '@/components/auth/AuthButton';
 import { Text } from '@/components/ui/Text';
 import { useRouter } from 'expo-router';
 import { AuthHeroLogo } from '@/components/auth/AuthHeroLogo';
+import { LEGAL_URLS } from '@/utils/constants';
 
 export default function WelcomeScreen() {
   const router = useRouter();
@@ -49,22 +50,14 @@ export default function WelcomeScreen() {
           By continuing, you agree to our{' '}
           <Text
             style={styles.footerLink}
-            onPress={() =>
-              Linking.openURL(
-                'https://hexagonal-aunt-16f.notion.site/VineMe-T-Cs-40a1160f674f4e87837f70e8513b558a'
-              )
-            }
+            onPress={() => Linking.openURL(LEGAL_URLS.terms)}
           >
             Terms of Service
           </Text>{' '}
           and{' '}
           <Text
             style={styles.footerLink}
-            onPress={() =>
-              Linking.openURL(
-                'https://hexagonal-aunt-16f.notion.site/VineMe-Privacy-Policy-1b7eccb261fd4a4fa053f8c5d09bd7ca'
-              )
-            }
+            onPress={() => Linking.openURL(LEGAL_URLS.privacyPolicy)}
           >
             Privacy Policy
           </Text>

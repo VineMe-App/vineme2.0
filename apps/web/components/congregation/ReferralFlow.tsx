@@ -18,18 +18,18 @@ const steps = [
 
 export default function ReferralFlow() {
   return (
-    <section id="referral" className="bg-brand-dark/5 px-5 pb-14 pt-8 sm:px-6 lg:pb-18 lg:pt-16">
+    <section id="referral" className="bg-foreground/5 px-5 pb-14 pt-8 sm:px-6 lg:pb-18 lg:pt-16">
       <div className="mx-auto w-full max-w-6xl text-center">
-        <h2 className="font-heading text-4xl font-black text-brand-dark sm:text-5xl">
+        <h2 className="font-heading text-4xl font-black text-foreground sm:text-5xl">
           Let&apos;s make a big church feel small.
         </h2>
-        <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-brand-dark/65">
+        <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-foreground/65">
           Get plugged in. Get someone else plugged in.
         </p>
         <div className="mt-14 grid gap-10 md:grid-cols-3">
           {steps.map((step, index) => (
             <div key={step.title} className="relative">
-              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-lg bg-brand-dark/5 text-brand-pink">
+              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-lg bg-foreground/5 text-brand-pink">
                 <svg
                   viewBox="0 0 24 24"
                   aria-hidden="true"
@@ -43,10 +43,10 @@ export default function ReferralFlow() {
                   {step.icon}
                 </svg>
               </div>
-              <h3 className="mt-8 text-2xl font-black text-brand-dark">
+              <h3 className="mt-8 text-2xl font-black text-foreground">
                 {index + 1}. {step.title}
               </h3>
-              <p className="mt-4 leading-7 text-brand-dark/65">{step.text}</p>
+              <p className="mt-4 leading-7 text-foreground/65">{step.text}</p>
               {index < steps.length - 1 ? (
                 <div className="absolute right-[-18%] top-10 hidden h-px w-24 bg-brand-pink/15 md:block" />
               ) : null}

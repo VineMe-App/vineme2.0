@@ -1,10 +1,18 @@
 "use client";
 
+import { usePageState } from "@/lib/dashboard/session";
+import { useRememberFilters } from "@/lib/dashboard/session";
+import {
+  DashboardLoader,
+  usePageLoader,
+} from "@/components/dashboard/DashboardLoader";
 import { XIcon } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Accordion } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs";
+import { FollowUpGuide } from "@/components/dashboard/FollowUpGuide";
 import {
   FollowUpLeaderSection,
   FollowUpSection,
@@ -12,9 +20,9 @@ import {
 } from "@/components/dashboard/FollowUpSection";
 import { FollowUpSheet } from "@/components/dashboard/FollowUpSheet";
 import { MemberSheetById } from "@/components/dashboard/MemberSheet";
-import { Card, CardPanel } from "@/components/ui/card";
 import {
   addFollowUpNote,
+  compareByAttention,
   compareByUrgency,
   getFollowUpSection,
   getFollowUpStage,
@@ -24,7 +32,11 @@ import {
 } from "@/lib/dashboard/follow-up-utils";
 import { useAdmin } from "@/lib/dashboard/admin-context";
 import { fetchContactPhone, fetchFollowUps } from "@/lib/dashboard/queries";
-import type { FollowUp, FollowUpState, FollowUpStep } from "@/lib/dashboard/types";
+import type {
+  FollowUp,
+  FollowUpState,
+  FollowUpStep,
+} from "@/lib/dashboard/types";
 import { useDashboardQuery } from "@/lib/dashboard/use-dashboard-query";
 import { cn } from "@/lib/utils";
 import { DashboardPage } from "@/components/dashboard/DashboardPage";
@@ -34,6 +46,7 @@ import {
   needsAttentionLabel,
   stages as stageTerms,
 } from "@/lib/dashboard/terms";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const stages: (StageMeta & { note: string })[] = [
   {
@@ -65,7 +78,7 @@ const stages: (StageMeta & { note: string })[] = [
 export default function FollowUpsPage() {
   // useSearchParams needs a Suspense boundary on prerendered pages.
   return (
-    <Suspense fallback={<PageMessage>Loading your follow-ups...</PageMessage>}>
+    <Suspense fallback={<DashboardLoader label="Loading follow-ups" />}>
       <FollowUpsLoader />
     </Suspense>
   );
@@ -74,28 +87,23 @@ export default function FollowUpsPage() {
 function FollowUpsLoader() {
   const query = useDashboardQuery(fetchFollowUps);
 
-  if (query.status === "loading") {
-    return (
-      <PageMessage>Loading your follow-ups...</PageMessage>
-    );
-  }
+  const loader = usePageLoader(
+    query.status === "loading",
+    "Loading follow-ups",
+  );
+  if (loader || query.status === "loading") return loader;
   if (query.status === "error") {
     return (
-      <PageMessage>
-        We could not load your follow-ups. Refresh to try again.
-      </PageMessage>
+      <DashboardPage>
+        <Alert variant="error" className="">
+          <AlertTitle>We could not load your follow-ups</AlertTitle>
+          <AlertDescription>Refresh to try again.</AlertDescription>
+        </Alert>
+      </DashboardPage>
     );
   }
 
   return <FollowUpsView initialPeople={query.data} />;
-}
-
-function PageMessage({ children }: { children: React.ReactNode }) {
-  return (
-    <DashboardPage>
-      <p className="text-muted-foreground">{children}</p>
-    </DashboardPage>
-  );
 }
 
 function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
@@ -103,18 +111,28 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
   const router = useRouter();
   const pathname = usePathname();
   // `?group=<id>` narrows the page to one group, e.g. from the group sheet.
-  const groupFilterId = useSearchParams().get("group");
+  const searchParams = useSearchParams();
+  useRememberFilters(pathname, searchParams.toString());
+  const groupFilterId = searchParams.get("group");
   const filterGroupName = groupFilterId
     ? (initialPeople.find((person) => person.groupId === groupFilterId)
         ?.group ?? null)
     : null;
-  const [people, setPeople] = useState<FollowUp[]>(initialPeople);
+  // Keep unsaved edits and private contact lookups local to this visit.
+  const [edits, setEdits] = useState<Record<string, Partial<FollowUp>>>({});
+  const people = useMemo(
+    () => initialPeople.map((person) => ({ ...person, ...edits[person.id] })),
+    [initialPeople, edits],
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   // The person whose member drawer is open, from a follow-up drawer's name.
   const [memberUserId, setMemberUserId] = useState<string | null>(null);
   const closeMember = useCallback(() => setMemberUserId(null), []);
-  const [groupBy, setGroupBy] = useState<"stage" | "leader">("leader");
+  const [groupBy, setGroupBy] = usePageState<"stage" | "leader">(
+    "follow-ups.groupBy",
+    "leader",
+  );
 
   // Phone numbers are private, so look one up only when its sheet opens.
   useEffect(() => {
@@ -126,13 +144,10 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
       .catch(() => "")
       .then((phone) => {
         if (!isMounted) return;
-        setPeople((current) =>
-          current.map((person) =>
-            person.id === target.id
-              ? { ...person, phone, phoneLookedUp: true }
-              : person,
-          ),
-        );
+        setEdits((current) => ({
+          ...current,
+          [target.id]: { ...current[target.id], phone, phoneLookedUp: true },
+        }));
       });
 
     return () => {
@@ -141,9 +156,17 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
   }, [admin, people, selectedId]);
 
   const updatePerson = (id: string, update: (person: FollowUp) => FollowUp) => {
-    setPeople((current) =>
-      current.map((person) => (person.id === id ? update(person) : person)),
-    );
+    const person = initialPeople.find((row) => row.id === id);
+    if (!person) return;
+    setEdits((current) => {
+      const before = { ...person, ...current[id] };
+      const patch = Object.fromEntries(
+        Object.entries(update(before)).filter(
+          ([key, value]) => before[key as keyof FollowUp] !== value,
+        ),
+      );
+      return { ...current, [id]: { ...current[id], ...patch } };
+    });
   };
 
   const handleSelect = (id: string) => {
@@ -187,23 +210,25 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
   const byState = (state: FollowUpState) =>
     activePeople.filter((person) => person.followUp === state).length;
   const needsAttentionCount = byState("needs_attention");
-  const stats = [
+  const states = [
     {
       label: needsAttentionLabel(needsAttentionCount),
       count: needsAttentionCount,
+      tone: "destructive" as const,
     },
-    { label: followUpStates.onTrack.label, count: byState("on_track") },
+    {
+      label: followUpStates.onTrack.label,
+      count: byState("on_track"),
+      tone: "success" as const,
+    },
     {
       label: followUpStates.needsFirstContact.label,
       count: byState("needs_first_contact"),
-    },
-    {
-      label: followUpStates.attendedNotAdded.label,
-      count: bySection("attended").length,
+      tone: "neutral" as const,
     },
   ];
 
-  // Leaders with the most overdue people first; unled groups last.
+  // The same order as Groups, with unled groups last.
   const byLeader = Object.values(
     activePeople.reduce<Record<string, FollowUp[]>>((acc, person) => {
       (acc[person.leader] ??= []).push(person);
@@ -213,55 +238,48 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
     .map((leaderPeople) => ({
       leader: leaderPeople[0].leader,
       people: leaderPeople,
-      overdue: leaderPeople.filter((person) => person.overdueDays).length,
+      order: {
+        name: leaderPeople.map((person) => person.group).sort()[0],
+        pending: leaderPeople.length,
+        needAttention: leaderPeople.filter(
+          (person) => person.followUp === "needs_attention",
+        ).length,
+      },
     }))
     .sort(
       (a, b) =>
         Number(a.leader === "No leader yet") -
           Number(b.leader === "No leader yet") ||
-        b.overdue - a.overdue ||
-        a.leader.localeCompare(b.leader),
+        compareByAttention(a.order, b.order),
     );
   const selectedPerson =
     people.find((person) => person.id === selectedId) ?? null;
 
   return (
     <DashboardPage>
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <h1 className="font-heading text-balance text-3xl font-bold sm:text-4xl">
-            {needsAttentionCount > 0
-              ? `Hi ${admin.firstName}, ${needsAttentionCount} ${
-                  needsAttentionCount === 1 ? "request" : "requests"
-                } ${needsAttentionAfter(needsAttentionCount)}`
-              : `Hi ${admin.firstName}, you're all caught up`}
-          </h1>
-          <p className="mt-2 text-muted-foreground">
-            {[admin.churchName, admin.serviceName].filter(Boolean).join(" · ")}
-          </p>
-          <p className="mt-1 text-muted-foreground text-sm">
-            Select a person, or press Review, to see their follow-up. Changes
-            you make here are not saved yet.
-          </p>
-        </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {stats.map((stat) => (
-            <Card key={stat.label}>
-              <CardPanel className="px-4 py-3 text-center">
-                <p className="font-heading text-2xl font-bold">{stat.count}</p>
-                <p className="mt-1 text-muted-foreground text-xs">
-                  {stat.label}
-                </p>
-              </CardPanel>
-            </Card>
-          ))}
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <h1 className="font-heading text-balance text-3xl font-bold sm:text-4xl">
+          {needsAttentionCount > 0
+            ? `Hi ${admin.firstName}, ${needsAttentionCount} ${
+                needsAttentionCount === 1 ? "request" : "requests"
+              } ${needsAttentionAfter(needsAttentionCount)}`
+            : `Hi ${admin.firstName}, you're all caught up`}
+        </h1>
+        <FollowUpGuide />
       </div>
+
+      <FollowUpTotals
+        total={activePeople.length}
+        states={states}
+        attendedNotAdded={bySection("attended").length}
+      />
 
       {groupFilterId ? (
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
           <p className="text-sm">
-            <span className="text-muted-foreground">Showing follow-ups for </span>
+            <span className="text-muted-foreground">
+              Showing follow-ups for{" "}
+            </span>
             <span className="font-medium text-foreground">
               {filterGroupName ?? "this group"}
             </span>
@@ -284,28 +302,16 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
         )}
       >
         <span className="text-muted-foreground text-sm">Group by</span>
-        <div
-          role="group"
-          aria-label="Group follow-ups by"
-          className="flex gap-1 rounded-xl bg-muted p-1"
+        {/* The same switch as Stage / Follow-up on Overview. */}
+        <Tabs
+          value={groupBy}
+          onValueChange={(next) => setGroupBy(next as typeof groupBy)}
         >
-          {(
-            [
-              ["leader", "Group leader"],
-              ["stage", "Status"],
-            ] as const
-          ).map(([mode, label]) => (
-            <Button
-              key={mode}
-              size="sm"
-              variant={groupBy === mode ? "default" : "ghost"}
-              aria-pressed={groupBy === mode}
-              onClick={() => setGroupBy(mode)}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
+          <TabsList aria-label="Group follow-ups by">
+            <TabsTab value="leader">Group leader</TabsTab>
+            <TabsTab value="stage">Stage</TabsTab>
+          </TabsList>
+        </Tabs>
       </div>
 
       {groupBy === "stage" ? (
@@ -319,7 +325,7 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
           {stages.map((section) => (
             <FollowUpSection
               key={section.id}
-              value={section.id}
+              stage={section.id}
               title={section.title}
               variant={section.variant}
               people={byStage(section.id)}
@@ -365,5 +371,105 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
       />
       <MemberSheetById userId={memberUserId} onClose={closeMember} />
     </DashboardPage>
+  );
+}
+
+const toneDot = {
+  destructive: "bg-destructive",
+  success: "bg-success",
+  neutral: "bg-muted-foreground",
+} as const;
+
+/**
+ * The total, joined to the tray of three follow-up states that add up to it,
+ * so it ties back to Overview. Attended, not yet added sits apart: it's a
+ * different job.
+ */
+function FollowUpTotals({
+  total,
+  states,
+  attendedNotAdded,
+}: {
+  total: number;
+  states: { label: string; count: number; tone: keyof typeof toneDot }[];
+  attendedNotAdded: number;
+}) {
+  return (
+    <div className="mt-6 grid gap-3 lg:grid-cols-[minmax(0,4.2fr)_minmax(0,1fr)] lg:gap-8 xl:gap-12">
+      {/* Two trays 24px apart, joined by the neck: top to bottom when they stack. */}
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className={cn(tray, "lg:flex-1")}>
+          <TotalCard
+            count={total}
+            label={total === 1 ? "Pending request" : "Pending requests"}
+            className="h-full border-0"
+          />
+        </div>
+        <div className={cn(tray, "relative grid grid-cols-3 gap-2 lg:flex-[3.2]")}>
+          <TrayNeck />
+          {states.map((state) => (
+            <TotalCard key={state.label} {...state} />
+          ))}
+        </div>
+      </div>
+      <TotalCard
+        count={attendedNotAdded}
+        label={followUpStates.attendedNotAdded.label}
+        className="lg:self-center"
+      />
+    </div>
+  );
+}
+
+const tray = "rounded-3xl bg-tray p-2";
+
+/**
+ * The pinched neck between the two trays, like two droplets joining. It fills
+ * the 24px gap and overlaps each tray by 1px so no seam shows. Side by side,
+ * its ends run the whole straight part of the trays' sides, meeting the
+ * rounded corners (the trays' height less 2 × 24px). Stacked, it turns 90° and
+ * stays 48px wide.
+ */
+function TrayNeck() {
+  return (
+    <svg
+      viewBox="0 0 24 48"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      className="pointer-events-none absolute bottom-[calc(100%-12px)] left-1/2 h-12 w-6.5 -translate-x-1/2 rotate-90 text-tray lg:top-6 lg:right-[calc(100%-1px)] lg:bottom-auto lg:left-auto lg:h-[calc(100%-3rem)] lg:translate-x-0 lg:rotate-0"
+    >
+      <path
+        fill="currentColor"
+        d="M0 0C0 10 5 14 12 14C19 14 24 10 24 0V48C24 38 19 34 12 34C5 34 0 38 0 48Z"
+      />
+    </svg>
+  );
+}
+
+function TotalCard({
+  count,
+  label,
+  tone,
+  className,
+}: {
+  count: number;
+  label: string;
+  tone?: keyof typeof toneDot;
+  className?: string;
+}) {
+  return (
+    <div className={cn("rounded-2xl border bg-card px-4 py-3", className)}>
+      <p className="font-heading text-2xl font-bold">{count}</p>
+      {/* The dot sits on the first line when the label wraps (mt-1 centres it on a 16px line). */}
+      <p className="mt-2 flex items-start gap-2 text-muted-foreground text-xs">
+        {tone ? (
+          <span
+            aria-hidden
+            className={cn("mt-1 size-2 shrink-0 rounded-full", toneDot[tone])}
+          />
+        ) : null}
+        {label}
+      </p>
+    </div>
   );
 }

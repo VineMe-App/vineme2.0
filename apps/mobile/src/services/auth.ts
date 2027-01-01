@@ -3,7 +3,6 @@ import { secureStorage, SECURE_STORAGE_KEYS } from '../utils/secureStorage';
 import { permissionService } from './permissions';
 import type { User } from '@supabase/supabase-js';
 import type { DatabaseUser, UserWithDetails } from '../types/database';
-import { handleSupabaseError, retryWithBackoff } from '../utils/errorHandling';
 
 export interface AuthResponse {
   user: User | null;
@@ -11,21 +10,6 @@ export interface AuthResponse {
 }
 
 // Password authentication interfaces removed - phone-first authentication only
-
-export interface CreateReferredUserData {
-  email: string;
-  phone: string;
-  firstName?: string;
-  lastName?: string;
-  note?: string;
-  referrerId: string;
-}
-
-export interface CreateReferredUserResponse {
-  user: User | null;
-  userId?: string;
-  error: Error | null;
-}
 
 export class AuthService {
   // Password authentication removed - phone-first authentication only
@@ -531,187 +515,6 @@ export class AuthService {
   }
 
   /**
-   * Create a referred user account with email verification
-   * This method is specifically for referral system use
-   */
-  async createReferredUser(
-    data: CreateReferredUserData
-  ): Promise<CreateReferredUserResponse> {
-    try {
-      // Normalize phone early to avoid duplicate accounts due to formatting
-      const normalizedPhone = this.normalizePhone(data.phone || '');
-      if (!normalizedPhone) {
-        return { user: null, error: new Error('Invalid phone number format') };
-      }
-
-      // Validate input data
-      const validationError = this.validateReferredUserData({
-        ...data,
-        phone: normalizedPhone,
-      });
-      if (validationError) {
-        return { user: null, error: new Error(validationError) };
-      }
-
-      // Generate a secure temporary password
-      const tempPassword = this.generateSecurePassword();
-
-      // Create auth user with email verification required
-      const { data: authData, error: authError } = await retryWithBackoff(
-        async () => {
-          const result = await supabase.auth.admin.createUser({
-            email: data.email,
-            password: tempPassword,
-            email_confirm: false, // Require email verification
-            user_metadata: {
-              name: this.buildFullName(data.firstName, data.lastName),
-              phone: normalizedPhone,
-              referred: true,
-              referrer_id: data.referrerId,
-            },
-          });
-
-          if (result.error) {
-            throw result.error;
-          }
-
-          return result;
-        }
-      );
-
-      if (authError || !authData.user) {
-        const appError = handleSupabaseError(
-          (authError ?? new Error('Unknown auth error')) as Error
-        );
-        return {
-          user: null,
-          error: new Error(
-            appError.message || 'Failed to create referred user account'
-          ),
-        };
-      }
-
-      // Create corresponding public user record with newcomer flag
-      const profileError = await this.createReferredUserProfile(
-        authData.user.id,
-        { ...data, phone: normalizedPhone }
-      );
-
-      if (profileError) {
-        // Clean up auth user if profile creation fails
-        try {
-          await supabase.auth.admin.deleteUser(authData.user.id);
-        } catch (cleanupError) {
-          console.error('Failed to cleanup auth user:', cleanupError);
-        }
-        return { user: null, error: profileError };
-      }
-
-      // Email verification is now handled by the referral service
-      // using the dedicated emailVerificationService
-
-      return {
-        user: authData.user,
-        userId: authData.user.id,
-        error: null,
-      };
-    } catch (error) {
-      const appError = handleSupabaseError(error as Error);
-      return {
-        user: null,
-        error: new Error(appError.message || 'Failed to create referred user'),
-      };
-    }
-  }
-
-  /**
-   * Private helper: Validate referred user data
-   */
-  private validateReferredUserData(
-    data: CreateReferredUserData
-  ): string | null {
-    if (!data.email || !data.email.trim()) {
-      return 'Email is required';
-    }
-
-    if (!data.phone || !data.phone.trim()) {
-      return 'Phone number is required';
-    }
-
-    if (!data.referrerId || !data.referrerId.trim()) {
-      return 'Referrer ID is required';
-    }
-
-    // Basic email validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(data.email)) {
-      return 'Invalid email format';
-    }
-
-    // Require normalizable E.164 format (with or without trunk prefix typos)
-    const normalized = this.normalizePhone(data.phone);
-    if (!normalized) return 'Invalid phone number format';
-
-    return null;
-  }
-
-  /**
-   * Private helper: Build full name from first and last name
-   */
-  private buildFullName(firstName?: string, lastName?: string): string {
-    if (firstName && lastName) {
-      return `${firstName.trim()} ${lastName.trim()}`;
-    }
-    return firstName?.trim() || '';
-  }
-
-  /**
-   * Private helper: Generate secure temporary password
-   */
-  private generateSecurePassword(): string {
-    const chars =
-      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
-    let password = '';
-    for (let i = 0; i < 16; i++) {
-      password += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    return password;
-  }
-
-  /**
-   * Private helper: Create user profile for referred user
-   */
-  private async createReferredUserProfile(
-    userId: string,
-    data: CreateReferredUserData
-  ): Promise<Error | null> {
-    try {
-      const userName = this.buildFullName(data.firstName, data.lastName);
-
-      const { error } = await supabase.from('users').insert({
-        id: userId,
-        name: userName,
-        phone: this.normalizePhone(data.phone) || data.phone,
-        newcomer: true, // Still a newcomer (needs help finding a group)
-        onboarding_complete: false, // Explicitly require onboarding
-        roles: ['user'],
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      });
-
-      if (error) {
-        return new Error(`Failed to create user profile: ${error.message}`);
-      }
-
-      return null;
-    } catch (error) {
-      return error instanceof Error
-        ? error
-        : new Error('Failed to create user profile');
-    }
-  }
-
-  /**
    * Private helper: Trigger email verification for referred user
    * Requirement 5.1: Send verification email to referred person's email address
    * Requirement 5.2: Include "verify email" link for account activation
@@ -752,12 +555,102 @@ export class AuthService {
    * Build the redirect URL for email verification
    * This URL will be used when users click the verification link in their email
    */
-  private buildEmailVerificationRedirectUrl(): string {
-    // Use the app's deep link scheme for mobile app verification
-    return 'vineme://auth/verify-email';
+  private buildEmailVerificationRedirectUrl(
+    redirectPath?: string,
+    email?: string
+  ): string {
+    const baseUrl = 'https://vineme.app/auth/verify-email';
+    const params = new URLSearchParams();
+    if (redirectPath) {
+      params.set('redirect', redirectPath);
+    }
+    if (email) {
+      params.set('email', email);
+    }
+    const query = params.toString();
+    return query ? `${baseUrl}?${query}` : baseUrl;
   }
 
-  // Email verification methods removed - phone-only verification
+  /**
+   * Resend an email verification link for either a new signup/referral or an
+   * email-linking change on a signed-in account.
+   */
+  async resendVerificationEmail(options?: {
+    email?: string;
+    redirectPath?: string;
+    type?: 'signup' | 'email_change';
+  }): Promise<{ success: boolean; error?: string }> {
+    try {
+      const currentUser = await this.getCurrentUser();
+      const targetEmail =
+        options?.email?.trim() ||
+        currentUser?.new_email?.trim() ||
+        currentUser?.email?.trim();
+
+      if (!targetEmail) {
+        return {
+          success: false,
+          error:
+            'Unable to determine your email address. Please return to settings or sign in again.',
+        };
+      }
+
+      const rawRedirect = options?.redirectPath?.trim();
+      const isSafeRedirect =
+        typeof rawRedirect === 'string' &&
+        rawRedirect.startsWith('/') &&
+        !rawRedirect.startsWith('//') &&
+        !rawRedirect.startsWith('/\\') &&
+        !rawRedirect.includes('\\') &&
+        !rawRedirect.includes('://') &&
+        !/[\u0000-\u001f\u007f]/.test(rawRedirect);
+
+      const resolvedRedirect = isSafeRedirect
+        ? rawRedirect
+        : currentUser
+          ? '/profile/communication'
+          : '/onboarding';
+
+      const emailRedirectTo = this.buildEmailVerificationRedirectUrl(
+        resolvedRedirect,
+        targetEmail
+      );
+
+      const resendType: 'signup' | 'email_change' =
+        options?.type ??
+        (currentUser &&
+        (currentUser.new_email === targetEmail ||
+          (Boolean(currentUser.email_confirmed_at) &&
+            currentUser.email !== targetEmail))
+          ? 'email_change'
+          : 'signup');
+
+      const { error } = await supabase.auth.resend({
+        type: resendType,
+        email: targetEmail,
+        options: {
+          emailRedirectTo,
+        },
+      });
+
+      if (error) {
+        return {
+          success: false,
+          error: error.message || 'Failed to resend verification email.',
+        };
+      }
+
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Failed to resend verification email.',
+      };
+    }
+  }
 
   /**
    * Listen to authentication state changes

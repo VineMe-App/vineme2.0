@@ -48,7 +48,7 @@ const checkDataSeries: Series<PersonOutcome> = {
 
 const requestSeries: Series<RequestSeries>[] = [
   { key: "active", label: requestStatuses.added.label, color: "var(--chart-stage-4)" },
-  { key: "inactive", label: requestStatuses.left.label, color: "var(--chart-stage-3)" },
+  { key: "inactive", label: requestStatuses.left.label, color: "var(--chart-left)" },
   { key: "pending", label: requestStatuses.pending.label, color: "var(--chart-stage-1)" },
   { key: "archived", label: requestStatuses.archived.label, color: archivedColor },
 ];

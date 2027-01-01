@@ -3,31 +3,430 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Marketing tokens: unchanged. Used by every public page. */
+/*
+ * VineMe tokens. Values come from the YAML in DESIGN.md: change them there
+ * first, then here, in the same PR (docs/guides/design-system.md).
+ *
+ * --vm-*       light mode
+ * --vm-dark-*  dark mode (applied by the .dark class on <html>, which the root
+ *              layout sets from the system setting)
+ *
+ * Components don't read --vm-* directly. They use the semantic variables
+ * below (--background, --primary, --chart-stage-1 ...), which point at the
+ * light tokens here and at the dark tokens under .dark.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #2c2235;
-  --brand-pink: #ff0083;
-  --brand-dark: #2c2235;
-  --brand-beige: #fffbee;
+  /* Brand */
+  --vm-color-brand-joyful-flame: #ff0083;
+  --vm-color-brand-deep-faith: #2c2235;
+  --vm-color-brand-warm-cream: #fffdf5;
+  --vm-color-brand-beige: #fffbee;
+  --vm-color-brand-berry-rose: #e82b7b;
+
+  /* Surfaces and text, light */
+  --vm-color-background: #ffffff;
+  --vm-color-foreground: #2c2235;
+  --vm-color-card: #ffffff;
+  --vm-color-card-foreground: #2c2235;
+  --vm-color-popover: #ffffff;
+  --vm-color-popover-foreground: #2c2235;
+  --vm-color-sidebar: oklch(98.5% 0 0);
+  --vm-color-secondary: rgb(0 0 0 / 4%);
+  --vm-color-secondary-foreground: #2c2235;
+  --vm-color-muted: rgb(0 0 0 / 4%);
+  --vm-color-muted-foreground: rgb(44 34 53 / 65%);
+  --vm-color-accent: rgb(0 0 0 / 4%);
+  --vm-color-accent-foreground: #2c2235;
+  --vm-color-border: rgb(0 0 0 / 8%);
+  --vm-color-input: rgb(44 34 53 / 15%);
+  --vm-color-ring: #ff0083;
+  --vm-color-primary: #ff0083;
+  --vm-color-primary-foreground: #ffffff;
+  --vm-color-primary-tint: rgb(255 0 131 / 10%);
+  --vm-color-primary-tint-foreground: #b3005c;
+
+  /* Status, light */
+  --vm-color-destructive: oklch(63.7% 0.237 25.3);
+  --vm-color-destructive-foreground: oklch(50.5% 0.213 27.5);
+  --vm-color-destructive-tint: oklch(63.7% 0.237 25.3 / 8%);
+  --vm-color-info: oklch(62.3% 0.214 259.8);
+  --vm-color-info-foreground: oklch(48.8% 0.243 264.4);
+  --vm-color-info-tint: oklch(62.3% 0.214 259.8 / 8%);
+  --vm-color-success: oklch(69.6% 0.17 162.5);
+  --vm-color-success-foreground: oklch(50.8% 0.118 165.6);
+  --vm-color-success-tint: oklch(69.6% 0.17 162.5 / 8%);
+  --vm-color-warning: oklch(76.9% 0.188 70.1);
+  --vm-color-warning-foreground: oklch(55.5% 0.163 49);
+  --vm-color-warning-tint: oklch(76.9% 0.188 70.1 / 8%);
+
+  /* Charts, light */
+  --vm-color-chart-stage-1: #41223d;
+  --vm-color-chart-stage-2: #a4519c;
+  --vm-color-chart-stage-3: #d989d8;
+  --vm-color-chart-stage-4: #ff75a3;
+  --vm-color-chart-left: #b1105b;
+  --vm-color-chart-archived: #8c6e89;
+  --vm-color-chart-no-requests: #cdbcce;
+  --vm-color-chart-needs-first-contact: #a79fad;
+  --vm-color-chart-shade-1: #ffeaf1;
+  --vm-color-chart-shade-2: #ffcbdc;
+  --vm-color-chart-shade-3: #ffa4c2;
+  --vm-color-chart-shade-4: #ff75a3;
+  --vm-color-stage-bar-open: #3b3143;
+
+  /* Avatars, light (picked by a hash of the person's id) */
+  --vm-color-avatar-1: #ffe0ef;
+  --vm-color-avatar-1-foreground: #b0005b;
+  --vm-color-avatar-2: #e6e1f2;
+  --vm-color-avatar-2-foreground: #2c2235;
+  --vm-color-avatar-3: #ddf3e4;
+  --vm-color-avatar-3-foreground: #1e6b3a;
+  --vm-color-avatar-4: #fff1d6;
+  --vm-color-avatar-4-foreground: #7a4500;
+  --vm-color-avatar-5: #e1ecf7;
+  --vm-color-avatar-5-foreground: #1f4e79;
+  --vm-color-avatar-6: #edebf0;
+  --vm-color-avatar-6-foreground: #2c2235;
+
+  /* Group categories, light */
+  --vm-color-category-service: var(--vm-color-primary);
+  --vm-color-category-church: #96115c;
+  --vm-color-category-outside: var(--vm-color-brand-deep-faith);
+
+  /* Surfaces and text, dark */
+  --vm-dark-color-background: #19101f;
+  --vm-dark-color-background-dim: #140a19;
+  --vm-dark-color-foreground: #fffdf5;
+  --vm-dark-color-sidebar: #221827;
+  --vm-dark-color-card: #261c2c;
+  --vm-dark-color-card-foreground: #fffdf5;
+  --vm-dark-color-popover: #372c3d;
+  --vm-dark-color-popover-foreground: #fffdf5;
+  --vm-dark-color-secondary: rgb(255 255 255 / 8%);
+  --vm-dark-color-secondary-foreground: #fffdf5;
+  --vm-dark-color-muted: #372c3d;
+  --vm-dark-color-muted-foreground: #d1c1d7;
+  --vm-dark-color-accent: rgb(255 255 255 / 8%);
+  --vm-dark-color-accent-foreground: #fffdf5;
+  --vm-dark-color-border: #473b4e;
+  --vm-dark-color-input: #9a8ca0;
+  --vm-dark-color-ring: #ff0083;
+  --vm-dark-color-primary: #ff0083;
+  --vm-dark-color-primary-foreground: #ffffff;
+  --vm-dark-color-primary-tint: rgb(255 0 131 / 16%);
+  --vm-dark-color-primary-tint-foreground: #ffb1c5;
+
+  /* Status, dark */
+  --vm-dark-color-destructive: #ff6467;
+  --vm-dark-color-destructive-foreground: #ffa2a2;
+  --vm-dark-color-destructive-tint: #4e2d3d;
+  --vm-dark-color-info: #51a2ff;
+  --vm-dark-color-info-foreground: #8ec5ff;
+  --vm-dark-color-info-tint: #323655;
+  --vm-dark-color-success: #00d492;
+  --vm-dark-color-success-foreground: #5ee9b5;
+  --vm-dark-color-success-tint: #253e44;
+  --vm-dark-color-warning: #ffb900;
+  --vm-dark-color-warning-foreground: #ffd230;
+  --vm-dark-color-warning-tint: #4e3a2d;
+
+  /* Charts, dark */
+  --vm-dark-color-chart-stage-1: #ffe8ea;
+  --vm-dark-color-chart-stage-2: #a4519c;
+  --vm-dark-color-chart-stage-3: #d989d8;
+  --vm-dark-color-chart-stage-4: #ff75a3;
+  --vm-dark-color-chart-left: #b1105b;
+  --vm-dark-color-chart-archived: #8c6e89;
+  --vm-dark-color-chart-no-requests: #cdbcce;
+  --vm-dark-color-chart-needs-first-contact: #a79fad;
+  --vm-dark-color-chart-shade-1: #4c2e46;
+  --vm-dark-color-chart-shade-2: #6b3b56;
+  --vm-dark-color-chart-shade-3: #8b4767;
+  --vm-dark-color-chart-shade-4: #ab5477;
+  --vm-dark-color-stage-bar-open: #43384a;
+
+  /* Avatars, dark */
+  --vm-dark-color-avatar-1: #4a1d35;
+  --vm-dark-color-avatar-1-foreground: #ffb1c5;
+  --vm-dark-color-avatar-2: #3a3248;
+  --vm-dark-color-avatar-2-foreground: #e6e1f2;
+  --vm-dark-color-avatar-3: #1f3a2b;
+  --vm-dark-color-avatar-3-foreground: #9ee0b4;
+  --vm-dark-color-avatar-4: #45331a;
+  --vm-dark-color-avatar-4-foreground: #ffd58a;
+  --vm-dark-color-avatar-5: #1e3047;
+  --vm-dark-color-avatar-5-foreground: #a9c9ea;
+  --vm-dark-color-avatar-6: #372c3d;
+  --vm-dark-color-avatar-6-foreground: #e5dfea;
+
+  /* Group categories, dark */
+  --vm-dark-color-category-service: var(--vm-dark-color-primary);
+  --vm-dark-color-category-church: #d0559a;
+  --vm-dark-color-category-outside: var(--vm-dark-color-muted-foreground);
+
+  /* Type: family, weights and roles (size / leading) */
+  --vm-font-sans: var(--font-allo), "Allo", ui-sans-serif, system-ui, sans-serif;
+  --vm-font-weight-regular: 400;
+  --vm-font-weight-medium: 500;
+  --vm-font-weight-semibold: 600;
+  --vm-font-weight-bold: 700;
+  --vm-font-weight-extrabold: 800;
+  --vm-font-weight-black: 900;
+  --vm-text-body-sm-size: 12px;
+  --vm-text-body-sm-leading: 16px;
+  --vm-text-label-sm-size: 12px;
+  --vm-text-label-sm-leading: 16px;
+  --vm-text-label-md-size: 12px;
+  --vm-text-label-md-leading: 16px;
+  --vm-text-body-md-size: 14px;
+  --vm-text-body-md-leading: 21px;
+  --vm-text-meta-size: 14px;
+  --vm-text-meta-leading: 20px;
+  --vm-text-label-lg-size: 14px;
+  --vm-text-label-lg-leading: 20px;
+  --vm-text-number-size: 14px;
+  --vm-text-number-leading: 20px;
+  --vm-text-body-lg-size: 16px;
+  --vm-text-body-lg-leading: 24px;
+  --vm-text-item-size: 16px;
+  --vm-text-item-leading: 22px;
+  --vm-text-label-xl-size: 16px;
+  --vm-text-label-xl-leading: 24px;
+  --vm-text-card-size: 18px;
+  --vm-text-card-leading: 24px;
+  --vm-text-label-2xl-size: 18px;
+  --vm-text-label-2xl-leading: 24px;
+  --vm-text-metric-md-size: 20px;
+  --vm-text-metric-md-leading: 26px;
+  --vm-text-card-mobile-size: 20px;
+  --vm-text-card-mobile-leading: 26px;
+  --vm-text-section-size: 24px;
+  --vm-text-section-leading: 30px;
+  --vm-text-page-mobile-size: 26px;
+  --vm-text-page-mobile-leading: 32px;
+  --vm-text-page-size: 32px;
+  --vm-text-page-leading: 38px;
+  --vm-text-metric-lg-size: 32px;
+  --vm-text-metric-lg-leading: 38px;
+  --vm-text-display-size: 40px;
+  --vm-text-display-leading: 46px;
+  --vm-text-hero-size: 56px;
+  --vm-text-hero-leading: 60px;
+
+  /* Spacing, control heights and radii */
+  --vm-space-1: 4px;
+  --vm-space-2: 8px;
+  --vm-space-3: 12px;
+  --vm-space-4: 16px;
+  --vm-space-5: 20px;
+  --vm-space-6: 24px;
+  --vm-space-7: 28px;
+  --vm-space-8: 32px;
+  --vm-space-9: 36px;
+  --vm-space-10: 40px;
+  --vm-space-11: 44px;
+  --vm-space-12: 48px;
+  --vm-size-control-sm: 32px;
+  --vm-size-control-default: 36px;
+  --vm-size-control-lg: 40px;
+  --vm-size-control-mobile-sm: 36px;
+  --vm-size-control-mobile-default: 40px;
+  --vm-size-control-mobile-lg: 44px;
+  --vm-radius-xs: 2px;
+  --vm-radius-sm: 4px;
+  --vm-radius-md: 6px;
+  --vm-radius-lg: 8px;
+  --vm-radius-xl: 12px;
+  --vm-radius-2xl: 16px;
+  --vm-radius-3xl: 24px;
+  --vm-radius-full: 9999px;
+
+  /*
+   * Semantic variables (coss ui, charts and the older brand names), light.
+   * Everything the components use points at a --vm-* token.
+   */
+  --background: var(--vm-color-background);
+  --foreground: var(--vm-color-foreground);
+  --card: var(--vm-color-card);
+  --card-foreground: var(--vm-color-card-foreground);
+  --popover: var(--vm-color-popover);
+  --popover-foreground: var(--vm-color-popover-foreground);
+  --primary: var(--vm-color-primary);
+  --primary-foreground: var(--vm-color-primary-foreground);
+  --primary-tint: var(--vm-color-primary-tint);
+  --primary-tint-foreground: var(--vm-color-primary-tint-foreground);
+  --secondary: var(--vm-color-secondary);
+  --secondary-foreground: var(--vm-color-secondary-foreground);
+  --muted: var(--vm-color-muted);
+  --muted-foreground: var(--vm-color-muted-foreground);
+  /*
+   * --muted on the page background as one solid colour. For shapes that meet
+   * or overlap, like the Follow-ups totals trays and the neck joining them: a
+   * see-through grey would darken where they overlap.
+   */
+  --tray: color-mix(in srgb, black 8%, var(--vm-color-background));
+  --accent: var(--vm-color-accent);
+  --accent-foreground: var(--vm-color-accent-foreground);
+  --destructive: var(--vm-color-destructive);
+  --destructive-foreground: var(--vm-color-destructive-foreground);
+  --destructive-tint: var(--vm-color-destructive-tint);
+  --info: var(--vm-color-info);
+  --info-foreground: var(--vm-color-info-foreground);
+  --info-tint: var(--vm-color-info-tint);
+  --success: var(--vm-color-success);
+  --success-foreground: var(--vm-color-success-foreground);
+  --success-tint: var(--vm-color-success-tint);
+  --warning: var(--vm-color-warning);
+  --warning-foreground: var(--vm-color-warning-foreground);
+  --warning-tint: var(--vm-color-warning-tint);
+  --border: var(--vm-color-border);
+  --input: var(--vm-color-input);
+  --ring: var(--vm-color-ring);
+  --sidebar: var(--vm-color-sidebar);
+  --sidebar-foreground: color-mix(in srgb, var(--foreground) 64%, var(--sidebar));
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--vm-color-accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: rgb(0 0 0 / 6%);
+  --sidebar-ring: var(--ring);
+
+  /*
+   * Chart palette ("Chart colours" in DESIGN.md). No stage is red or green:
+   * those mean needs attention and on track. Joyful Flame is for things people
+   * can act on, so it is not a chart colour. --chart-stage-1-on-dark is for
+   * the dashboard's dark rows, which stay dark in both modes.
+   */
+  --chart-stage-1: var(--vm-color-chart-stage-1);
+  --chart-stage-1-on-dark: var(--vm-dark-color-chart-stage-1);
+  --chart-stage-2: var(--vm-color-chart-stage-2);
+  --chart-stage-3: var(--vm-color-chart-stage-3);
+  --chart-stage-4: var(--vm-color-chart-stage-4);
+  --chart-left: var(--vm-color-chart-left);
+  --chart-archived: var(--vm-color-chart-archived);
+  --chart-no-requests: var(--vm-color-chart-no-requests);
+  --chart-needs-attention: var(--destructive);
+  --chart-on-track: var(--success);
+  --chart-needs-first-contact: var(--vm-color-chart-needs-first-contact);
+  /* Table shading by share of the column's top value: <25, <50, <75, >=75%. */
+  --chart-shade-1: var(--vm-color-chart-shade-1);
+  --chart-shade-2: var(--vm-color-chart-shade-2);
+  --chart-shade-3: var(--vm-color-chart-shade-3);
+  --chart-shade-4: var(--vm-color-chart-shade-4);
+  --stage-bar-open: var(--vm-color-stage-bar-open);
+
+  --avatar-1: var(--vm-color-avatar-1);
+  --avatar-1-foreground: var(--vm-color-avatar-1-foreground);
+  --avatar-2: var(--vm-color-avatar-2);
+  --avatar-2-foreground: var(--vm-color-avatar-2-foreground);
+  --avatar-3: var(--vm-color-avatar-3);
+  --avatar-3-foreground: var(--vm-color-avatar-3-foreground);
+  --avatar-4: var(--vm-color-avatar-4);
+  --avatar-4-foreground: var(--vm-color-avatar-4-foreground);
+  --avatar-5: var(--vm-color-avatar-5);
+  --avatar-5-foreground: var(--vm-color-avatar-5-foreground);
+  --avatar-6: var(--vm-color-avatar-6);
+  --avatar-6-foreground: var(--vm-color-avatar-6-foreground);
+
+  --category-service: var(--vm-color-category-service);
+  --category-church: var(--vm-color-category-church);
+  --category-outside: var(--vm-color-category-outside);
+
+  /*
+   * Older brand names, kept so existing pages keep working. Joyful Flame and
+   * Deep Faith are fixed brand colours in both modes (use --foreground for
+   * text). Beige is a warm section background, so it moves to the dark
+   * sidebar step in dark mode.
+   */
+  --brand-pink: var(--vm-color-brand-joyful-flame);
+  --brand-dark: var(--vm-color-brand-deep-faith);
+  --brand-beige: var(--vm-color-brand-beige);
+
+  color-scheme: light;
 }
 
-/*
- * Non-inline so the admin dashboard can override it (see .admin-theme).
- * Marketing pages keep Nunito Black.
- */
-@theme {
-  --font-heading: var(--font-nunito-heading);
+.dark {
+  --background: var(--vm-dark-color-background);
+  --foreground: var(--vm-dark-color-foreground);
+  --card: var(--vm-dark-color-card);
+  --card-foreground: var(--vm-dark-color-card-foreground);
+  --popover: var(--vm-dark-color-popover);
+  --popover-foreground: var(--vm-dark-color-popover-foreground);
+  --primary: var(--vm-dark-color-primary);
+  --primary-foreground: var(--vm-dark-color-primary-foreground);
+  --primary-tint: var(--vm-dark-color-primary-tint);
+  --primary-tint-foreground: var(--vm-dark-color-primary-tint-foreground);
+  --secondary: var(--vm-dark-color-secondary);
+  --secondary-foreground: var(--vm-dark-color-secondary-foreground);
+  --muted: var(--vm-dark-color-muted);
+  --muted-foreground: var(--vm-dark-color-muted-foreground);
+  --tray: color-mix(in srgb, white 8%, var(--vm-dark-color-background));
+  --accent: var(--vm-dark-color-accent);
+  --accent-foreground: var(--vm-dark-color-accent-foreground);
+  --destructive: var(--vm-dark-color-destructive);
+  --destructive-foreground: var(--vm-dark-color-destructive-foreground);
+  --destructive-tint: var(--vm-dark-color-destructive-tint);
+  --info: var(--vm-dark-color-info);
+  --info-foreground: var(--vm-dark-color-info-foreground);
+  --info-tint: var(--vm-dark-color-info-tint);
+  --success: var(--vm-dark-color-success);
+  --success-foreground: var(--vm-dark-color-success-foreground);
+  --success-tint: var(--vm-dark-color-success-tint);
+  --warning: var(--vm-dark-color-warning);
+  --warning-foreground: var(--vm-dark-color-warning-foreground);
+  --warning-tint: var(--vm-dark-color-warning-tint);
+  --border: var(--vm-dark-color-border);
+  --input: var(--vm-dark-color-input);
+  --ring: var(--vm-dark-color-ring);
+  --sidebar: var(--vm-dark-color-sidebar);
+  --sidebar-accent: var(--vm-dark-color-accent);
+  --sidebar-border: var(--vm-dark-color-border);
+
+  --chart-stage-1: var(--vm-dark-color-chart-stage-1);
+  --chart-stage-2: var(--vm-dark-color-chart-stage-2);
+  --chart-stage-3: var(--vm-dark-color-chart-stage-3);
+  --chart-stage-4: var(--vm-dark-color-chart-stage-4);
+  --chart-left: var(--vm-dark-color-chart-left);
+  --chart-archived: var(--vm-dark-color-chart-archived);
+  --chart-no-requests: var(--vm-dark-color-chart-no-requests);
+  --chart-needs-first-contact: var(--vm-dark-color-chart-needs-first-contact);
+  --chart-shade-1: var(--vm-dark-color-chart-shade-1);
+  --chart-shade-2: var(--vm-dark-color-chart-shade-2);
+  --chart-shade-3: var(--vm-dark-color-chart-shade-3);
+  --chart-shade-4: var(--vm-dark-color-chart-shade-4);
+  --stage-bar-open: var(--vm-dark-color-stage-bar-open);
+
+  --avatar-1: var(--vm-dark-color-avatar-1);
+  --avatar-1-foreground: var(--vm-dark-color-avatar-1-foreground);
+  --avatar-2: var(--vm-dark-color-avatar-2);
+  --avatar-2-foreground: var(--vm-dark-color-avatar-2-foreground);
+  --avatar-3: var(--vm-dark-color-avatar-3);
+  --avatar-3-foreground: var(--vm-dark-color-avatar-3-foreground);
+  --avatar-4: var(--vm-dark-color-avatar-4);
+  --avatar-4-foreground: var(--vm-dark-color-avatar-4-foreground);
+  --avatar-5: var(--vm-dark-color-avatar-5);
+  --avatar-5-foreground: var(--vm-dark-color-avatar-5-foreground);
+  --avatar-6: var(--vm-dark-color-avatar-6);
+  --avatar-6-foreground: var(--vm-dark-color-avatar-6-foreground);
+
+  --category-service: var(--vm-dark-color-category-service);
+  --category-church: var(--vm-dark-color-category-church);
+  --category-outside: var(--vm-dark-color-category-outside);
+
+  --brand-beige: var(--vm-dark-color-sidebar);
+
+  color-scheme: dark;
 }
 
 @theme inline {
+  --font-sans: var(--vm-font-sans);
+  --font-heading: var(--vm-font-sans);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-brand-pink: var(--brand-pink);
   --color-brand-dark: var(--brand-dark);
   --color-brand-beige: var(--brand-beige);
-
-  --font-sans: var(--font-nunito-body);
 
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -35,20 +434,27 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-tint: var(--primary-tint);
+  --color-primary-tint-foreground: var(--primary-tint-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
+  --color-tray: var(--tray);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-tint: var(--destructive-tint);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
+  --color-info-tint: var(--info-tint);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-success-tint: var(--success-tint);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-warning-tint: var(--warning-tint);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -60,6 +466,74 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-stage-bar-open: var(--stage-bar-open);
+  --color-avatar-1: var(--avatar-1);
+  --color-avatar-1-foreground: var(--avatar-1-foreground);
+  --color-avatar-2: var(--avatar-2);
+  --color-avatar-2-foreground: var(--avatar-2-foreground);
+  --color-avatar-3: var(--avatar-3);
+  --color-avatar-3-foreground: var(--avatar-3-foreground);
+  --color-avatar-4: var(--avatar-4);
+  --color-avatar-4-foreground: var(--avatar-4-foreground);
+  --color-avatar-5: var(--avatar-5);
+  --color-avatar-5-foreground: var(--avatar-5-foreground);
+  --color-avatar-6: var(--avatar-6);
+  --color-avatar-6-foreground: var(--avatar-6-foreground);
+  --color-category-service: var(--category-service);
+  --color-category-church: var(--category-church);
+  --color-category-outside: var(--category-outside);
+
+  /* Type roles as utilities: text-vm-body-md, text-vm-page, ... */
+  --text-vm-body-sm: var(--vm-text-body-sm-size);
+  --text-vm-body-sm--line-height: var(--vm-text-body-sm-leading);
+  --text-vm-label-sm: var(--vm-text-label-sm-size);
+  --text-vm-label-sm--line-height: var(--vm-text-label-sm-leading);
+  --text-vm-label-md: var(--vm-text-label-md-size);
+  --text-vm-label-md--line-height: var(--vm-text-label-md-leading);
+  --text-vm-body-md: var(--vm-text-body-md-size);
+  --text-vm-body-md--line-height: var(--vm-text-body-md-leading);
+  --text-vm-meta: var(--vm-text-meta-size);
+  --text-vm-meta--line-height: var(--vm-text-meta-leading);
+  --text-vm-label-lg: var(--vm-text-label-lg-size);
+  --text-vm-label-lg--line-height: var(--vm-text-label-lg-leading);
+  --text-vm-number: var(--vm-text-number-size);
+  --text-vm-number--line-height: var(--vm-text-number-leading);
+  --text-vm-body-lg: var(--vm-text-body-lg-size);
+  --text-vm-body-lg--line-height: var(--vm-text-body-lg-leading);
+  --text-vm-item: var(--vm-text-item-size);
+  --text-vm-item--line-height: var(--vm-text-item-leading);
+  --text-vm-label-xl: var(--vm-text-label-xl-size);
+  --text-vm-label-xl--line-height: var(--vm-text-label-xl-leading);
+  --text-vm-card: var(--vm-text-card-size);
+  --text-vm-card--line-height: var(--vm-text-card-leading);
+  --text-vm-label-2xl: var(--vm-text-label-2xl-size);
+  --text-vm-label-2xl--line-height: var(--vm-text-label-2xl-leading);
+  --text-vm-metric-md: var(--vm-text-metric-md-size);
+  --text-vm-metric-md--line-height: var(--vm-text-metric-md-leading);
+  --text-vm-section: var(--vm-text-section-size);
+  --text-vm-section--line-height: var(--vm-text-section-leading);
+  --text-vm-page: var(--vm-text-page-size);
+  --text-vm-page--line-height: var(--vm-text-page-leading);
+  --text-vm-metric-lg: var(--vm-text-metric-lg-size);
+  --text-vm-metric-lg--line-height: var(--vm-text-metric-lg-leading);
+  --text-vm-display: var(--vm-text-display-size);
+  --text-vm-display--line-height: var(--vm-text-display-leading);
+  --text-vm-hero: var(--vm-text-hero-size);
+  --text-vm-hero--line-height: var(--vm-text-hero-leading);
+
+  /* Control heights as utilities: h-control-sm, h-control, h-control-lg */
+  --spacing-control-sm: var(--vm-size-control-sm);
+  --spacing-control: var(--vm-size-control-default);
+  --spacing-control-lg: var(--vm-size-control-lg);
+
+  /* Radii (same steps as Tailwind's defaults, now from the tokens) */
+  --radius-xs: var(--vm-radius-xs);
+  --radius-sm: var(--vm-radius-sm);
+  --radius-md: var(--vm-radius-md);
+  --radius-lg: var(--vm-radius-lg);
+  --radius-xl: var(--vm-radius-xl);
+  --radius-2xl: var(--vm-radius-2xl);
+  --radius-3xl: var(--vm-radius-3xl);
 
   --animate-skeleton: skeleton 2s -1s infinite linear;
   @keyframes skeleton {
@@ -70,68 +544,11 @@
 }
 
 /*
- * Admin dashboard theme (coss ui + Cal Sans). Applied only by
- * app/dashboard/layout.tsx. Nothing here affects marketing pages.
- * Tokens map onto the brand colours (primary and ring are --brand-pink).
+ * Dashboard scope, added by app/dashboard/layout.tsx (and mirrored onto
+ * <body> for portaled UI by AdminThemeScope). Colours and font are global.
  */
 .admin-theme {
   --radius: 0.625rem;
-  --card: var(--color-white);
-  --card-foreground: var(--foreground);
-  --popover: var(--color-white);
-  --popover-foreground: var(--foreground);
-  --primary: var(--brand-pink);
-  --primary-foreground: var(--color-white);
-  --secondary: --alpha(var(--color-black) / 4%);
-  --secondary-foreground: var(--foreground);
-  --muted: --alpha(var(--color-black) / 4%);
-  --muted-foreground: color-mix(in srgb, var(--brand-dark) 65%, transparent);
-  --accent: --alpha(var(--color-black) / 4%);
-  --accent-foreground: var(--foreground);
-  --destructive: var(--color-red-500);
-  --destructive-foreground: var(--color-red-700);
-  --info: var(--color-blue-500);
-  --info-foreground: var(--color-blue-700);
-  --success: var(--color-emerald-500);
-  --success-foreground: var(--color-emerald-700);
-  --warning: var(--color-amber-500);
-  --warning-foreground: var(--color-amber-700);
-  --border: --alpha(var(--color-black) / 8%);
-  --input: color-mix(in srgb, var(--brand-dark) 15%, transparent);
-  --ring: var(--brand-pink);
-  /*
-   * Chart palette (DEV-10). Values come from the colours in DESIGN.md
-   * ("Chart colours"); change them there first, then here. Each colour is the
-   * same in light and dark mode.
-   *
-   * Stages read as an order from pale (Not contacted) to Joyful Flame
-   * (Attended). None is red or green: those mean needs attention and on track.
-   */
-  --chart-stage-1: #d9b8e8;
-  --chart-stage-2: #9a569f;
-  --chart-stage-3: #fe7ea7;
-  --chart-stage-4: #ff0083;
-  --chart-archived: #7d7489;
-  --chart-no-requests: #e6e1ec;
-  --chart-needs-attention: var(--destructive);
-  --chart-on-track: var(--success);
-  --chart-needs-first-contact: #a79fad;
-  /* Table shading by share of the column's top value: <25, <50, <75, >=75%. */
-  --chart-shade-1: #ffebf5;
-  --chart-shade-2: #ffd1e9;
-  --chart-shade-3: #ffb3da;
-  --chart-shade-4: #ff8fc8;
-  --sidebar: var(--color-neutral-50);
-  --sidebar-foreground: color-mix(in srgb, var(--foreground) 64%, var(--sidebar));
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: --alpha(var(--color-black) / 4%);
-  --sidebar-accent-foreground: var(--foreground);
-  --sidebar-border: --alpha(var(--color-black) / 6%);
-  --sidebar-ring: var(--ring);
-
-  --font-heading: var(--font-cal-sans), var(--font-nunito-heading);
-  font-family: var(--font-cal-sans), var(--font-nunito-body), sans-serif;
 }
 
 @layer base {
@@ -140,8 +557,13 @@
   }
 }
 
+html {
+  /* Allo's open 4, 6 and 9 (DESIGN.md, "Typography"). */
+  font-feature-settings: "ss03";
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-nunito-body), sans-serif;
+  font-family: var(--vm-font-sans);
 }

@@ -42,6 +42,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authService } from '@/services/auth';
 import { supabase } from '@/services/supabase';
+import { useAnalyticsConsentStore } from '@/stores/analyticsConsent';
+import { LEGAL_URLS } from '@/utils/constants';
 
 export default function CommunicationAndSecurityScreen() {
   const {
@@ -56,6 +58,12 @@ export default function CommunicationAndSecurityScreen() {
   const userId = user?.id || authUserProfile?.id;
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
+  const {
+    consent: analyticsConsent,
+    isConfigured: analyticsConfigured,
+    setConsent: setAnalyticsConsent,
+  } = useAnalyticsConsentStore();
+  const analyticsAllowed = analyticsConsent === 'granted';
   const navigation = useNavigation();
   const params = useLocalSearchParams();
 
@@ -325,8 +333,8 @@ export default function CommunicationAndSecurityScreen() {
     const emailToLink = newEmail.trim();
     // Store the email in AsyncStorage so we can pre-fill it after verification
     await AsyncStorage.setItem('pending_email_verification', emailToLink);
-    // Use default Supabase redirect URL (https://vineme.app/verify-email)
-    const redirectUrl = `https://vineme.app/verify-email?redirect=/profile/communication&email=${encodeURIComponent(emailToLink)}`;
+    // Use the standardized HTTPS email verification handoff route
+    const redirectUrl = `https://vineme.app/auth/verify-email?redirect=/profile/communication&email=${encodeURIComponent(emailToLink)}`;
     const result = await linkEmail(emailToLink, {
       emailRedirectTo: redirectUrl,
     });
@@ -757,15 +765,53 @@ export default function CommunicationAndSecurityScreen() {
           </View>
         </Card>
 
+        {/* Usage data (PostHog), only shown when analytics is set up */}
+        {analyticsConfigured && (
+          <Card style={styles.card} shadow="none">
+            <Text style={styles.cardTitle}>Usage Data</Text>
+            <View style={styles.settingItem}>
+              <TouchableOpacity
+                style={styles.checkboxRow}
+                onPress={() =>
+                  void setAnalyticsConsent(
+                    analyticsAllowed ? 'denied' : 'granted'
+                  )
+                }
+                activeOpacity={0.85}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: analyticsAllowed }}
+              >
+                <View style={styles.checkboxContainer}>
+                  <Text style={styles.checkboxLabel}>
+                    Share anonymous usage data to help improve VineMe
+                  </Text>
+                  <View
+                    style={[
+                      styles.checkbox,
+                      analyticsAllowed && styles.checkboxChecked,
+                    ]}
+                  >
+                    {analyticsAllowed && (
+                      <Text style={styles.checkmark}>✓</Text>
+                    )}
+                  </View>
+                </View>
+              </TouchableOpacity>
+            </View>
+            <Text variant="bodySmall" color="secondary">
+              This shows us which screens and buttons people use. It never
+              includes your name, contact details, church or groups.
+            </Text>
+          </Card>
+        )}
+
         {/* Policies Section */}
         <Card style={styles.card} shadow="none">
           <Text style={styles.cardTitle}>Policies</Text>
           <TouchableOpacity
             style={styles.policyLink}
             onPress={() => {
-              Linking.openURL(
-                'https://hexagonal-aunt-16f.notion.site/VineMe-T-Cs-40a1160f674f4e87837f70e8513b558a'
-              );
+              Linking.openURL(LEGAL_URLS.terms);
             }}
             activeOpacity={0.7}
           >
@@ -775,9 +821,7 @@ export default function CommunicationAndSecurityScreen() {
           <TouchableOpacity
             style={styles.policyLink}
             onPress={() => {
-              Linking.openURL(
-                'https://hexagonal-aunt-16f.notion.site/VineMe-Privacy-Policy-1b7eccb261fd4a4fa053f8c5d09bd7ca'
-              );
+              Linking.openURL(LEGAL_URLS.privacyPolicy);
             }}
             activeOpacity={0.7}
           >

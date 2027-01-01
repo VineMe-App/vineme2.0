@@ -383,15 +383,19 @@ export const NOTIFICATION_VALIDATION_SCHEMAS: Record<
 
 // Whitelisted action URL patterns for security
 const ALLOWED_ACTION_URL_PATTERNS = [
-  /^\/profile\/[a-zA-Z0-9-_]+$/,
+  /^\/user\/[a-zA-Z0-9-_]+(\?fromNotification=1)?$/,
+  /^\/profile\/[a-zA-Z0-9-_]+(\?fromNotification=1)?$/,
   /^\/group\/[a-zA-Z0-9-_]+$/,
   /^\/group\/[a-zA-Z0-9-_]+\/requests$/,
+  /^\/group-management\/[a-zA-Z0-9-_]+(\?tab=[a-zA-Z0-9_-]+)?$/,
   /^\/event\/[a-zA-Z0-9-_]+$/,
   /^\/admin\/groups\/[a-zA-Z0-9-_]+$/,
   /^\/admin\/groups$/,
+  /^\/admin\/manage-groups(\?groupId=[a-zA-Z0-9-_]+)?$/,
+  /^\/admin\/manage-users(\?tab=[a-zA-Z0-9_-]+(&userId=[a-zA-Z0-9-_]+)?)?$/,
   /^\/referrals$/,
   /^\/\(tabs\)$/,
-  /^\/\(tabs\)\/profile$/,
+  /^\/\(tabs\)\/profile(\?fromNotification=1)?$/,
   /^\/\(tabs\)\/groups$/,
   /^\/\(tabs\)\/events$/,
 ];

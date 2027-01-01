@@ -29,18 +29,18 @@ export default function WelcomePoints() {
         src="/images/welcome-points-bg.jpeg"
         alt=""
         fill
-        className="object-cover object-center md:origin-right md:scale-[1.2] md:object-contain md:object-right md:translate-y-[30px] -z-10 md:opacity-80 -z-10"
-        priority
+        sizes="100vw"
+        className="object-cover object-center md:origin-right md:scale-[1.2] md:object-contain md:object-right md:translate-y-[30px] -z-10 md:opacity-80"
       />
       <div className="absolute inset-y-0 left-0 w-full lg:w-3/5 bg-gradient-to-r from-white via-white/85 to-transparent -z-[5]" />
       <div className="mx-auto w-full max-w-6xl">
-        <h2 className="font-heading text-5xl font-black leading-[1.05] text-brand-dark sm:text-6xl lg:text-7xl">
+        <h2 className="font-heading text-5xl font-black leading-[1.05] text-foreground sm:text-6xl lg:text-7xl">
           Turn one welcome{"\u00A0"}wall into{" "}
           <span className="text-brand-pink">one{"\u00A0"}hundred</span>.
         </h2>
         <div className="mt-4 grid lg:grid-cols-[0.5fr_0.5fr] lg:gap-12">
           <div className="min-w-0 max-w-xl">
-            <div className="rounded-xl border border-brand-pink bg-white/75 p-5 text-lg leading-8 text-brand-dark/80 sm:text-xl md:rounded-none md:border-0 md:bg-transparent md:p-0">
+            <div className="rounded-xl border border-brand-pink bg-card/75 p-5 text-lg leading-8 text-foreground/80 sm:text-xl md:rounded-none md:border-0 md:bg-transparent md:p-0">
               <p>Every member a welcome point. Every Sunday an invitation.</p>
               <p className="mt-2">
                 VineMe equips your whole congregation to stand in the gap.
@@ -50,7 +50,7 @@ export default function WelcomePoints() {
               {bullets.map((bullet) => (
                 <div
                   key={bullet.title}
-                  className="flex min-w-0 gap-4 rounded-xl border border-brand-pink bg-white/75 p-5 md:rounded-none md:border-0 md:bg-transparent md:p-0"
+                  className="flex min-w-0 gap-4 rounded-xl border border-brand-pink bg-card/75 p-5 md:rounded-none md:border-0 md:bg-transparent md:p-0"
                 >
                   <Image
                     src="/images/vineme-assets/LOGO/vineme_svg-02.svg"
@@ -61,10 +61,10 @@ export default function WelcomePoints() {
                     className="mt-1 h-6 w-6 shrink-0"
                   />
                   <div className="min-w-0">
-                    <p className="font-black leading-7 text-brand-dark">
+                    <p className="font-black leading-7 text-foreground">
                       {bullet.title}
                     </p>
-                    <p className="leading-7 text-brand-dark/75">
+                    <p className="leading-7 text-foreground/75">
                       {bullet.text}
                     </p>
                   </div>

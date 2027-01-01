@@ -38,39 +38,39 @@ const steps = [
 
 export default function LeakageSection() {
   return (
-    <section className="bg-brand-dark/5 px-5 pb-14 pt-8 sm:px-6 lg:pb-24 lg:pt-16">
+    <section className="bg-foreground/5 px-5 pb-14 pt-8 sm:px-6 lg:pb-24 lg:pt-16">
       <div className="mx-auto w-full max-w-6xl">
         <div className="mx-auto max-w-4xl text-center">
-          <h2 className="font-heading text-3xl font-black leading-tight text-brand-dark sm:text-4xl">
+          <h2 className="font-heading text-3xl font-black leading-tight text-foreground sm:text-4xl">
             Jesus spoke to thousands.
             <span className="block">He discipled twelve.</span>
           </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-xl font-medium leading-8 text-gray-600 sm:text-2xl md:max-w-5xl md:whitespace-nowrap">
+          <p className="mx-auto mt-4 max-w-2xl text-xl font-medium leading-8 text-muted-foreground sm:text-2xl md:max-w-5xl md:whitespace-nowrap">
             <span className="block md:inline">Small groups are where</span>
             <span className="block md:inline md:ml-1">
               faith stops being spectated
             </span>
             <span className="block md:inline md:ml-1">and starts being lived.</span>
           </p>
-          <p className="mx-auto mt-5 max-w-3xl text-xl font-medium leading-8 text-gray-600 sm:text-2xl">
+          <p className="mx-auto mt-5 max-w-3xl text-xl font-medium leading-8 text-muted-foreground sm:text-2xl">
             <span className="block">
               But only 30% of congregations are in a small group.
             </span>
             <span className="block">
               The other 70% aren&apos;t uninterested, they are simply
             </span>
-            <span className="block font-black text-brand-dark">
+            <span className="block font-black text-foreground">
               stuck in the gap.
             </span>
           </p>
         </div>
-        <p className="mx-auto mt-5 max-w-3xl text-center text-xl font-medium leading-8 text-gray-600 sm:text-2xl">
+        <p className="mx-auto mt-5 max-w-3xl text-center text-xl font-medium leading-8 text-muted-foreground sm:text-2xl">
           This gap shows up in three places.
         </p>
         <div className="mx-auto mt-5 grid max-w-5xl gap-5 md:grid-cols-3">
           {steps.map((step, index) => (
             <div key={step.title} className="relative">
-              <div className="flex h-full flex-col items-center rounded-lg bg-white px-5 py-8 text-center shadow-sm">
+              <div className="flex h-full flex-col items-center rounded-lg bg-card px-5 py-8 text-center shadow-sm">
                 <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-brand-pink/12 text-brand-pink">
                   <svg
                     viewBox="0 0 24 24"
@@ -85,10 +85,10 @@ export default function LeakageSection() {
                     {step.icon}
                   </svg>
                 </div>
-                <h3 className="mt-5 text-xl font-black text-brand-dark">
+                <h3 className="mt-5 text-xl font-black text-foreground">
                   {step.title}
                 </h3>
-                <p className="mt-4 text-sm leading-6 text-brand-dark/65">
+                <p className="mt-4 text-sm leading-6 text-foreground/65">
                   {step.description}
                 </p>
               </div>

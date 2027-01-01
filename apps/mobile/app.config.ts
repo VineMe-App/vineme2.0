@@ -162,6 +162,26 @@ export default ({ config }: ConfigContext): ExpoConfig => {
                     host: 'www.vineme.app',
                     pathPrefix: '/notifications',
                   },
+                  {
+                    scheme: 'https',
+                    host: 'vineme.app',
+                    pathPrefix: '/auth/',
+                  },
+                  {
+                    scheme: 'https',
+                    host: 'www.vineme.app',
+                    pathPrefix: '/auth/',
+                  },
+                  {
+                    scheme: 'https',
+                    host: 'vineme.app',
+                    pathPrefix: '/verify-email',
+                  },
+                  {
+                    scheme: 'https',
+                    host: 'www.vineme.app',
+                    pathPrefix: '/verify-email',
+                  },
                 ],
                 category: ['BROWSABLE', 'DEFAULT'],
                 autoVerify: true,

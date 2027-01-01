@@ -32,11 +32,12 @@ Each one needs a data processing agreement. _TODO: record whether each is in pla
 | Supplier | What it receives |
 | --- | --- |
 | Supabase | Everything (database, auth, storage). Production project region: `eu-west-2` (London), checked 2026-12-07. |
-| Vercel | Web app traffic; the contact form passes through it |
+| Vercel | Web app traffic; the contact form passes through it. Also hosts website staging, which reads production data through the anon key and each person's login, for Vercel team members only ([deployment](../guides/deployment.md#website-staging-real-data)) |
 | SendGrid | Email addresses and email content (exports, contact form, missing-service emails) |
 | Twilio | Phone numbers (SMS sign-in codes) |
 | Expo Push | Push tokens and notification text |
 | Sentry | Error reports, which can include personal data |
+| PostHog (EU cloud) | Only after consent: Supabase user ID, role (member, group leader, church admin, superadmin), screens and pages visited, click and scroll positions on public web pages (heatmaps), which app buttons are tapped (component name and test ID, no on-screen text), device and app version. No names, contact details, church, group or safeguarding data; IP addresses discarded ([ADR-0027](../decisions/0027-posthog-product-analytics.md)) |
 | ChurchSuite | Contacts and tags |
 | Metabase | Read access to the database while it's still in use. It's being retired |
 | Mapbox | Address and place search text typed in the mobile app |
@@ -48,7 +49,8 @@ Each one needs a data processing agreement. _TODO: record whether each is in pla
 - [ ] Lawful basis for each use, including the Article 9 condition for special category data.
 - [ ] **Referrals:** someone entered by a friend hasn't consented. Today a referral creates their auth account, sends an invite email and creates a `users` row that would sync to ChurchSuite once the rollout gate is lifted ([features/referrals](../features/referrals/README.md)). Ties into [ADR-0010](../decisions/0010-separate-group-members-from-user-accounts.md).
 - [ ] **Join requests** share contact details with leaders by notice, not stored consent ([ADR-0006](../decisions/0006-join-requests-share-contact-details-by-notice.md), still Proposed). Confirm this is covered by the privacy notice.
-- [ ] **Account deletion** removes or anonymises everything about the person: `delete_my_account` and `delete-auth-user` in the database, plus ChurchSuite, Sentry and email logs.
+- [ ] **Account deletion** removes or anonymises everything about the person: `delete_my_account` and `delete-auth-user` in the database, plus ChurchSuite, Sentry, PostHog and email logs. PostHog deletion isn't automated yet (ADR-0027 follow-ups).
 - [ ] Privacy notice in the app and on any embed. The website's privacy policy is at `apps/web/app/legal/privacy-policy`.
 - [ ] Data processing agreements with every supplier above.
 - [ ] Check whether ICO registration is needed.
+- [ ] **Website staging** (issue #551): real personal data, including special category data, is shown by code that is reviewed and merged to `dev` but not released. Safeguards: reviewed code only, Vercel login for two people, RLS with their own accounts, no service role key, no data copied. Record the lawful basis (assumed to be the same as running the service, since checking a change before release is part of providing it) once the lawful-basis work above is done.

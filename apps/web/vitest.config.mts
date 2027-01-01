@@ -18,6 +18,6 @@ export default defineConfig({
     exclude: ['node_modules/**', '.next/**'],
     setupFiles: ['./vitest.setup.ts'],
     // Bundle ESM UI libraries through Vite so their `react` imports are deduped.
-    server: { deps: { inline: [/@base-ui\//, /recharts/, /lucide-react/] } },
+    server: { deps: { inline: [/@tanstack\/react-query/, /@base-ui\//, /recharts/, /lucide-react/] } },
   },
 });

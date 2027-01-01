@@ -6,6 +6,37 @@ export type FollowUpState =
   | "on_track"
   | "needs_attention";
 
+export interface PendingRequestChartItem {
+  group: string;
+  followUp: FollowUpState;
+  progress: Record<FollowUpStep, string | null>;
+}
+
+/** How many people are in one follow-up state, with the words that follow the number. */
+export interface FollowUpCount {
+  state: FollowUpState;
+  count: number;
+  /** For example "need attention". */
+  label: string;
+}
+
+/** One line in a request's history: the request, a stage change, a note or a status change. */
+export interface FollowUpHistoryEntry {
+  /** ISO timestamp. */
+  at: string;
+  kind: "requested" | "stage" | "note" | "status";
+  /** What happened, or the note itself when `kind` is "note". */
+  text: string;
+  /** Anything written alongside it, e.g. the note on a stage change. */
+  detail?: string;
+  /** The stage it left the request at, for "requested" (0) and "stage". */
+  stage?: number;
+  /** How the request ended, for the "status" lines that end it. */
+  result?: "added" | "left" | "archived";
+  /** Who made it, when `group_membership_notes.created_by_user_id` names someone we can see. */
+  by?: string;
+}
+
 export interface FollowUp {
   id: string;
   userId: string;
@@ -15,6 +46,16 @@ export interface FollowUp {
   groupId: string;
   /** Active leader(s) of the group, or "No leader yet". */
   leader: string;
+  /** The group's active leaders, for the drawer's contact block. */
+  leaders?: { id: string; name: string }[];
+  /** Current stage: 0 Not contacted, 1 Reached out, 2 Spoken to, 3 Attended. */
+  stage?: number;
+  /** ISO timestamp the request reached its current stage, when recorded. */
+  stageAt?: string | null;
+  /** ISO timestamp of the last action that resets the clock (see the glossary). */
+  lastActionAt?: string | null;
+  /** Every recorded event on this request, oldest first. */
+  history?: FollowUpHistoryEntry[];
   requestedOn: string;
   /** ISO timestamp the request was made. */
   requestedAt: string;
@@ -40,10 +81,16 @@ export interface FollowUp {
 }
 
 export interface GroupPerson {
+  /** The request (group membership) id. */
+  id: string;
+  userId: string;
   name: string;
   avatarUrl: string | null;
   role: string;
   status: string;
+  stage: number;
+  /** A pending request's follow-up state. */
+  followUp: FollowUpState | null;
 }
 
 export interface Group {
@@ -57,53 +104,96 @@ export interface Group {
   area: string;
   meets: string;
   /** The group's active leaders, A to Z by full name. */
-  leaders: { name: string; firstName: string }[];
+  leaders: {
+    /** The leader's `users.id`. */
+    id: string;
+    name: string;
+    firstName: string;
+    avatarUrl: string | null;
+  }[];
   members: number;
   atCapacity: boolean;
   /** Pending approval and denied groups are left out. */
   status: "approved" | "closed";
-  pendingFollowUps: number;
+  /** Pending requests by follow-up state, leaving out the empty ones. */
+  followUpCounts: FollowUpCount[];
+  pendingRequests: number;
   latitude: number | null;
   longitude: number | null;
-}
-
-export interface MemberGroup {
-  /** The request (group membership) id. */
-  id: string;
-  group: string;
-  /** The group has been closed (`groups.status = 'closed'`). */
-  groupClosed: boolean;
-  role: string;
-  /** pending, active (Added), inactive (Left) or archived. */
-  status: string;
-  /** `journey_status`: empty, 1, 2 or 3. */
-  stage: number | null;
 }
 
 export interface Member {
   id: string;
   name: string;
   avatarUrl: string | null;
+  /** Admin, Leader, Newcomer or Existing member, from `dashboard_people.role`. */
   role: string;
+  /** The outcome's label: Connected, Not yet connected, Archived or No requests. */
   status: string;
-  group: string;
+  outcome: PersonOutcome;
+  furthestStage: FurthestStage;
+  /** Every request they've made, in any service, from `dashboard_people.requests`. */
+  requestCount: number;
+  /** Open (pending) requests, from `dashboard_people.pending_requests`. */
+  pendingRequests: number;
+  /** Pending requests that need attention, from `dashboard_people.needs_attention_requests`. */
+  needsAttentionCount: number;
+  /** Pressed "I can't find a group" and it hasn't been resolved. */
+  needsHelp: boolean;
+  /**
+   * Groups they're in now (active memberships), A to Z, from
+   * `dashboard_people.current_groups`. Null when not loaded: outside the Members
+   * page, or while the database doesn't have the column yet.
+   */
+  groups: string[] | null;
   joined: string;
   joinedOn: string;
-  bio: string;
   isNewcomer: boolean;
-  /** Every request the person has made, in any status, newest first. */
-  memberships: MemberGroup[];
   /** ISO timestamp, for sorting. */
   joinedAt: string;
   /** Signed up in the last 30 days (New), from `dashboard_people.is_new`. */
   isNew: boolean;
 }
 
+/** One request in the member drawer, from `dashboard_requests`. */
+export interface MemberRequest {
+  id: string;
+  group: string;
+  groupClosed: boolean;
+  role: string;
+  /** pending, active (Added), inactive (Left) or archived. */
+  status: string;
+  stage: number;
+  requestedAt: string;
+  stageAt: string | null;
+  lastActionAt: string | null;
+  followUp: FollowUpState | null;
+  archivedAt: string | null;
+  archiveReason: string | null;
+}
+
+/** A line in the member drawer's notes history: a history entry with its group. */
+export interface MemberNote extends FollowUpHistoryEntry {
+  group: string;
+}
+
+export interface MemberHistory {
+  requests: MemberRequest[];
+  /** Every note, stage change and status change across their requests, newest first. */
+  notes: MemberNote[];
+}
+
 export interface OverviewData {
   totalPeople: number;
-  pendingFollowUps: number;
+  needsHelp: number;
+  pendingRequests: number;
+  needAttention: number;
+  groups: number;
   groupsAtCapacity: number;
-  members: Member[];
+  /** Counts since the start of this week (Monday). */
+  thisWeek: { newRequests: number; resolved: number; signUps: number };
+  /** The people with the most open requests, most first. */
+  mostOpen: Member[];
 }
 
 /** A person's outcome, from `dashboard_people.outcome`. */

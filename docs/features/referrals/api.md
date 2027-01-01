@@ -50,18 +50,6 @@ Creates a group-specific referral.
 **Returns:**
 - `Promise<ReferralResponse>` - Success status and user ID or error message
 
-### AuthService Extensions
-
-#### `createReferredUser(userData: CreateReferredUserData): Promise<string>`
-
-Creates a new user account for a referred person with automatic email verification.
-
-**Parameters:**
-- `userData: CreateReferredUserData` - User data including email, phone, and names
-
-**Returns:**
-- `Promise<string>` - The created user ID
-
 ### EmailVerificationService
 
 #### `sendVerificationEmail(userId: string, email: string): Promise<void>`
@@ -98,17 +86,6 @@ interface ReferralResponse {
   success: boolean;        // Whether the operation succeeded
   userId?: string;         // Created user ID on success
   error?: string;          // Error message on failure
-}
-```
-
-### CreateReferredUserData
-
-```typescript
-interface CreateReferredUserData {
-  email: string;
-  phone: string;
-  firstName?: string;
-  lastName?: string;
 }
 ```
 

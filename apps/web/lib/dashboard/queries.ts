@@ -1,33 +1,30 @@
 import type { AdminContextValue } from "@/lib/dashboard/admin-context";
 import type {
   FollowUp,
+  FollowUpHistoryEntry,
   FollowUpState,
+  FollowUpStep,
+  FurthestStage,
   Group,
   Member,
+  MemberHistory,
+  MemberNote,
+  MemberRequest,
+  PersonOutcome,
   OverviewData,
+  PendingRequestChartItem,
   InsightsGroup,
   InsightsPerson,
   InsightsRequest,
   InsightsData,
   InTimeResult,
 } from "@/lib/dashboard/types";
-import { outcomes, people } from "@/lib/dashboard/terms";
-
-/**
- * The team's follow-up expectations (SLA), in days. Someone is overdue
- * ("Attention") once they pass the window for their current stage, or 30 days
- * after asking to join without having attended a group.
- */
-export const FOLLOW_UP_SLA = {
-  /** Reach out within 6 days of the request. */
-  reachOut: 6,
-  /** Follow up on a reach out within 10 days. */
-  afterReachOut: 10,
-  /** Follow up on a "spoken to" within 14 days. */
-  afterSpokenTo: 14,
-  /** Attend a group within 30 days of the request. */
-  attendGroup: 30,
-} as const;
+import {
+  compareByAttention,
+  getFollowUpCounts,
+} from "@/lib/dashboard/follow-up-utils";
+import { startOfPeriod } from "@/lib/dashboard/insights-filters";
+import { outcomes, people, stageTerm } from "@/lib/dashboard/terms";
 
 const DAY_MS = 864e5;
 
@@ -66,29 +63,81 @@ function check(...results: { error: unknown }[]) {
 }
 
 /** Rows per request when a query loads everything. */
-const BATCH = 500;
+const BATCH = 1000;
+
+/** Maximum concurrent follow-up page requests per `fetchAllRows` call. */
+const MAX_PAGE_CONCURRENCY = 4;
 
 /**
  * Every row a query matches, fetched in batches, so nothing is cut off by a
  * row limit (Supabase's own cap included). `page` must ask for an exact count
- * and keep a stable order.
+ * when `includeCount` is true (first batch only) and keep a stable order.
  */
-async function fetchAllRows<T>(
+export async function fetchAllRows<T>(
   page: (
     from: number,
     to: number,
-  ) => PromiseLike<{ data: unknown[] | null; error: unknown; count: number | null }>,
+    includeCount: boolean,
+  ) => PromiseLike<{
+    data: unknown[] | null;
+    error: unknown;
+    count?: number | null;
+  }>,
 ): Promise<T[]> {
-  const rows: T[] = [];
-  let total = Infinity;
-  while (rows.length < total) {
-    const result = await page(rows.length, rows.length + BATCH - 1);
+  const first = await page(0, BATCH - 1, true);
+  check(first);
+  const firstData = (first.data ?? []) as T[];
+  if (firstData.length === 0) return [];
+
+  if (first.count != null) {
+    const total = first.count;
+    if (firstData.length >= total) return firstData;
+
+    // Derive stride from the actual first-page size so a lower PostgREST
+    // max_rows cap never skips rows.
+    const stride = firstData.length;
+    const ranges: [number, number][] = [];
+    for (let from = stride; from < total; from += stride) {
+      ranges.push([from, from + stride - 1]);
+    }
+
+    const pages: T[][] = new Array(ranges.length);
+    let nextIndex = 0;
+    let failed = false;
+    const workerCount = Math.min(MAX_PAGE_CONCURRENCY, ranges.length);
+    const workers = Array.from({ length: workerCount }, async () => {
+      while (!failed && nextIndex < ranges.length) {
+        const index = nextIndex++;
+        const [from, to] = ranges[index];
+        try {
+          const result = await page(from, to, false);
+          check(result);
+          pages[index] = (result.data ?? []) as T[];
+        } catch (error) {
+          failed = true;
+          throw error;
+        }
+      }
+    });
+    await Promise.all(workers);
+
+    const rows: T[] = [...firstData];
+    for (const batch of pages) {
+      rows.push(...batch);
+    }
+    return rows;
+  }
+
+  // Without a count, continue sequentially while batches come back full.
+  const rows: T[] = [...firstData];
+  if (firstData.length < BATCH) return rows;
+  while (true) {
+    const result = await page(rows.length, rows.length + BATCH - 1, false);
     check(result);
     const data = (result.data ?? []) as T[];
     if (data.length === 0) break;
     rows.push(...data);
-    // Without a count, keep going while batches come back full.
-    total = result.count ?? (data.length === BATCH ? Infinity : rows.length);
+    if (data.length < BATCH) break;
   }
   return rows;
 }
@@ -119,17 +168,28 @@ type PersonRow = {
   newcomer: boolean;
   is_admin: boolean;
   is_leader: boolean;
-  outcome:
-    | "connected"
-    | "not_yet_connected"
-    | "archived"
-    | "no_requests"
-    | "check_data";
+  role: "admin" | "leader" | "newcomer" | "existing_member";
+  outcome: PersonOutcome;
+  furthest_stage: FurthestStage;
+  requests: number;
+  pending_requests: number;
+  needs_attention_requests: number;
   needs_help: boolean;
+  /** Missing until the view's `current_groups` migration (#593) has run. */
+  current_groups?: string[];
 };
 
 const personColumns =
-  "person_id, person_name, person_avatar_url, signed_up_at, is_new, newcomer, is_admin, is_leader, outcome, needs_help";
+  "person_id, person_name, person_avatar_url, signed_up_at, is_new, newcomer, is_admin, is_leader, role, outcome, furthest_stage, requests, pending_requests, needs_attention_requests, needs_help";
+
+const personColumnsWithGroups = `${personColumns}, current_groups`;
+
+const roleLabels: Record<PersonRow["role"], string> = {
+  admin: people.admin.label,
+  leader: people.leader.label,
+  newcomer: people.newcomer.label,
+  existing_member: people.existingMember.label,
+};
 
 /** A `dashboard_requests` row (DATA-1): one per request. */
 type RequestRow = {
@@ -153,53 +213,29 @@ type RequestRow = {
   follow_up: FollowUpState | null;
 };
 
-type MembershipRow = {
-  id: string;
-  role: string;
-  status: string;
-  journey_status: number | null;
-  created_at: string;
-  groups: Maybe<{ title: string; status: string }>;
-};
-
-/** What the person view doesn't hold: the bio, and requests for the drawer. */
-type MemberDetailRow = {
-  id: string;
-  bio: string | null;
-  group_memberships: MembershipRow[];
-};
-
-const memberDetailColumns =
-  "id, bio, group_memberships(id, role, status, journey_status, created_at, groups(title, status))";
-
-/**
- * The status shown on Members and Overview, from the person's outcome in
- * `dashboard_people`. Archived and No requests share one status until MEM-1
- * gives each its own card.
- */
-function memberStatus(outcome: PersonRow["outcome"]): string {
+/** The outcome's label, shown on Members and Overview. */
+export function outcomeLabel(outcome: PersonOutcome): string {
   if (outcome === "connected") return outcomes.connected.label;
   if (outcome === "not_yet_connected") return outcomes.notYetConnected.label;
-  return "Looking for a group";
+  if (outcome === "archived") return outcomes.archived.label;
+  if (outcome === "no_requests") return outcomes.noRequests.label;
+  return "Check data";
 }
 
-function toMember(person: PersonRow, detail: MemberDetailRow | undefined): Member {
-  const memberships = detail?.group_memberships ?? [];
-  const active = memberships.find((m) => m.status === "active");
-  const pending = memberships.find((m) => m.status === "pending");
-  const current = active ?? pending;
-
+function toMember(person: PersonRow): Member {
   return {
     id: person.person_id,
     name: person.person_name || "Unnamed",
     avatarUrl: person.person_avatar_url || null,
-    role: person.is_admin
-      ? people.admin.label
-      : person.is_leader
-        ? people.leader.label
-        : "Congregation",
-    status: memberStatus(person.outcome),
-    group: one(current?.groups)?.title ?? "Unassigned",
+    role: roleLabels[person.role] ?? people.existingMember.label,
+    status: outcomeLabel(person.outcome),
+    outcome: person.outcome,
+    furthestStage: person.furthest_stage,
+    requestCount: person.requests,
+    pendingRequests: person.pending_requests,
+    needsAttentionCount: person.needs_attention_requests,
+    needsHelp: person.needs_help,
+    groups: person.current_groups ?? null,
     joined: formatMonthYear(person.signed_up_at),
     joinedAt: person.signed_up_at,
     joinedOn: new Date(person.signed_up_at).toLocaleDateString("en-GB", {
@@ -208,49 +244,13 @@ function toMember(person: PersonRow, detail: MemberDetailRow | undefined): Membe
       year: "numeric",
     }),
     isNew: person.is_new,
-    bio: detail?.bio?.trim() ?? "",
     isNewcomer: person.newcomer,
-    memberships: [...memberships]
-      .sort((a, b) => b.created_at.localeCompare(a.created_at))
-      .map((m) => ({
-        id: m.id,
-        group: one(m.groups)?.title ?? "Unknown group",
-        groupClosed: one(m.groups)?.status === "closed",
-        role: m.role,
-        status: m.status,
-        stage: m.journey_status,
-      })),
   };
 }
 
-/**
- * Bios and requests, keyed by user ID: for these people, or with no IDs, for
- * everyone at the church and service (the same people as `dashboard_people`).
- */
-async function fetchMemberDetails(
-  { supabase, churchId, serviceId }: AdminContextValue,
-  ids?: string[],
-): Promise<Map<string, MemberDetailRow>> {
-  const rows = ids
-    ? ids.length === 0
-      ? []
-      : await supabase
-          .from("users")
-          .select(memberDetailColumns)
-          .in("id", ids)
-          .then((result) => {
-            check(result);
-            return (result.data ?? []) as unknown as MemberDetailRow[];
-          })
-    : await fetchAllRows<MemberDetailRow>((from, to) => {
-        let query = supabase
-          .from("users")
-          .select(memberDetailColumns, { count: "exact" })
-          .eq("church_id", churchId);
-        if (serviceId) query = query.eq("service_id", serviceId);
-        return query.order("id", { ascending: true }).range(from, to);
-      });
-  return new Map(rows.map((row) => [row.id, row]));
+/** Postgres "column does not exist": the view hasn't been updated yet. */
+function isMissingColumn(error: unknown) {
+  return (error as { code?: string } | null)?.code === "42703";
 }
 
 /**
@@ -260,24 +260,32 @@ async function fetchMemberDetails(
  * page cover everyone.
  */
 export async function fetchMembers(admin: AdminContextValue): Promise<Member[]> {
-  const [rows, details] = await Promise.all([
-    fetchAllRows<PersonRow>((from, to) =>
+  const load = (columns: string) =>
+    fetchAllRows<PersonRow>((from, to, includeCount) =>
       inScope(
         admin.supabase
           .from("dashboard_people")
-          .select(personColumns, { count: "exact" }),
+          .select(columns, includeCount ? { count: "exact" } : undefined),
         admin,
       )
         .order("signed_up_at", { ascending: false })
         .order("person_id", { ascending: true })
         .range(from, to),
-    ),
-    fetchMemberDetails(admin),
-  ]);
-  return rows.map((row) => toMember(row, details.get(row.person_id)));
+    );
+
+  const rows = await load(personColumnsWithGroups).catch((error) => {
+    // The website can go live before the migration does. Show everyone without
+    // their groups until then, rather than no one.
+    if (!isMissingColumn(error)) throw error;
+    return load(personColumns);
+  });
+  return rows.map(toMember);
 }
 
-/** One person, by user ID, shaped like a row on the Members page. */
+/**
+ * One person, by user ID, for the member drawer. Their groups are null: the
+ * drawer lists those from their history.
+ */
 export async function fetchMember(
   admin: AdminContextValue,
   userId: string,
@@ -289,54 +297,221 @@ export async function fetchMember(
     .eq("person_id", userId)
     .maybeSingle();
   check(result);
-  if (!result.data) return null;
-  const details = await fetchMemberDetails(admin, [userId]);
-  return toMember(result.data as unknown as PersonRow, details.get(userId));
+  return result.data ? toMember(result.data as unknown as PersonRow) : null;
 }
 
+/**
+ * One person's bio, or "" without one. Loaded when the member drawer opens, so
+ * the browser never holds bios for people the admin hasn't opened.
+ */
+export async function fetchMemberBio(
+  { supabase, churchId }: AdminContextValue,
+  userId: string,
+): Promise<string> {
+  const result = await supabase
+    .from("users")
+    .select("bio")
+    .eq("id", userId)
+    .eq("church_id", churchId)
+    .maybeSingle();
+  check(result);
+  return result.data?.bio?.trim() ?? "";
+}
+
+type MemberRequestRow = {
+  request_id: string;
+  group_title: string;
+  group_status: string;
+  role: string;
+  status: string;
+  stage: number | null;
+  requested_at: string;
+  reached_out_at: string | null;
+  spoken_to_at: string | null;
+  attended_at: string | null;
+  last_action_at: string | null;
+  follow_up: FollowUpState | null;
+  archived_at: string | null;
+  archive_reason: string | null;
+};
+
+/**
+ * Every request one person has made, in any status (closed groups included),
+ * from `dashboard_requests`, and every note on them, newest first. Loaded
+ * when the member drawer opens.
+ */
+export async function fetchMemberHistory(
+  admin: AdminContextValue,
+  personId: string,
+): Promise<MemberHistory> {
+  const requestsResult = await inScope(
+    admin.supabase
+      .from("dashboard_requests")
+      .select(
+        "request_id, group_title, group_status, role, status, stage, requested_at, reached_out_at, spoken_to_at, attended_at, last_action_at, follow_up, archived_at, archive_reason",
+      ),
+    admin,
+  )
+    .eq("person_id", personId)
+    .order("requested_at", { ascending: false });
+  check(requestsResult);
+  const rows = (requestsResult.data ?? []) as unknown as MemberRequestRow[];
+
+  const requests: MemberRequest[] = rows.map((row) => {
+    const stage = row.stage ?? 0;
+    return {
+      id: row.request_id,
+      group: row.group_title,
+      groupClosed: row.group_status === "closed",
+      role: row.role,
+      status: row.status,
+      stage,
+      requestedAt: row.requested_at,
+      stageAt:
+        [null, row.reached_out_at, row.spoken_to_at, row.attended_at][stage] ?? null,
+      lastActionAt: row.last_action_at,
+      followUp: row.follow_up,
+      archivedAt: row.archived_at,
+      archiveReason: row.archive_reason,
+    };
+  });
+
+  if (requests.length === 0) return { requests, notes: [] };
+
+  const groupOf = new Map(requests.map((request) => [request.id, request.group]));
+  const notesResult = await admin.supabase
+    .from("group_membership_notes")
+    .select(
+      "membership_id, note_type, note_text, previous_journey_status, new_journey_status, new_role, reason, created_at, creator:users!group_membership_notes_created_by_user_id_fkey(name)",
+    )
+    .in("membership_id", [...groupOf.keys()])
+    .order("created_at", { ascending: false });
+  check(notesResult);
+
+  const notes = ((notesResult.data ?? []) as unknown as NoteRow[])
+    .map((note): MemberNote | null => {
+      const entry = historyEntry(note);
+      return entry
+        ? { ...entry, group: groupOf.get(note.membership_id) ?? "Unknown group" }
+        : null;
+    })
+    .filter((note): note is MemberNote => note !== null);
+
+  return { requests, notes };
+}
+
+/** How many people the Overview's "Most open requests" table lists. */
+const MOST_OPEN = 5;
+
+type OverviewPersonRow = Pick<
+  PersonRow,
+  "person_id" | "signed_up_at" | "needs_help"
+>;
+
+type OverviewRequestRow = Pick<RequestRow, "status" | "follow_up"> & {
+  requested_at: string;
+  added_at: string | null;
+  archived_at: string | null;
+};
+
+/**
+ * The Overview's numbers. Reads each view as few times as it can and counts
+ * the rows here: one query per number overloaded the database until some
+ * timed out (#613).
+ */
 export async function fetchOverview(
   admin: AdminContextValue,
 ): Promise<OverviewData> {
   const { supabase, churchId } = admin;
-  const count = { count: "exact", head: true } as const;
+  const monday = startOfPeriod(new Date(), "week");
+  const since = monday.toISOString();
 
-  const [totalPeople, pendingFollowUps, groupsAtCapacity, recent] =
-    await Promise.all([
-      inScope(supabase.from("dashboard_people").select("person_id", count), admin),
+  const [people, requests, groups, mostOpen] = await Promise.all([
+    fetchAllRows<OverviewPersonRow>((from, to, includeCount) =>
       inScope(
-        supabase.from("dashboard_requests").select("request_id", count),
+        supabase
+          .from("dashboard_people")
+          .select(
+            "person_id, signed_up_at, needs_help",
+            includeCount ? { count: "exact" } : undefined,
+          ),
         admin,
-      ).eq("status", "pending"),
+      )
+        .order("person_id", { ascending: true })
+        .range(from, to),
+    ),
+    // Only requests that are pending or changed this week, not the history.
+    fetchAllRows<OverviewRequestRow>((from, to, includeCount) =>
+      inScope(
+        supabase
+          .from("dashboard_requests")
+          .select(
+            "request_id, status, follow_up, requested_at, added_at, archived_at",
+            includeCount ? { count: "exact" } : undefined,
+          ),
+        admin,
+      )
+        .or(
+          `status.eq.pending,requested_at.gte.${since},added_at.gte.${since},archived_at.gte.${since}`,
+        )
+        .order("request_id", { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllRows<{ at_capacity: boolean | null }>((from, to, includeCount) =>
       supabase
         .from("groups")
-        .select("id", count)
+        .select("id, at_capacity", includeCount ? { count: "exact" } : undefined)
         .eq("church_id", churchId)
         .eq("status", "approved")
-        .eq("at_capacity", true),
-      inScope(supabase.from("dashboard_people").select(personColumns), admin)
-        .order("signed_up_at", { ascending: false })
-        .order("person_id", { ascending: true })
-        .limit(5),
-    ]);
-  check(totalPeople, pendingFollowUps, groupsAtCapacity, recent);
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    inScope(supabase.from("dashboard_people").select(personColumns), admin)
+      .gt("pending_requests", 0)
+      .order("pending_requests", { ascending: false })
+      .order("needs_attention_requests", { ascending: false })
+      .order("person_name", { ascending: true })
+      .order("person_id", { ascending: true })
+      .limit(MOST_OPEN),
+  ]);
+  check(mostOpen);
 
-  const newest = (recent.data ?? []) as unknown as PersonRow[];
-  const details = await fetchMemberDetails(
-    admin,
-    newest.map((row) => row.person_id),
-  );
+  const rows = (mostOpen.data ?? []) as unknown as PersonRow[];
+
+  const isThisWeek = (timestamp: string | null) =>
+    timestamp !== null && new Date(timestamp) >= monday;
 
   return {
-    totalPeople: totalPeople.count ?? 0,
-    pendingFollowUps: pendingFollowUps.count ?? 0,
-    groupsAtCapacity: groupsAtCapacity.count ?? 0,
-    members: newest.map((row) => toMember(row, details.get(row.person_id))),
+    totalPeople: people.length,
+    needsHelp: people.filter((row) => row.needs_help).length,
+    pendingRequests: requests.filter((row) => row.status === "pending").length,
+    needAttention: requests.filter((row) => row.follow_up === "needs_attention")
+      .length,
+    groups: groups.length,
+    groupsAtCapacity: groups.filter((row) => row.at_capacity).length,
+    thisWeek: {
+      newRequests: requests.filter((row) => isThisWeek(row.requested_at)).length,
+      // Resolved is added or archived; Attended is still pending.
+      resolved: requests.filter(
+        (row) => isThisWeek(row.added_at) || isThisWeek(row.archived_at),
+      ).length,
+      signUps: people.filter((row) => isThisWeek(row.signed_up_at)).length,
+    },
+    mostOpen: rows.map(toMember),
   };
 }
 
 type GroupRequestRow = Pick<
   RequestRow,
-  "group_id" | "person_name" | "person_avatar_url" | "role" | "status"
+  | "request_id"
+  | "person_id"
+  | "group_id"
+  | "person_name"
+  | "person_avatar_url"
+  | "role"
+  | "status"
+  | "stage"
+  | "follow_up"
 >;
 
 /**
@@ -346,14 +521,14 @@ type GroupRequestRow = Pick<
 async function fetchGroupRequests(
   admin: AdminContextValue,
 ): Promise<Map<string, GroupRequestRow[]>> {
-  const rows = await fetchAllRows<GroupRequestRow & { request_id: string }>(
-    (from, to) =>
+  const rows = await fetchAllRows<GroupRequestRow>(
+    (from, to, includeCount) =>
       inScope(
         admin.supabase
           .from("dashboard_requests")
           .select(
-            "request_id, group_id, person_name, person_avatar_url, role, status",
-            { count: "exact" },
+            "request_id, person_id, group_id, person_name, person_avatar_url, role, status, stage, follow_up",
+            includeCount ? { count: "exact" } : undefined,
           ),
         admin,
       )
@@ -387,11 +562,11 @@ type GroupRow = {
     };
   } | null;
   group_memberships: {
-    role: string;
-    status: string;
+    user_id: string;
     member: Maybe<{
       name: string | null;
       first_name: string | null;
+      avatar_url: string | null;
     }>;
   }[];
 };
@@ -401,10 +576,12 @@ export async function fetchGroups(admin: AdminContextValue): Promise<Group[]> {
     admin.supabase
       .from("groups")
       .select(
-        "id, title, description, image_url, whatsapp_link, meeting_day, meeting_time, at_capacity, status, location, group_memberships(role, status, member:users!group_memberships_user_id_fkey(name, first_name))",
+        "id, title, description, image_url, whatsapp_link, meeting_day, meeting_time, at_capacity, status, location, group_memberships(user_id, member:users!group_memberships_user_id_fkey(name, first_name, avatar_url))",
       )
       .eq("church_id", admin.churchId)
       .in("status", ["approved", "closed"])
+      .eq("group_memberships.status", "active")
+      .eq("group_memberships.role", "leader")
       .order("title", { ascending: true }),
     fetchGroupRequests(admin),
   ]);
@@ -413,13 +590,18 @@ export async function fetchGroups(admin: AdminContextValue): Promise<Group[]> {
   return ((result.data ?? []) as unknown as GroupRow[])
     .map((group) => {
       const leaders = (group.group_memberships ?? [])
-        .filter((m) => m.status === "active" && m.role === "leader")
         .map((m) => {
           const name = one(m.member)?.name || "Unnamed";
-          return { name, firstName: one(m.member)?.first_name?.trim() || name };
+          return {
+            id: m.user_id,
+            name,
+            firstName: one(m.member)?.first_name?.trim() || name,
+            avatarUrl: one(m.member)?.avatar_url || null,
+          };
         })
         .sort((a, b) => a.name.localeCompare(b.name));
       const requests = requestsByGroup.get(group.id) ?? [];
+      const pending = requests.filter((m) => m.status === "pending");
       const time = group.meeting_time?.slice(0, 5);
 
       return {
@@ -431,15 +613,20 @@ export async function fetchGroups(admin: AdminContextValue): Promise<Group[]> {
         address: group.location?.address ?? "",
         people: requests
           .map((m) => ({
+            id: m.request_id,
+            userId: m.person_id,
             name: m.person_name || "Unnamed",
             avatarUrl: m.person_avatar_url || null,
             role: m.role,
             status: m.status,
+            stage: m.stage ?? 0,
+            followUp: m.status === "pending" ? m.follow_up : null,
           }))
           .sort(
             (a, b) =>
               Number(b.role === "leader") - Number(a.role === "leader") ||
               Number(a.status === "pending") - Number(b.status === "pending") ||
+              (a.status === "pending" ? a.stage - b.stage : 0) ||
               a.name.localeCompare(b.name),
           ),
         area: group.location?.name ?? group.location?.address ?? "No location",
@@ -451,21 +638,115 @@ export async function fetchGroups(admin: AdminContextValue): Promise<Group[]> {
         members: requests.filter((m) => m.status === "active").length,
         atCapacity: group.at_capacity,
         status: group.status,
-        pendingFollowUps: requests.filter((m) => m.status === "pending").length,
+        pendingRequests: pending.length,
+        followUpCounts: getFollowUpCounts(
+          pending.map((m) => ({ followUp: m.follow_up })),
+        ),
         latitude: mapCoordinate(group.location?.coordinates?.latitude),
         longitude: mapCoordinate(group.location?.coordinates?.longitude),
       };
     })
-    .sort((a, b) => b.pendingFollowUps - a.pendingFollowUps);
+    .sort((a, b) => compareByAttention(attentionOrder(a), attentionOrder(b)));
 }
+
+function attentionOrder(group: Group) {
+  return {
+    name: group.name,
+    pending: group.pendingRequests,
+    needAttention:
+      group.followUpCounts.find(({ state }) => state === "needs_attention")
+        ?.count ?? 0,
+  };
+}
+
+/** Max membership UUIDs per PostgREST `.in()` filter to stay well under URL limits. */
+export const NOTES_MEMBERSHIP_CHUNK_SIZE = 100;
+
+/** Every note type the drawer's history shows. */
+const FOLLOW_UP_NOTE_TYPES = [
+  "manual",
+  "journey_status_change",
+  "request_approved",
+  "request_archived",
+  "member_left",
+  "role_change",
+] as const;
+
+const followUpRequestColumns =
+  "request_id, person_id, person_name, person_avatar_url, group_id, group_title, leaders, role, status, stage, requested_at, reached_out_at, spoken_to_at, attended_at, last_action_at, limit_days, days_until_due, follow_up";
+
+const pendingChartRequestColumns =
+  "request_id, group_title, stage, reached_out_at, spoken_to_at, attended_at, follow_up";
+
+const followUpNoteColumns =
+  "membership_id, note_type, note_text, previous_journey_status, new_journey_status, new_role, reason, created_at, creator:users!group_membership_notes_created_by_user_id_fkey(name), groups!inner(church_id)";
+
+type PendingChartRequestRow = Pick<
+  RequestRow,
+  | "request_id"
+  | "group_title"
+  | "stage"
+  | "reached_out_at"
+  | "spoken_to_at"
+  | "attended_at"
+  | "follow_up"
+>;
 
 type NoteRow = {
   membership_id: string;
   note_type: string;
   note_text: string | null;
+  previous_journey_status: number | null;
   new_journey_status: number | null;
+  new_role: string | null;
+  reason: string | null;
   created_at: string;
+  creator: Maybe<{ name: string | null }>;
 };
+
+/** One recorded note as a history line, or null for types the drawer doesn't show. */
+function historyEntry(note: NoteRow): FollowUpHistoryEntry | null {
+  const by = one(note.creator)?.name?.trim() || undefined;
+  const at = note.created_at;
+  const detail = note.note_text || undefined;
+
+  switch (note.note_type) {
+    case "journey_status_change": {
+      const to = stageTerm(note.new_journey_status).label;
+      const back =
+        (note.new_journey_status ?? 0) < (note.previous_journey_status ?? 0);
+      return {
+        at,
+        by,
+        kind: "stage",
+        stage: note.new_journey_status ?? 0,
+        text: back ? `Moved back to ${to}` : to,
+        detail,
+      };
+    }
+    case "manual":
+      return note.note_text ? { at, by, kind: "note", text: note.note_text } : null;
+    case "request_archived":
+      return {
+        at,
+        by,
+        kind: "status",
+        result: "archived",
+        text: note.reason ? `Archived (${note.reason})` : "Archived",
+        detail,
+      };
+    case "request_approved":
+      return { at, by, kind: "status", result: "added", text: "Added to the group" };
+    case "member_left":
+      return { at, by, kind: "status", result: "left", text: "Left the group" };
+    case "role_change":
+      return note.new_role
+        ? { at, by, kind: "status", text: `Role changed to ${note.new_role}` }
+        : null;
+    default:
+      return note.note_text ? { at, by, kind: "note", text: note.note_text } : null;
+  }
+}
 
 /** Which time limit a pending request is measured against, in words. */
 function dueReason(stage: number, limitDays: number | null): string | undefined {
@@ -477,106 +758,229 @@ function dueReason(stage: number, limitDays: number | null): string | undefined 
   return `Follow up within ${limitDays} days of the last action`;
 }
 
+function buildProgress(
+  row: Pick<
+    RequestRow,
+    "stage" | "reached_out_at" | "spoken_to_at" | "attended_at"
+  >,
+): Record<FollowUpStep, string | null> {
+  const stage = row.stage ?? 0;
+  const stageDate = (at: string | null) => (at ? formatDay(at) : "earlier");
+  return {
+    reachedOut: stage >= 1 ? stageDate(row.reached_out_at) : null,
+    invited: stage >= 2 ? stageDate(row.spoken_to_at) : null,
+    attended: stage >= 3 ? stageDate(row.attended_at) : null,
+  };
+}
+
+function toFollowUp(row: RequestRow, notes: NoteRow[], now: number): FollowUp {
+  // Only notes from this request, not an earlier one on the same row.
+  const history = notes.filter((note) => note.created_at >= row.requested_at);
+  const stage = row.stage ?? 0;
+  const lastJourneyNote = history
+    .filter((note) => note.note_type === "journey_status_change")
+    .at(-1);
+  const needsAttention = row.follow_up === "needs_attention";
+  const leaderNames = (row.leaders ?? [])
+    .map((leader) => leader.name)
+    .filter((name): name is string => Boolean(name));
+
+  return {
+    id: row.request_id,
+    userId: row.person_id,
+    name: row.person_name || "Unnamed",
+    avatarUrl: row.person_avatar_url || null,
+    group: row.group_title,
+    groupId: row.group_id,
+    leader: leaderNames.join(" & ") || "No leader yet",
+    leaders: (row.leaders ?? [])
+      .filter((leader) => leader.name)
+      .map((leader) => ({ id: leader.id, name: leader.name as string })),
+    stage,
+    stageAt:
+      [null, row.reached_out_at, row.spoken_to_at, row.attended_at][stage] ??
+      null,
+    lastActionAt: row.last_action_at,
+    history: [
+      {
+        at: row.requested_at,
+        kind: "requested" as const,
+        stage: 0,
+        text: "Requested to join",
+      },
+      ...history
+        .map(historyEntry)
+        .filter((entry): entry is FollowUpHistoryEntry => entry !== null),
+    ],
+    requestedOn: formatDay(row.requested_at),
+    requestedAt: row.requested_at,
+    requestedDaysAgo: daysSince(row.requested_at, now),
+    followUp: row.follow_up ?? "needs_first_contact",
+    overdueDays:
+      needsAttention && row.days_until_due != null
+        ? Math.max(1, -row.days_until_due)
+        : undefined,
+    dueInDays:
+      !needsAttention && row.days_until_due != null
+        ? Math.max(0, row.days_until_due)
+        : undefined,
+    dueReason: dueReason(stage, row.limit_days),
+    phone: "",
+    progress: buildProgress(row),
+    lastUpdatedOn: lastJourneyNote
+      ? formatDay(lastJourneyNote.created_at)
+      : undefined,
+    lastUpdateNote: lastJourneyNote?.note_text ?? undefined,
+    // Only notes added on screen this visit. Saved notes are in `history`.
+    notes: [],
+    outcome: "active" as const,
+  };
+}
+
 /**
- * Every pending request, from `dashboard_requests`, with its stage dates and
- * follow-up state. Notes are only loaded for their text.
+ * Minimal pending request fields for the Overview chart, from
+ * `dashboard_requests` only (no notes query).
+ */
+export async function fetchPendingRequestsForChart(
+  admin: AdminContextValue,
+): Promise<PendingRequestChartItem[]> {
+  const rows = await fetchAllRows<PendingChartRequestRow>(
+    (from, to, includeCount) =>
+      inScope(
+        admin.supabase
+          .from("dashboard_requests")
+          .select(
+            pendingChartRequestColumns,
+            includeCount ? { count: "exact" } : undefined,
+          ),
+        admin,
+      )
+        .eq("status", "pending")
+        .order("request_id", { ascending: true })
+        .range(from, to),
+  );
+
+  return rows.map((row) => ({
+    group: row.group_title,
+    followUp: row.follow_up ?? "needs_first_contact",
+    progress: buildProgress(row),
+  }));
+}
+
+/**
+ * One pending request by ID, from `dashboard_requests`, with only the notes
+ * belonging to that `membership_id` since `requested_at`.
+ */
+export async function fetchFollowUpById(
+  admin: AdminContextValue,
+  requestId: string,
+): Promise<FollowUp | null> {
+  const { supabase, churchId } = admin;
+  const result = await inScope(
+    supabase.from("dashboard_requests").select(followUpRequestColumns),
+    admin,
+  )
+    .eq("request_id", requestId)
+    .eq("status", "pending")
+    .maybeSingle();
+  check(result);
+  if (!result.data) return null;
+
+  const row = result.data as unknown as RequestRow;
+  const notes = await fetchAllRows<NoteRow>((from, to, includeCount) =>
+    supabase
+      .from("group_membership_notes")
+      .select(
+        followUpNoteColumns,
+        includeCount ? { count: "exact" } : undefined,
+      )
+      .eq("groups.church_id", churchId)
+      .eq("membership_id", requestId)
+      .in("note_type", [...FOLLOW_UP_NOTE_TYPES])
+      .gte("created_at", row.requested_at)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
+
+  return toFollowUp(row, notes, Date.now());
+}
+
+/**
+ * Every pending request, from `dashboard_requests`, with its stage dates,
+ * follow-up state and full history. Notes are fetched only for pending
+ * membership IDs in bounded chunks.
  */
 export async function fetchFollowUps(
   admin: AdminContextValue,
 ): Promise<FollowUp[]> {
   const { supabase, churchId } = admin;
-  const [requests, notes] = await Promise.all([
-    fetchAllRows<RequestRow>((from, to) =>
-      inScope(
-        supabase
-          .from("dashboard_requests")
-          .select(
-            "request_id, person_id, person_name, person_avatar_url, group_id, group_title, leaders, role, status, stage, requested_at, reached_out_at, spoken_to_at, attended_at, last_action_at, limit_days, days_until_due, follow_up",
-            { count: "exact" },
-          ),
-        admin,
-      )
-        .eq("status", "pending")
-        .order("requested_at", { ascending: true })
-        .order("request_id", { ascending: true })
-        .range(from, to),
-    ),
-    fetchAllRows<NoteRow>((from, to) =>
+  const requests = await fetchAllRows<RequestRow>((from, to, includeCount) =>
+    inScope(
       supabase
-        .from("group_membership_notes")
+        .from("dashboard_requests")
         .select(
-          "membership_id, note_type, note_text, new_journey_status, created_at, groups!inner(church_id)",
-          { count: "exact" },
-        )
-        .eq("groups.church_id", churchId)
-        .in("note_type", ["manual", "journey_status_change"])
-        .order("created_at", { ascending: true })
-        .order("id", { ascending: true })
-        .range(from, to),
+          followUpRequestColumns,
+          includeCount ? { count: "exact" } : undefined,
+        ),
+      admin,
+    )
+      .eq("status", "pending")
+      .order("requested_at", { ascending: true })
+      .order("request_id", { ascending: true })
+      .range(from, to),
+  );
+
+  if (requests.length === 0) return [];
+
+  let minRequestedAt = requests[0].requested_at;
+  let minRequestedMs = new Date(minRequestedAt).getTime();
+  for (let i = 1; i < requests.length; i += 1) {
+    const candidate = requests[i].requested_at;
+    const candidateMs = new Date(candidate).getTime();
+    if (candidateMs < minRequestedMs) {
+      minRequestedAt = candidate;
+      minRequestedMs = candidateMs;
+    }
+  }
+
+  const membershipIds = [...new Set(requests.map((row) => row.request_id))];
+  const chunks: string[][] = [];
+  for (let i = 0; i < membershipIds.length; i += NOTES_MEMBERSHIP_CHUNK_SIZE) {
+    chunks.push(membershipIds.slice(i, i + NOTES_MEMBERSHIP_CHUNK_SIZE));
+  }
+
+  const noteChunks = await Promise.all(
+    chunks.map((chunk) =>
+      fetchAllRows<NoteRow>((from, to, includeCount) =>
+        supabase
+          .from("group_membership_notes")
+          .select(
+            followUpNoteColumns,
+            includeCount ? { count: "exact" } : undefined,
+          )
+          .eq("groups.church_id", churchId)
+          .in("membership_id", chunk)
+          .in("note_type", [...FOLLOW_UP_NOTE_TYPES])
+          .gte("created_at", minRequestedAt)
+          .order("created_at", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
     ),
-  ]);
+  );
 
   const notesByMembership = new Map<string, NoteRow[]>();
-  for (const note of notes) {
+  for (const note of noteChunks.flat()) {
     const list = notesByMembership.get(note.membership_id) ?? [];
     list.push(note);
     notesByMembership.set(note.membership_id, list);
   }
 
   const now = Date.now();
-
-  return requests.map((row) => {
-    // Only notes from this request, not an earlier one on the same row.
-    const history = (notesByMembership.get(row.request_id) ?? []).filter(
-      (note) => note.created_at >= row.requested_at,
-    );
-    const stage = row.stage ?? 0;
-    const stageDate = (at: string | null) => (at ? formatDay(at) : "earlier");
-    const lastJourneyNote = history
-      .filter((note) => note.note_type === "journey_status_change")
-      .at(-1);
-    const needsAttention = row.follow_up === "needs_attention";
-    const leaderNames = (row.leaders ?? [])
-      .map((leader) => leader.name)
-      .filter((name): name is string => Boolean(name));
-
-    return {
-      id: row.request_id,
-      userId: row.person_id,
-      name: row.person_name || "Unnamed",
-      avatarUrl: row.person_avatar_url || null,
-      group: row.group_title,
-      groupId: row.group_id,
-      leader: leaderNames.join(" & ") || "No leader yet",
-      requestedOn: formatDay(row.requested_at),
-      requestedAt: row.requested_at,
-      requestedDaysAgo: daysSince(row.requested_at, now),
-      followUp: row.follow_up ?? "needs_first_contact",
-      overdueDays:
-        needsAttention && row.days_until_due != null
-          ? Math.max(1, -row.days_until_due)
-          : undefined,
-      dueInDays:
-        !needsAttention && row.days_until_due != null
-          ? Math.max(0, row.days_until_due)
-          : undefined,
-      dueReason: dueReason(stage, row.limit_days),
-      phone: "",
-      progress: {
-        reachedOut: stage >= 1 ? stageDate(row.reached_out_at) : null,
-        invited: stage >= 2 ? stageDate(row.spoken_to_at) : null,
-        attended: stage >= 3 ? stageDate(row.attended_at) : null,
-      },
-      lastUpdatedOn: lastJourneyNote
-        ? formatDay(lastJourneyNote.created_at)
-        : undefined,
-      lastUpdateNote: lastJourneyNote?.note_text ?? undefined,
-      notes: history
-        .filter((note) => note.note_type === "manual" && note.note_text)
-        .map((note) => note.note_text as string),
-      outcome: "active" as const,
-    };
-  });
+  return requests.map((row) =>
+    toFollowUp(row, notesByMembership.get(row.request_id) ?? [], now),
+  );
 }
 
 /**
@@ -631,8 +1035,7 @@ type InsightsRequestRow = {
 };
 
 /** The followed up in time columns on `dashboard_requests` (INS-4). */
-type InTimeRow = {
-  request_id: string;
+type InTimeColumns = {
   reached_out_on: string | null;
   spoken_to_on: string | null;
   attended_on: string | null;
@@ -641,39 +1044,49 @@ type InTimeRow = {
   attended_in_time: InTimeResult;
 };
 
+type InsightsRequestWithInTimeRow = InsightsRequestRow & Partial<InTimeColumns>;
+
+const insightsRequestBaseColumns =
+  "request_id, group_id, newcomer, status, requested_at, archived_at, archive_reason, follow_up";
+
+const insightsRequestAllColumns = `${insightsRequestBaseColumns}, reached_out_on, spoken_to_on, attended_on, reached_out_in_time, spoken_to_in_time, attended_in_time`;
+
 type InsightsGroupRow = {
   id: string;
   title: string;
   at_capacity: boolean;
 };
 
-/** Postgres "column does not exist": the view hasn't been updated yet. */
-function isMissingColumn(error: unknown) {
-  return (error as { code?: string } | null)?.code === "42703";
-}
-
 /**
- * The followed up in time results for every request, or null while the
- * database doesn't have them yet, so the rest of Insights still loads.
+ * Every request for Insights, including the followed up in time columns in a
+ * single scan. If the database doesn't have those columns yet (Postgres
+ * 42703), retries with the base 8 columns so the rest of Insights still loads.
  */
-async function fetchInTime(admin: AdminContextValue): Promise<InTimeRow[] | null> {
-  try {
-    return await fetchAllRows<InTimeRow>((from, to) =>
+async function fetchInsightsRequests(admin: AdminContextValue): Promise<{
+  rows: InsightsRequestWithInTimeRow[];
+  measuresAvailable: boolean;
+}> {
+  const load = <R>(columns: string) =>
+    fetchAllRows<R>((from, to, includeCount) =>
       inScope(
         admin.supabase
           .from("dashboard_requests")
-          .select(
-            "request_id, reached_out_on, spoken_to_on, attended_on, reached_out_in_time, spoken_to_in_time, attended_in_time",
-            { count: "exact" },
-          ),
+          .select(columns, includeCount ? { count: "exact" } : undefined),
         admin,
       )
         .order("request_id", { ascending: true })
         .range(from, to),
     );
+
+  try {
+    const rows = await load<InsightsRequestRow & InTimeColumns>(
+      insightsRequestAllColumns,
+    );
+    return { rows, measuresAvailable: true };
   } catch (error) {
-    if (isMissingColumn(error)) return null;
-    throw error;
+    if (!isMissingColumn(error)) throw error;
+    const rows = await load<InsightsRequestRow>(insightsRequestBaseColumns);
+    return { rows, measuresAvailable: false };
   }
 }
 
@@ -686,33 +1099,21 @@ export async function fetchInsights(
   admin: AdminContextValue,
 ): Promise<InsightsData> {
   const { supabase, churchId } = admin;
-  const [peopleRows, requestRows, inTimeRows, groupsResult] = await Promise.all([
-    fetchAllRows<InsightsPersonRow>((from, to) =>
+  const [peopleRows, requestResult, groupsResult] = await Promise.all([
+    fetchAllRows<InsightsPersonRow>((from, to, includeCount) =>
       inScope(
         supabase
           .from("dashboard_people")
-          .select("person_id, signed_up_at, newcomer, outcome, furthest_stage, plugged_in", {
-            count: "exact",
-          }),
+          .select(
+            "person_id, signed_up_at, newcomer, outcome, furthest_stage, plugged_in",
+            includeCount ? { count: "exact" } : undefined,
+          ),
         admin,
       )
         .order("person_id", { ascending: true })
         .range(from, to),
     ),
-    fetchAllRows<InsightsRequestRow>((from, to) =>
-      inScope(
-        supabase
-          .from("dashboard_requests")
-          .select(
-            "request_id, group_id, newcomer, status, requested_at, archived_at, archive_reason, follow_up",
-            { count: "exact" },
-          ),
-        admin,
-      )
-        .order("request_id", { ascending: true })
-        .range(from, to),
-    ),
-    fetchInTime(admin),
+    fetchInsightsRequests(admin),
     supabase
       .from("groups")
       .select("id, title, at_capacity")
@@ -721,8 +1122,6 @@ export async function fetchInsights(
       .order("title", { ascending: true }),
   ]);
   check(groupsResult);
-
-  const inTime = new Map((inTimeRows ?? []).map((row) => [row.request_id, row]));
 
   const people = peopleRows.map(
     (person): InsightsPerson => ({
@@ -734,9 +1133,8 @@ export async function fetchInsights(
     }),
   );
 
-  const requests = requestRows.map((row): InsightsRequest => {
-    const measures = inTime.get(row.request_id);
-    return {
+  const requests = requestResult.rows.map(
+    (row): InsightsRequest => ({
       groupId: row.group_id,
       isNewcomer: row.newcomer ?? false,
       status: row.status,
@@ -745,17 +1143,17 @@ export async function fetchInsights(
       archiveReason: row.archive_reason,
       followUp: row.follow_up,
       reachedOn: {
-        reachedOut: measures?.reached_out_on ?? null,
-        spokenTo: measures?.spoken_to_on ?? null,
-        attended: measures?.attended_on ?? null,
+        reachedOut: row.reached_out_on ?? null,
+        spokenTo: row.spoken_to_on ?? null,
+        attended: row.attended_on ?? null,
       },
       inTime: {
-        reachedOut: measures?.reached_out_in_time ?? null,
-        spokenTo: measures?.spoken_to_in_time ?? null,
-        attended: measures?.attended_in_time ?? null,
+        reachedOut: row.reached_out_in_time ?? null,
+        spokenTo: row.spoken_to_in_time ?? null,
+        attended: row.attended_in_time ?? null,
       },
-    };
-  });
+    }),
+  );
 
   const groups = ((groupsResult.data ?? []) as unknown as InsightsGroupRow[]).map(
     (group): InsightsGroup => ({
@@ -765,5 +1163,10 @@ export async function fetchInsights(
     }),
   );
 
-  return { people, requests, groups, measuresAvailable: inTimeRows !== null };
+  return {
+    people,
+    requests,
+    groups,
+    measuresAvailable: requestResult.measuresAvailable,
+  };
 }

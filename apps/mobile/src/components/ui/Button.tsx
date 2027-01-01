@@ -1,3 +1,4 @@
+import { CircleLoader } from '@/components/ui/CircleLoader';
 import React, { useRef, useEffect } from 'react';
 import {
   TouchableOpacity,
@@ -181,14 +182,26 @@ export const Button: React.FC<ButtonProps> = ({
     if (loading) {
       return (
         <View style={styles.loadingContainer}>
-          <Spinner
-            size={
-              size === 'small' ? 'small' : size === 'large' ? 'medium' : 'small'
-            }
-            color={loadingColor}
-            variant={loadingVariant}
-            accessibilityLabel={`Loading ${title}`}
-          />
+          {loadingVariant === 'circular' ? (
+            <CircleLoader
+              size={size === 'large' ? 24 : 16}
+              color={loadingColor}
+              accessibilityLabel={`Loading ${title}`}
+            />
+          ) : (
+            <Spinner
+              size={
+                size === 'small'
+                  ? 'small'
+                  : size === 'large'
+                    ? 'medium'
+                    : 'small'
+              }
+              color={loadingColor}
+              variant={loadingVariant}
+              accessibilityLabel={`Loading ${title}`}
+            />
+          )}
           {Platform.OS === 'ios' && (
             <Text
               weight="medium"

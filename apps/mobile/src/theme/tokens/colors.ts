@@ -229,5 +229,34 @@ export const purpleColors: ColorToken = {
   900: '#581c87',
 };
 
+/**
+ * Chart and stage colors, from "Chart colours" in the root DESIGN.md. Change
+ * them there first. None is red or green, and the primary pink is left out
+ * because it marks things people can tap.
+ *
+ * For white cards only: on a dark card, stage 1 needs DESIGN.md's dark value.
+ */
+export const chartColors = {
+  stage1: '#41223D', // Not contacted, not connected, pending
+  stage2: '#A4519C', // Reached out
+  stage3: '#D989D8', // Spoken to
+  stage4: '#FF75A3', // Attended, connected
+  archived: '#8C6E89',
+} as const;
+
+/** The color for a request's journey_status (null or 0 = not contacted). */
+export const getStageColor = (status: number | null | undefined): string => {
+  switch (status) {
+    case 1:
+      return chartColors.stage2;
+    case 2:
+      return chartColors.stage3;
+    case 3:
+      return chartColors.stage4;
+    default:
+      return chartColors.stage1;
+  }
+};
+
 // Re-export color utilities from the main utils file
 export { colorUtils } from '../../utils/colors';

@@ -1,10 +1,10 @@
+import { CircleLoader } from '@/components/ui/CircleLoader';
 import React, { useEffect, useState, useRef } from 'react';
 import {
   View,
   StyleSheet,
   TouchableOpacity,
   TextInput,
-  ActivityIndicator,
   Alert,
   Image,
   Keyboard,
@@ -248,7 +248,7 @@ export default function ProfileDetailsStep({
                 >
                   {uploading ? (
                     <View style={styles.avatarLoading}>
-                      <ActivityIndicator size="large" color="#2C2235" />
+                      <CircleLoader size={36} />
                     </View>
                   ) : avatarUrl ? (
                     <View style={styles.avatarContainer}>

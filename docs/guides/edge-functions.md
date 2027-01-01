@@ -7,7 +7,7 @@ flowchart LR
   W["✍️ Write function"] --> L["💻 functions serve<br/>locally"]
   L --> PR["🔀 PR"]
   PR -->|"merge"| D["Dev project<br/>(automatic)"]
-  D -->|"by hand, before release"| P["Production"]
+  D -->|"release to main<br/>(after approval)"| P["Production"]
 ```
 
 ## Adding a function
@@ -33,6 +33,7 @@ docker compose up churchsuite mocks                                  # ChurchSui
 ## Deploying
 
 - **Dev project (`iacvrqgbtfnqkfserxmo`):** deployed by CI. The `Supabase Deploy` workflow runs `supabase functions deploy` (every function) on each merge to `dev` that touches `supabase/`.
-- **Production (`knwlfuysipixbwuzvyen`):** deployed by hand, one function at a time: `supabase functions deploy <name> --project-ref knwlfuysipixbwuzvyen`. Never deploy `dev-impersonate-user` to production. _TODO: confirm production's deployed functions match the repo, then add them to the `deploy-production` job in `.github/workflows/release.yml`._
+- **Production (`knwlfuysipixbwuzvyen`):** deployed by the `Release` workflow on a merge to `main`. `scripts/changed-edge-functions.mjs` lists the functions that changed since the last release (a change in `_shared/` or `supabase/config.toml` counts for all of them), the run summary shows them, and `deploy-production` deploys each one by name after someone approves, right after the migrations. `dev-impersonate-user` is never deployed there. To redeploy everything, run the `Release` workflow by hand with **Deploy every Edge Function** ticked. New secrets a function needs still go in the Supabase dashboard before the release.
+- Production also has `link-churchsuite-contact`, which isn't in the repo and nothing calls (checked 18 Dec 2026).
 
 Note: `push-notify` is deployed under the name `push-notify-2` (see `config.toml`).

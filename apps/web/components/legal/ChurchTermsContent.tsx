@@ -23,7 +23,7 @@ export default function ChurchTermsContent() {
       <LegalP>
         The church or organisation named below (&ldquo;the Church&rdquo;):
       </LegalP>
-      <div className="rounded-lg border border-brand-dark/15 bg-brand-dark/[0.03] p-5 text-sm leading-7">
+      <div className="rounded-lg border border-foreground/15 bg-foreground/[0.03] p-5 text-sm leading-7">
         <p>Church / Organisation name:</p>
         <p className="mt-3">Registered address:</p>
         <p className="mt-3">Primary contact name:</p>
@@ -463,8 +463,8 @@ export default function ChurchTermsContent() {
         to this Agreement.
       </LegalP>
       <div className="mt-6 grid gap-8 sm:grid-cols-2">
-        <div className="rounded-lg border border-brand-dark/15 p-5">
-          <p className="font-bold text-brand-dark">
+        <div className="rounded-lg border border-foreground/15 p-5">
+          <p className="font-bold text-foreground">
             For and on behalf of VineMe International Limited:
           </p>
           <p className="mt-4">Signature:</p>
@@ -472,8 +472,8 @@ export default function ChurchTermsContent() {
           <p className="mt-3">Title:</p>
           <p className="mt-3">Date:</p>
         </div>
-        <div className="rounded-lg border border-brand-dark/15 p-5">
-          <p className="font-bold text-brand-dark">
+        <div className="rounded-lg border border-foreground/15 p-5">
+          <p className="font-bold text-foreground">
             For and on behalf of the Church:
           </p>
           <p className="mt-4">Signature:</p>
@@ -482,7 +482,7 @@ export default function ChurchTermsContent() {
           <p className="mt-3">Date:</p>
         </div>
       </div>
-      <LegalP className="mt-8 text-sm text-brand-dark/60">
+      <LegalP className="mt-8 text-sm text-foreground/60">
         VineMe International Limited ·{" "}
         <a
           href="mailto:connect@vineme.app"

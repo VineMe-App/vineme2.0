@@ -1,5 +1,7 @@
 "use client";
 
+import { usePageMemory } from "@/lib/dashboard/session";
+import { usePrefetchDashboard } from "@/lib/dashboard/use-dashboard-query";
 import { PersonAvatar } from "@/components/dashboard/PersonAvatar";
 import {
   ChartColumn,
@@ -10,7 +12,6 @@ import {
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -21,6 +22,7 @@ import {
 } from "@/components/dashboard/DashboardPage";
 import { useAdmin } from "@/lib/dashboard/admin-context";
 import { cn } from "@/lib/utils";
+import { VineMeLogo } from "@/components/shared/VineMeLogo";
 
 interface NavItem {
   href: string;
@@ -70,7 +72,9 @@ const navItems: NavItem[] = [
 
 export function DashboardNav() {
   const pathname = usePathname();
-  const { fullName, avatarUrl } = useAdmin();
+  const prefetch = usePrefetchDashboard();
+  const memory = usePageMemory();
+  const { userId, fullName, avatarUrl } = useAdmin();
   const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -106,26 +110,21 @@ export function DashboardNav() {
         )}
       >
         <Link
+          scroll={false}
           href="/dashboard"
+          {...prefetch("/dashboard")}
           className="flex shrink-0 items-center py-2"
           aria-label="VineMe dashboard home"
         >
-          <Image
-            src="/images/vineme-assets/LOGO/vineme_svg-04.svg"
-            alt=""
-            width={90}
-            height={90}
-            className="h-10 w-auto"
-            priority
-          />
-          <Image
-            src="/images/vineme-assets/LOGO/vineme_svg-05.svg"
-            alt="VineMe"
-            width={111}
-            height={30}
-            className="-ml-2 hidden h-5 w-auto translate-y-1.5 sm:block"
-            priority
-          />
+          <VineMeLogo variant="mark" alt="" className="h-10 w-auto" priority />
+          <span className="hidden sm:contents">
+            <VineMeLogo
+              variant="wordmark"
+              alt="VineMe"
+              className="-ml-2 h-5 w-auto translate-y-1.5"
+              priority
+            />
+          </span>
         </Link>
 
         <ul className="-mb-px flex min-w-0 flex-1 gap-1 overflow-x-auto sm:gap-2">
@@ -139,7 +138,15 @@ export function DashboardNav() {
             return (
               <li key={item.href}>
                 <Link
-                  href={item.href}
+                  scroll={false}
+                  href={
+                    isActive
+                      ? item.href
+                      : ((memory?.get("url:" + item.href) as
+                          | string
+                          | undefined) ?? item.href)
+                  }
+                  {...(isActive ? {} : prefetch(item.href))}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
                     "flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-4 font-medium text-sm transition-colors",
@@ -159,12 +166,21 @@ export function DashboardNav() {
         <div className="flex shrink-0 items-center gap-1">
           <ChurchSwitcher />
           <Link
+            scroll={false}
             href="/dashboard/profile"
+            {...prefetch("/dashboard/profile")}
             aria-label={`Your profile, ${fullName}`}
-            aria-current={pathname === "/dashboard/profile" ? "page" : undefined}
+            aria-current={
+              pathname === "/dashboard/profile" ? "page" : undefined
+            }
             className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
-            <PersonAvatar name={fullName} src={avatarUrl} className="size-9" />
+            <PersonAvatar
+              personId={userId}
+              name={fullName}
+              src={avatarUrl}
+              className="size-9"
+            />
           </Link>
         </div>
       </nav>

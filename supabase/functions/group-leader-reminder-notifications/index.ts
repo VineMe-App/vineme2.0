@@ -8,11 +8,10 @@ import { withSupabase } from "@supabase/server";
 
 console.log("Hello from Functions!");
 
-// This endpoint uses 'publishable' | 'secret' access, apiKey is required.
-// Use publishable for Client-facing, key-validated endpoints
-// Use secret for Server-to-server, internal calls
+// This endpoint requires a server-side 'secret' API key via the apikey header.
+// Use secret for server-to-server, internal calls (e.g., pg_cron).
 export default {
-  fetch: withSupabase({ auth: ["publishable", "secret"] }, async (req, ctx) => {
+  fetch: withSupabase({ auth: ["secret"] }, async (req, ctx) => {
     // Called by another service with a secret key
     // ctx.supabaseAdmin bypasses RLS — use for privileged operations
 
@@ -127,109 +126,41 @@ export default {
       }
     }
 
-    // Fetch push tokens for every leader in one batched query rather than
-    // one request per leader.
-    const allLeaderIds = [
-      ...new Set([...leadersByGroupId.values()].flatMap((ids) => ids)),
-    ];
-
-    const pushTokensByLeaderId = new Map<string, string[]>();
-    if (allLeaderIds.length > 0) {
-      const { data: pushTokens, error: pushTokensError } =
-        await ctx.supabaseAdmin
-          .from("user_push_tokens")
-          .select("user_id, push_token")
-          .in("user_id", allLeaderIds);
-
-      if (pushTokensError) {
-        return Response.json(
-          { error: pushTokensError.message },
-          { status: 500 },
-        );
-      }
-
-      for (const token of pushTokens ?? []) {
-        const tokens = pushTokensByLeaderId.get(token.user_id) ?? [];
-        tokens.push(token.push_token);
-        pushTokensByLeaderId.set(token.user_id, tokens);
-      }
-    }
-
-    // Fetch the requester's name for every pending membership in one batched
-    // query.
-    const pendingUserIds = [
-      ...new Set((pendingMemberships ?? []).map((m) => m.user_id)),
-    ];
-
-    const namesByUserId = new Map<
-      string,
-      { first_name: string | null; last_name: string | null }
-    >();
-    if (pendingUserIds.length > 0) {
-      const { data: users, error: usersError } = await ctx.supabaseAdmin
-        .from("users")
-        .select("id, first_name, last_name")
-        .in("id", pendingUserIds);
-
-      if (usersError) {
-        return Response.json({ error: usersError.message }, { status: 500 });
-      }
-
-      for (const user of users ?? []) {
-        namesByUserId.set(user.id, {
-          first_name: user.first_name,
-          last_name: user.last_name,
-        });
-      }
-    }
-
     // One entry per group (not per request), so a leader with several
     // pending requests on the same group gets a single reminder.
-    const requestsByGroupId = new Map<
-      string,
-      { user_id: string; first_name: string | null; last_name: string | null }[]
-    >();
+    const requestUserIdsByGroupId = new Map<string, string[]>();
     for (const membership of pendingMemberships ?? []) {
-      const requests = requestsByGroupId.get(membership.group_id) ?? [];
-      const name = namesByUserId.get(membership.user_id);
-      requests.push({
-        user_id: membership.user_id,
-        first_name: name?.first_name ?? null,
-        last_name: name?.last_name ?? null,
-      });
-      requestsByGroupId.set(membership.group_id, requests);
+      const requestUserIds =
+        requestUserIdsByGroupId.get(membership.group_id) ?? [];
+      requestUserIds.push(membership.user_id);
+      requestUserIdsByGroupId.set(membership.group_id, requestUserIds);
     }
-
-    const pending = groupIds.map((groupId) => {
-      const leaderIds = leadersByGroupId.get(groupId) ?? [];
-      return {
-        group_id: groupId,
-        leader_ids: leaderIds,
-        leader_push_tokens: leaderIds.flatMap(
-          (leaderId) => pushTokensByLeaderId.get(leaderId) ?? [],
-        ),
-        requests: requestsByGroupId.get(groupId) ?? [],
-      };
-    });
 
     // One notification row per leader per group — inserting into
     // `notifications` (rather than calling push-notify-2 directly) triggers
     // the existing "push_notifications" webhook, so leaders get both the
     // in-app record and the push.
-    const notificationRows = pending.flatMap(({ group_id, leader_ids, requests }) => {
-      const count = requests.length;
+    let groupsNotified = 0;
+    const notificationRows = groupIds.flatMap((groupId) => {
+      const leaderIds = leadersByGroupId.get(groupId) ?? [];
+      if (leaderIds.length === 0) return [];
+
+      const requestUserIds = requestUserIdsByGroupId.get(groupId) ?? [];
+      const count = requestUserIds.length;
       const body = `${count} pending join request${count === 1 ? "" : "s"} for your group`;
 
-      return leader_ids.map((leaderId) => ({
+      groupsNotified += 1;
+
+      return leaderIds.map((leaderId) => ({
         user_id: leaderId,
         type: "join_request_received",
         title: "Pending Join Requests",
         body,
         data: {
-          group_id,
-          request_user_ids: requests.map((r) => r.user_id),
+          group_id: groupId,
+          request_user_ids: requestUserIds,
         },
-        action_url: `/group-management/${group_id}?tab=requests`,
+        action_url: `/group-management/${groupId}?tab=requests`,
       }));
     });
 
@@ -246,17 +177,20 @@ export default {
       }
     }
 
-    return Response.json({ pending, notifications_sent: notificationRows.length });
+    return Response.json({
+      groups_notified: groupsNotified,
+      notifications_sent: notificationRows.length,
+    });
   }),
 };
 
 /* To invoke locally:
 
   1. Run `supabase start` (see: https://supabase.com/docs/reference/cli/supabase-start)
-  2. Make an HTTP request:
+  2. Make an HTTP request using the project's secret API key:
 
   curl -i --location --request POST 'http://127.0.0.1:54321/functions/v1/group-leader-reminder-notifications' \
-    --header 'apiKey: sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH' \
-    --data '{"name":"Functions"}'
+    --header 'apikey: <SUPABASE_SECRET_KEY>' \
+    --data '{}'
 
 */

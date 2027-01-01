@@ -1,17 +1,9 @@
-import localFont from "next/font/local";
 import { AdminGate } from "@/components/dashboard/AdminGate";
 import { AdminThemeScope } from "@/components/dashboard/AdminThemeScope";
 
-// Cal Sans v2 variable (SIL OFL 1.1), from the official `cal-sans` npm package.
-// Loaded here, not in the root layout, so marketing pages never download it.
-const calSans = localFont({
-  src: "../fonts/cal-sans/CalSansVF.woff2",
-  variable: "--font-cal-sans",
-  weight: "400 700",
-  display: "swap",
-});
-
-const themeClassNames = `admin-theme ${calSans.variable}`;
+// Colours and the Allo font come from the root layout and globals.css, the
+// same as the website. `.admin-theme` only adds the dashboard's border rule.
+const themeClassNames = "admin-theme";
 
 export default function DashboardLayout({
   children,

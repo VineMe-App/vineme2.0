@@ -1,19 +1,24 @@
 "use client";
 
+import { usePageState } from "@/lib/dashboard/session";
+import { useRememberFilters } from "@/lib/dashboard/session";
+import { DashboardLoader, usePageLoader } from "@/components/dashboard/DashboardLoader";
 import {
   ChevronRightIcon,
   LayoutGridIcon,
   MapIcon,
-  SearchIcon,
-  XIcon,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
+import { FollowUpCounts } from "@/components/dashboard/FollowUpCounts";
 import { GroupImage } from "@/components/dashboard/GroupImage";
 import { GroupSheet } from "@/components/dashboard/GroupSheet";
+import { IconAction } from "@/components/dashboard/IconAction";
+import { PersonAvatar } from "@/components/dashboard/PersonAvatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SearchInput } from "@/components/ui/search-input";
 import {
   Card,
   CardDescription,
@@ -21,7 +26,6 @@ import {
   CardPanel,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs";
 import { fetchGroups } from "@/lib/dashboard/queries";
 import type { Group } from "@/lib/dashboard/types";
@@ -30,6 +34,7 @@ import { useDashboardQuery } from "@/lib/dashboard/use-dashboard-query";
 import { cn } from "@/lib/utils";
 import { DashboardPage } from "@/components/dashboard/DashboardPage";
 import { groupTerms } from "@/lib/dashboard/terms";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const GroupsMap = dynamic(
   () =>
@@ -84,13 +89,7 @@ function searchMatch(group: Group, search: string): string | null {
 export default function GroupsPage() {
   // useSearchParams needs a Suspense boundary on prerendered pages.
   return (
-    <Suspense
-      fallback={
-        <DashboardPage wide>
-          <p className="text-muted-foreground">Loading your groups...</p>
-        </DashboardPage>
-      }
-    >
+    <Suspense fallback={<DashboardLoader label="Loading groups" />}>
       <GroupsView />
     </Suspense>
   );
@@ -102,6 +101,7 @@ function GroupsView() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  useRememberFilters(pathname, searchParams.toString());
   // `?status=closed` and `?filter=at-capacity` (or `taking`) are linkable,
   // e.g. from Overview's groups at capacity card.
   const status: GroupStatus =
@@ -112,11 +112,11 @@ function GroupsView() {
     (filterParam === "taking" || filterParam === "at-capacity")
       ? filterParam
       : null;
-  const [searchText, setSearchText] = useState("");
+  const [searchText, setSearchText] = usePageState("groups.searchText", "");
   const search = searchText.trim().toLowerCase();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const [view, setView] = useState<GroupView>("map");
+  const [view, setView] = usePageState<GroupView>("groups.view", "map");
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const showMap = view === "map";
 
@@ -179,7 +179,7 @@ function GroupsView() {
     visible.length,
     status === "closed" ? "closed" : null,
     visible.length === 1 ? "group" : "groups",
-    filter === "taking" ? "taking new members" : null,
+    filter === "taking" ? "with space" : null,
     filter === "at-capacity" ? "at capacity" : null,
     search ? `matching “${searchText.trim()}”` : null,
   ]
@@ -187,9 +187,11 @@ function GroupsView() {
     .join(" ");
   const isFiltered = Boolean(search || filter);
 
+  const loader = usePageLoader(query.status === "loading", "Loading groups");
+  if (loader) return loader;
+
   return (
     <DashboardPage
-      wide
       className={cn(
         showMap &&
           "lg:h-[calc(100dvh-var(--dashboard-nav-height,3.75rem))] lg:overflow-hidden",
@@ -203,7 +205,7 @@ function GroupsView() {
         <p className="mt-2 text-muted-foreground">
           {status === "closed"
             ? "Groups at your church that have closed."
-            : "Every active group at your church, busiest first."}
+            : "Groups needing the most attention first."}
         </p>
       </div>
 
@@ -213,32 +215,13 @@ function GroupsView() {
         className="mt-5 flex shrink-0 flex-col gap-3 rounded-2xl border bg-card p-3 shadow-xs/5"
       >
         <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-0 flex-[999_1_20rem]">
-            <SearchIcon
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              type="search"
-              size="lg"
-              aria-label="Search groups"
-              placeholder="Search by group, leader, member or someone who asked to join"
-              value={searchText}
-              onChange={(event) => setSearchText(event.target.value)}
-              className="rounded-full [&_input]:ps-9 [&_input]:pe-10"
-            />
-            {searchText ? (
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                aria-label="Clear search"
-                onClick={() => setSearchText("")}
-                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full"
-              >
-                <XIcon aria-hidden="true" />
-              </Button>
-            ) : null}
-          </div>
+          <SearchInput
+            className="flex-[999_1_20rem]"
+            aria-label="Search groups"
+            placeholder="Search by group, leader, member or someone who asked to join"
+            value={searchText}
+            onValueChange={setSearchText}
+          />
 
           <Tabs
             value={status}
@@ -321,13 +304,11 @@ function GroupsView() {
         ) : null}
       </div>
 
-      {query.status === "loading" ? (
-        <p className="mt-8 text-muted-foreground">Loading your groups...</p>
-      ) : null}
       {query.status === "error" ? (
-        <p className="mt-8 text-muted-foreground">
-          We could not load your groups. Refresh to try again.
-        </p>
+        <Alert variant="error" className="mt-8">
+          <AlertTitle>We could not load your groups</AlertTitle>
+          <AlertDescription>Refresh to try again.</AlertDescription>
+        </Alert>
       ) : null}
       {query.status === "ready" && statusCounts[status] === 0 ? (
         <p className="mt-8 text-muted-foreground">
@@ -362,7 +343,7 @@ function GroupsView() {
                 "lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(300px,0.85fr)] lg:gap-x-6",
             )}
           >
-            <div
+            <div data-group-list
               className={cn(
                 showMap &&
                   "order-2 mt-4 lg:mt-0 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1",
@@ -385,96 +366,24 @@ function GroupsView() {
                 )}
               >
                 {visible.map(({ group, match }) => (
-                  <Card
+                  <GroupCard
                     key={group.id}
-                    render={
-                      <button
-                        type="button"
-                        aria-haspopup="dialog"
-                        aria-label={`View ${group.name}`}
-                        onClick={() => handleOpenGroup(group.id)}
-                      />
+                    group={group}
+                    match={match}
+                    isActive={hoveredId === group.id || selectedId === group.id}
+                    imageSizes={
+                      showMap
+                        ? "(min-width: 1280px) 25vw, 50vw"
+                        : "(min-width: 1280px) 20vw, (min-width: 1024px) 30vw, 50vw"
                     }
-                    onMouseEnter={() => setHoveredId(group.id)}
-                    onMouseLeave={() => setHoveredId(null)}
-                    className={cn(
-                      "cursor-pointer text-left transition-colors hover:border-foreground/25 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
-                      (hoveredId === group.id || selectedId === group.id) &&
-                        "border-foreground/40",
-                    )}
-                  >
-                    <div className="relative">
-                      <GroupImage
-                        src={group.imageUrl}
-                        alt={group.name}
-                        flush
-                        className="aspect-[2/1]"
-                        sizes={
-                          showMap
-                            ? "(min-width: 1280px) 25vw, 50vw"
-                            : "(min-width: 1280px) 20vw, (min-width: 1024px) 30vw, 50vw"
-                        }
-                      />
-                      {group.pendingFollowUps > 0 ? (
-                        <Badge
-                          variant="warning"
-                          size="sm"
-                          className="absolute top-2.5 left-2.5 bg-background shadow-sm"
-                        >
-                          {group.pendingFollowUps} to follow up
-                        </Badge>
-                      ) : null}
-                    </div>
-                    <CardHeader className="gap-1 px-3 py-3">
-                      <CardTitle className="text-base">{group.name}</CardTitle>
-                      <CardDescription className="line-clamp-1">
-                        {group.area} · {group.meets}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardPanel className="space-y-2 px-3 pb-3">
-                      {match ? (
-                        <p className="rounded-md bg-info/8 px-2 py-1 font-medium text-info-foreground text-xs">
-                          {match}
-                        </p>
-                      ) : null}
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="secondary" size="sm" className="h-auto min-w-0 shrink whitespace-normal py-0.5 text-left sm:h-auto">
-                          {ledByLabel(group.leaders.map((leader) => leader.firstName))}
-                        </Badge>
-                        {group.status === "closed" ? (
-                          <Badge variant="secondary" size="sm">
-                            {groupTerms.closed.label}
-                          </Badge>
-                        ) : group.atCapacity ? (
-                          <Badge variant="error" size="sm">
-                            {groupTerms.atCapacity.label}
-                          </Badge>
-                        ) : (
-                          <Badge variant="success" size="sm">
-                            {groupTerms.takingNewMembers.label}
-                          </Badge>
-                        )}
-                      </div>
-                      <div className="flex items-center justify-between gap-3">
-                        <p className="text-muted-foreground text-sm">
-                          {group.members}{" "}
-                          {group.members === 1 ? "member" : "members"}
-                        </p>
-                        <span className="inline-flex items-center gap-1 font-medium text-sm">
-                          <span className="sr-only">View details</span>
-                          <ChevronRightIcon
-                            aria-hidden="true"
-                            className="size-4"
-                          />
-                        </span>
-                      </div>
-                    </CardPanel>
-                  </Card>
+                    onOpen={() => handleOpenGroup(group.id)}
+                    onHover={(isOver) => setHoveredId(isOver ? group.id : null)}
+                  />
                 ))}
               </div>
             </div>
             {showMap ? (
-              <div className="relative order-1 h-[calc(100dvh-var(--dashboard-nav-height,3.75rem)-8rem)] shrink-0 lg:h-full lg:min-h-0">
+              <div className="relative order-1 h-[35dvh] min-h-56 shrink-0 lg:h-full lg:min-h-0">
                 <div className="h-full lg:absolute lg:inset-0">
                   {mappedGroups.length === 0 ? (
                     <div className="flex size-full items-center justify-center rounded-2xl border bg-muted px-6 text-center text-muted-foreground text-sm">
@@ -503,5 +412,105 @@ function GroupsView() {
         onOpenChange={setIsSheetOpen}
       />
     </DashboardPage>
+  );
+}
+
+function GroupCard({
+  group,
+  match,
+  isActive,
+  imageSizes,
+  onOpen,
+  onHover,
+}: {
+  group: Group;
+  /** Why it matches the search, when that isn't its name. */
+  match: string;
+  isActive: boolean;
+  imageSizes: string;
+  onOpen: () => void;
+  onHover: (isOver: boolean) => void;
+}) {
+  return (
+    <Card
+      onClick={onOpen}
+      onMouseEnter={() => onHover(true)}
+      onMouseLeave={() => onHover(false)}
+      className={cn(
+        "cursor-pointer transition-colors hover:border-foreground/25",
+        isActive && "border-foreground/40",
+      )}
+    >
+      <div className="relative">
+        <GroupImage
+          src={group.imageUrl}
+          alt={group.name}
+          flush
+          className="aspect-[2/1]"
+          sizes={imageSizes}
+        />
+        {group.followUpCounts.length > 0 ? (
+          <FollowUpCounts
+            counts={group.followUpCounts}
+            onLight
+            className="absolute top-2.5 left-2.5 max-w-[calc(100%-1.25rem)] gap-x-3.5 gap-y-0 rounded-md bg-card px-2 py-0.5 shadow-sm"
+          />
+        ) : null}
+      </div>
+      <CardHeader className="gap-1 px-3 py-3">
+        <CardTitle className="text-base">{group.name}</CardTitle>
+        <CardDescription className="line-clamp-1">
+          {group.area} · {group.meets}
+        </CardDescription>
+      </CardHeader>
+      <CardPanel className="flex flex-col gap-2.5 px-3 pb-3">
+        {match ? (
+          <p className="rounded-md bg-info/8 px-2 py-1 font-medium text-info-foreground text-xs">
+            {match}
+          </p>
+        ) : null}
+        <div className="flex items-center gap-2">
+          {group.leaders.length > 0 ? (
+            <span className="flex shrink-0 -space-x-2">
+              {group.leaders.map((leader, index) => (
+                <PersonAvatar
+                  key={`${leader.id}-${index}`}
+                  personId={leader.id}
+                  name={leader.name}
+                  src={leader.avatarUrl}
+                  className="size-6 ring-2 ring-card"
+                  fallbackClassName="text-[.625rem]"
+                />
+              ))}
+            </span>
+          ) : null}
+          <p className="min-w-0 font-medium text-sm">
+            {ledByLabel(group.leaders.map((leader) => leader.firstName))}
+          </p>
+        </div>
+        <div className="mt-auto flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="text-muted-foreground text-sm">
+              {group.members} {group.members === 1 ? "member" : "members"}
+            </p>
+            <Badge variant="outline">
+              {group.status === "closed"
+                ? groupTerms.closed.label
+                : group.atCapacity
+                  ? groupTerms.atCapacity.label
+                  : groupTerms.takingNewMembers.label}
+            </Badge>
+          </div>
+          <IconAction
+            size="row"
+            tooltip="View"
+            label={`View ${group.name}`}
+            aria-haspopup="dialog"
+          >
+            <ChevronRightIcon aria-hidden />
+          </IconAction>
+        </div>
+      </CardPanel>
+    </Card>
   );
 }

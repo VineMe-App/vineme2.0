@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, ActivityIndicator, Alert } from 'react-native';
+import { CircleLoader } from '@/components/ui/CircleLoader';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, StyleSheet, Alert } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { authService } from '../../services/auth';
 import { useAuthStore } from '../../stores/auth';
@@ -8,30 +9,49 @@ import { Card } from '../../components/ui/Card';
 import { Text } from '../../components/ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  resolvePostVerificationRoute,
+  sanitizeMobileRedirectPath,
+} from '../../utils/emailVerificationRedirect';
+
+function getSingleParam(
+  value: string | string[] | undefined
+): string | undefined {
+  if (Array.isArray(value)) return value[0];
+  return value;
+}
 
 export default function VerifyEmailScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const { initialize } = useAuthStore();
+  const { initialize, user } = useAuthStore();
 
-  const redirectPath = params.redirect as string | undefined;
-  const email = params.email as string | undefined;
+  const rawRedirectPath = getSingleParam(params.redirect);
+  const redirectPath = sanitizeMobileRedirectPath(rawRedirectPath) ?? undefined;
+  const email = getSingleParam(params.email);
 
   const [isVerifying, setIsVerifying] = useState(true);
+  const [isResending, setIsResending] = useState(false);
   const [verificationResult, setVerificationResult] = useState<{
     success: boolean;
     error?: string;
   } | null>(null);
+  const redirectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     handleEmailVerification();
+    return () => {
+      if (redirectTimeoutRef.current) {
+        clearTimeout(redirectTimeoutRef.current);
+      }
+    };
   }, []);
 
   const handleEmailVerification = async () => {
     try {
       // Extract tokens from URL parameters
-      const accessToken = params.access_token as string;
-      const refreshToken = params.refresh_token as string;
+      const accessToken = getSingleParam(params.access_token);
+      const refreshToken = getSingleParam(params.refresh_token);
 
       if (!accessToken || !refreshToken) {
         setVerificationResult({
@@ -52,10 +72,8 @@ export default function VerifyEmailScreen() {
 
       if (result.success) {
         // Reinitialize auth state to reflect the verified user
-        // Force refresh by getting the current user again
         const { user: currentUser, loadUserProfile } = useAuthStore.getState();
         if (currentUser) {
-          // Refresh the user from Supabase to get updated email
           const refreshedUser = await authService.getCurrentUser();
           if (refreshedUser) {
             useAuthStore.setState({ user: refreshedUser });
@@ -63,34 +81,20 @@ export default function VerifyEmailScreen() {
           }
         }
         await initialize();
+        await useAuthStore.getState().loadUserProfile();
 
         await AsyncStorage.setItem('email_linked_success', '1');
 
+        const latestProfile = useAuthStore.getState().userProfile;
+        const target = resolvePostVerificationRoute({
+          onboardingComplete: latestProfile?.onboarding_complete === true,
+          redirectPath,
+          email,
+        });
+
         // Show success message briefly before redirecting
-        setTimeout(() => {
-          if (redirectPath === '/profile/communication' && email) {
-            router.replace({
-              pathname: '/(tabs)/profile/communication',
-              params: { email: encodeURIComponent(email) },
-            });
-            return;
-          }
-
-          if (
-            redirectPath === '/' ||
-            redirectPath === '/(tabs)' ||
-            redirectPath === '/home'
-          ) {
-            router.replace('/(tabs)');
-            return;
-          }
-
-          if (redirectPath) {
-            router.replace(redirectPath);
-            return;
-          }
-
-          router.replace('/(auth)/onboarding');
+        redirectTimeoutRef.current = setTimeout(() => {
+          router.replace(target as any);
         }, 2000);
       } else {
         setIsVerifying(false);
@@ -107,8 +111,17 @@ export default function VerifyEmailScreen() {
   };
 
   const handleResendEmail = async () => {
+    if (isResending) return;
+    setIsResending(true);
     try {
-      const result = await authService.resendVerificationEmail();
+      const pendingEmail =
+        email ||
+        (await AsyncStorage.getItem('pending_email_verification')) ||
+        undefined;
+      const result = await authService.resendVerificationEmail({
+        email: pendingEmail,
+        redirectPath,
+      });
 
       if (result.success) {
         Alert.alert(
@@ -123,17 +136,23 @@ export default function VerifyEmailScreen() {
           [{ text: 'OK' }]
         );
       }
-    } catch (error) {
+    } catch {
       Alert.alert(
         'Error',
         'Failed to resend verification email. Please try again.',
         [{ text: 'OK' }]
       );
+    } finally {
+      setIsResending(false);
     }
   };
 
   const handleReturnToSignIn = () => {
-    router.replace('/(auth)/sign-in');
+    if (useAuthStore.getState().user) {
+      router.replace('/(tabs)/profile/communication');
+    } else {
+      router.replace('/(auth)/welcome');
+    }
   };
 
   if (isVerifying) {
@@ -141,7 +160,7 @@ export default function VerifyEmailScreen() {
       <View style={styles.container}>
         <Card style={styles.card}>
           <View style={styles.content}>
-            <ActivityIndicator size="large" color="#007AFF" />
+            <CircleLoader size={36} />
             <Text style={styles.title}>Verifying Your Email</Text>
             <Text style={styles.message}>
               Please wait while we verify your email address...
@@ -162,8 +181,7 @@ export default function VerifyEmailScreen() {
             </View>
             <Text style={styles.title}>Email Verified!</Text>
             <Text style={styles.message}>
-              Your email has been successfully verified. You'll be redirected to
-              complete your profile setup.
+              Your email has been successfully verified. Redirecting you now...
             </Text>
           </View>
         </Card>
@@ -189,10 +207,14 @@ export default function VerifyEmailScreen() {
             <Button
               title="Resend Verification Email"
               onPress={handleResendEmail}
+              loading={isResending}
+              disabled={isResending}
               style={styles.button}
             />
             <Button
-              title="Return to Sign In"
+              title={
+                user ? 'Return to Communication Settings' : 'Return to Sign In'
+              }
               onPress={handleReturnToSignIn}
               variant="outline"
               style={styles.button}

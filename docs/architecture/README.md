@@ -6,7 +6,7 @@ Last verified against code: 2026-11-22
 
 ## Tech stack diagram
 
-Read it left to right: the clients only ever talk to Supabase, and only Supabase (Auth and the Edge Functions) talks to the outside world. Which function calls which service is in [integrations.md](./integrations.md). Not drawn, to keep the picture readable: Expo Push delivers notifications back to the mobile app, the website's contact form sends email through SendGrid (`/api/contact`), and both apps report errors to **Sentry**.
+Read it left to right: the clients only ever talk to Supabase, and only Supabase (Auth and the Edge Functions) talks to the outside world. Which function calls which service is in [integrations.md](./integrations.md). Not drawn, to keep the picture readable: Expo Push delivers notifications back to the mobile app, the website's contact form sends email through SendGrid (`/api/contact`), both apps report errors to **Sentry**, and both send product analytics to **PostHog** (EU) once the person agrees.
 
 ```mermaid
 ---
@@ -54,10 +54,10 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | Mobile app | Expo 54, React Native 0.81, expo-router, TanStack Query, Zustand | `apps/mobile` | EAS Build → App Store / Play Store | [mobile.md](./mobile.md) |
 | Web app & dashboard | Next.js 16 (App Router), React 19, Tailwind 4, Base UI, Recharts, MapLibre | `apps/web` | Vercel (root dir `apps/web`) | [web.md](./web.md) |
-| Shared package | TypeScript types & constants | `packages/shared` | npm workspace | — |
+| Shared package | TypeScript types, constants and loader animation logic used at runtime by both apps | `packages/shared` | npm workspace | — |
 | Database | Postgres with RLS, `security_invoker` views, RPCs, `pg_cron`, `pg_net` | `supabase/migrations` | Supabase | [backend.md](./backend.md) |
 | Edge Functions | Deno | `supabase/functions` | Supabase | [backend.md](./backend.md#edge-functions) |
-| Integrations | ChurchSuite, SendGrid, Twilio, Expo Push, Sentry, Vercel Analytics | various | third party | [integrations.md](./integrations.md) |
+| Integrations | ChurchSuite, SendGrid, Twilio, Expo Push, Sentry, Vercel Analytics, PostHog | various | third party | [integrations.md](./integrations.md) |
 | Local mocks | Prism mock of the ChurchSuite OpenAPI spec, plus a Node mock server | `mocks/`, `docker-compose.yml` | local Docker | [integrations.md](./integrations.md#local-development) |
 
 ## Trust boundaries
@@ -112,7 +112,7 @@ Rules that follow from this:
 | Environment | Database | Web | Mobile |
 | --- | --- | --- | --- |
 | Local | `supabase start` (project id `vineme2`), seeded from `supabase/seed.sql`, test OTPs in `config.toml` | `npm run dev:web` | `npm run dev:mobile` (dev client) |
-| Preview | _TODO: document staging Supabase project, if any_ | Vercel preview deploys | EAS `preview` profile |
-| Production | Supabase hosted project | Vercel production | EAS `production` profile → stores |
+| Dev and preview | Dev project `iacvrqgbtfnqkfserxmo` (free org "VineMe Dev", invented data only, [ADR-0011](../decisions/0011-separate-dev-supabase-project.md)) | Vercel preview deploys | EAS `development` and `preview` profiles |
+| Production | Supabase project `knwlfuysipixbwuzvyen` (org "VineMe Production") | Vercel production | EAS `production` profile → stores |
 
 > Fill in the TODO rows when they're confirmed. Don't guess project refs or URLs.

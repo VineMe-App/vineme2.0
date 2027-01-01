@@ -24,12 +24,10 @@ import type { PeriodRow } from "@/lib/dashboard/insights-measures";
 
 export const chartFont = { fontFamily: "inherit" } as const;
 export const axisTick = { fill: "var(--muted-foreground)", fontSize: 12 };
-/** The current week, month or quarter is drawn paler, because it isn't over. */
-export const inProgressOpacity = 0.45;
 
 /** Archived, in every chart. */
 export const archivedColor = "var(--chart-archived)";
-/** No requests: a pale neutral, so it reads as "not started". */
+/** No requests. Looks close to Spoken to, so never put both in one chart. */
 export const noRequestsColor = "var(--chart-no-requests)";
 
 export interface Series<K extends string = string> {
@@ -52,11 +50,13 @@ export function ChartCard({
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <CardTitle className="text-xl">{title}</CardTitle>
           {action}
         </div>
-        {description ? <CardDescription>{description}</CardDescription> : null}
+        {description ? (
+          <CardDescription className="text-pretty">{description}</CardDescription>
+        ) : null}
       </CardHeader>
       <CardPanel className="flex flex-1 flex-col">{children}</CardPanel>
     </Card>
@@ -101,7 +101,7 @@ export function ChartTip({
 
 /** Says who and when a tab counts, so every number says what it counts. */
 export function Scope({ children }: { children: ReactNode }) {
-  return <p className="mt-2 max-w-2xl text-muted-foreground text-sm">{children}</p>;
+  return <p className="mt-2 max-w-2xl text-pretty text-muted-foreground text-sm">{children}</p>;
 }
 
 export function TabHeading({ children }: { children: ReactNode }) {
@@ -144,11 +144,7 @@ function StackSegment<K extends string>({
 
   return (
     <g>
-      <Rectangle
-        {...props}
-        radius={isTop ? [4, 4, 0, 0] : 0}
-        fillOpacity={row.inProgress ? inProgressOpacity : 1}
-      />
+      <Rectangle {...props} radius={isTop ? [4, 4, 0, 0] : 0} />
       {isTop ? (
         <text
           x={x + width / 2}
@@ -178,7 +174,7 @@ export function StackedPeriodChart<K extends string>({
   unit: string;
 }) {
   const order = series.map((item) => item.key);
-  const hasInProgress = rows.some((row) => row.inProgress);
+  const inProgressRow = rows.find((row) => row.inProgress);
 
   return (
     <>
@@ -241,9 +237,10 @@ export function StackedPeriodChart<K extends string>({
           </BarChart>
         </ResponsiveContainer>
       </div>
-      {hasInProgress ? (
+      {inProgressRow ? (
         <p className="mt-2 text-center text-muted-foreground text-xs">
-          The paler bar is this {period}, which is still in progress.
+          {period === "week" ? "The week of " : ""}
+          {inProgressRow.label} is still in progress, so its numbers can change.
         </p>
       ) : null}
     </>

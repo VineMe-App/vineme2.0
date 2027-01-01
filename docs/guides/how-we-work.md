@@ -2,7 +2,7 @@
 
 > **Summary.** The life of a change at VineMe, from getting set up to the moment it reaches users. Each step is a few lines here, with the detail folded away or linked.
 
-Last verified against code: 2026-12-09
+Last verified against code: 2026-12-18
 
 ```mermaid
 flowchart LR
@@ -111,7 +111,7 @@ The number in the branch name moves the card to **In Progress** on the board. Me
 
 Title: `<type>(<scope>): <summary> (#<issue>)`. Body: the PR template, with `Closes #<issue>`.
 
-Five checks must pass before you can merge into `dev`:
+Six checks must pass before you can merge into `dev`:
 
 | Check | Fails when |
 | --- | --- |
@@ -149,6 +149,20 @@ You merge your own PR once it's green by clicking **Merge when ready**. That add
 
 Want someone else, such as Olly, to look at your PR before it merges? Add them under **Reviewers** on the PR. A message in Slack isn't enough. The `reviewer-gate` check then stays red until they've reviewed, and while their latest review asks for changes. If you don't request anyone, nobody needs to review a standard-risk PR. If someone you requested no longer needs to look, remove them from **Reviewers**.
 
+Changing design tokens (`DESIGN.md`, `design/`, the mobile theme tokens or the web CSS and Tailwind tokens)? Dan and Olly are added under **Reviewers** for you, and both must review (unless one of them wrote the PR). Add screenshots showing the effect across the apps, in light and dark.
+
+### Stacked PRs
+
+A stack is a chain of PRs where each one is built on the branch of the PR below it, and only the bottom one targets `dev`. Stacks pick up conflicts while they wait for review, so avoid them where you can.
+
+- **Default to separate PRs** branched straight from `dev`. Only stack when your new work can't start without code that hasn't merged yet.
+- **Keep a stack to two or three PRs.** Get the bottom one reviewed and merged quickly.
+- **Review from the bottom up.** Don't start reviewing a PR until the one below it is nearly done.
+- **Changes requested low in the stack?** Nothing above that PR can merge until it's fixed. The author fixes that PR first, then clicks **Rebase stack** in the merge box so the PRs above pick up the fix (if the rebase hits conflicts, they fix them locally with `gh stack rebase` and `gh stack push`). An approval survives the rebase when that PR's own diff didn't change. If it did change, ask the reviewer to look again.
+- **Merge the stack from the top PR.** Clicking **Enqueue stack** on it adds that PR and every unmerged PR below it to the merge queue in order, bottom first, and each one lands on `dev` as its own squashed commit. Every PR in the stack needs its own passing checks and reviews first. If one PR fails in the queue, it and every PR above it leave the queue. To merge only part of a stack, queue a lower PR; the ones above stay open and GitHub re-targets the next one at `dev`.
+
+GitHub's reference: [Merging stacked pull requests](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/merging-stacked-pull-requests).
+
 ## 8. What happens after you merge
 
 | What | Where it goes |
@@ -162,7 +176,7 @@ Give VineMe (Preview) to church staff and testers for demos. Once the issue is t
 
 ## 9. Releasing to users
 
-A release is a PR from `dev` into `main`, merged with **Create a merge commit** after one approving review. Say so in `#tech` first.
+A release is a PR from `dev` into `main`, merged with **Create a merge commit** after one approving review. Say so in `#tech` first. Before you open it, check the website and Clergy Dashboard on [staging](./deployment.md#website-staging-real-data), which runs `dev` on real data (Jacob and Olly only).
 
 ```mermaid
 flowchart LR
@@ -175,8 +189,12 @@ flowchart LR
 ```
 
 1. The `Release` workflow runs on GitHub. If there are database changes, open the run's summary first: the `plan-production` job lists exactly which migrations will be applied. Approving applies them straight away, and only then does the mobile release start.
-2. If the release changes an Edge Function, deploy it to production by hand before merging ([how](./edge-functions.md#deploying)).
+2. Changed Edge Functions are deployed in the same approved step, right after the migrations. If one needs a new secret, add it in the Supabase dashboard first ([how](./edge-functions.md#deploying)).
 3. Store builds still need releasing from the store consoles by someone on those accounts (Olly for Apple).
+
+::: warning The first release is a store build
+The app in the stores today was built before `expo-updates` was added, so it can't receive an over-the-air update. The first release after the monorepo move has to go out as a new store build, and people only get it once they update from the store. Every release after that can be OTA when the native code hasn't changed.
+:::
 
 ::: warning Migrations must work with the apps people already have
 The mobile release waits for the migrations, but people keep using older app versions for weeks. Follow **Expand → Migrate → Contract**: add first, remove only once old builds have gone. `supabase-gate` blocks the common breaking changes.

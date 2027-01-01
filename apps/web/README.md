@@ -18,7 +18,9 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Fonts are self-hosted with [`next/font/local`](https://nextjs.org/docs/app/api-reference/components/font#local-fonts) from `app/fonts/`: Allo (from the `allo-font` package) for the whole web app, loaded in the root layout. Don't use `next/font/google`; it fetches at build time and made Vercel builds fail (#582). The docs site (`docs/.vitepress/theme/custom.css`) loads the same Allo file.
+
+Colours, type and dark mode come from the `--vm-*` tokens in `app/globals.css`, which match the root `DESIGN.md`. Dark mode follows the system setting.
 
 ## Learn More
 

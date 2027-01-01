@@ -24,6 +24,7 @@ The complete list of variables per environment is in [guides/environment-setup.m
 | SendGrid | `SENDGRID_API_KEY` (Edge Functions and Vercel) | Exports, contact form, missing-service email |
 | Cron schedules and webhook secret | Supabase Vault | `pg_cron` jobs |
 | Twilio | Supabase Auth settings | SMS codes |
+| PostHog project key | `EXPO_PUBLIC_POSTHOG_KEY` (EAS production env), `NEXT_PUBLIC_POSTHOG_KEY` (Vercel Production) | Both apps. Public by design: it can only send events. Never put a PostHog **personal** API key in the apps or the repo |
 
 Rule: the service role key must never be in a `NEXT_PUBLIC_*` or `EXPO_PUBLIC_*` variable, because those end up in the app bundle.
 
@@ -36,7 +37,8 @@ Rule: AI tool and MCP configs (`.mcp.json`, `.cursor/mcp.json`, `.kiro/`) hold p
 | Environment | Data |
 | --- | --- |
 | Local | `supabase start`, seeded from `supabase/seed.sql` (fake data) |
-| Preview / staging | Dev project `iacvrqgbtfnqkfserxmo` in the free "VineMe Dev" org: dummy data only ([ADR-0011](../decisions/0011-separate-dev-supabase-project.md)) |
+| Preview | Dev project `iacvrqgbtfnqkfserxmo` in the free "VineMe Dev" org: dummy data only ([ADR-0011](../decisions/0011-separate-dev-supabase-project.md)) |
+| Website staging | Production project, through the anon key and each person's own login. Code from `dev` only, behind Vercel login for Vercel team members (Jacob, Olly). See [Deployment › Website staging](../guides/deployment.md#website-staging-real-data) |
 | Production | Real people's data. Hackathon contributors and new joiners should never need it |
 
 ## GitHub Security and quality

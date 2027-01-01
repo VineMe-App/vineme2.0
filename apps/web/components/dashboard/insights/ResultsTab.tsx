@@ -287,7 +287,7 @@ export function ResultsTab({
                       className="h-2 rounded-full transition-[width] duration-500"
                       style={{
                         width: `${percent(band.count, waits.length)}%`,
-                        background: "var(--brand-pink)",
+                        background: "var(--chart-stage-4)",
                       }}
                     />
                   </div>

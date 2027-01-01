@@ -53,7 +53,7 @@ Agents: check this table before finishing every task.
 | Library, framework, pattern or data-ownership change | New ADR + update the affected architecture doc |
 | New **dev command or setup step** | Root `README.md` and the relevant guide |
 | Branch, PR, CI or release process change | `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md` |
-| Design change (colours, type, components) | `DESIGN.md` and `design/components/` (see "Changing the design" there); then theme tokens in code |
+| Design change (colours, type, components) | `DESIGN.md` and `design/components/`, then theme tokens in code (see [Design to code](./guides/design-system.md)) |
 | Something already documented is now wrong | Fix it in this PR. If it's out of scope, open an issue labelled `docs` |
 
 ## How it's enforced

@@ -14,15 +14,15 @@ When users click the verification link in their email, it needs to:
 You need to host the following files on your domain:
 
 ### 1. Email Verification Redirect Page
-**Location:** `https://vineme.app/verify-email.html` (or `verify-email` without extension if your server supports it)
+**Location:** `https://vineme.app/auth/verify-email` (legacy `/verify-email` and `/auth/verify-email.html` paths redirect here in `apps/web/next.config.ts` while preserving query strings)
 
-**File:** `public/auth/verify-email.html` (included in this repo)
+**File:** `apps/web/app/auth/verify-email/page.tsx`
 
 This page:
-- Extracts query parameters from the URL (tokens, redirect path, email)
+- Extracts query and hash parameters from the URL (tokens, redirect path, email) and sanitizes `redirect`
 - Redirects to the app via deep link: `vineme://auth/verify-email?access_token=...&refresh_token=...`
 - Shows a loading spinner while redirecting
-- Provides fallback instructions if the app doesn't open
+- Provides an interactive fallback with an "Open VineMe App" button and a copy-link action if the app doesn't open
 
 ### 2. Universal Link Verification Files
 

@@ -71,10 +71,10 @@ export default function OurStory() {
     <>
       <section
         id="story"
-        className="bg-brand-dark/5 px-5 pb-14 pt-8 sm:px-6 lg:pb-16 lg:pt-16"
+        className="bg-foreground/5 px-5 pb-14 pt-8 sm:px-6 lg:pb-16 lg:pt-16"
       >
         <div className="mx-auto w-full max-w-6xl">
-          <h2 className="text-center font-heading text-4xl font-black text-brand-dark sm:text-5xl">
+          <h2 className="text-center font-heading text-4xl font-black text-foreground sm:text-5xl">
             Built from what we&apos;ve received.
           </h2>
 
@@ -134,13 +134,13 @@ export default function OurStory() {
             </div>
 
             <div className="order-1 lg:order-2">
-            <p className="mx-auto mb-2 max-w-2xl text-center text-lg leading-8 text-brand-dark/80 sm:text-xl lg:mx-0 lg:mb-4 lg:text-left">
+            <p className="mx-auto mb-2 max-w-2xl text-center text-lg leading-8 text-foreground/80 sm:text-xl lg:mx-0 lg:mb-4 lg:text-left">
             I am the Vine, you are the branches
             <span className="block text-brand-pink lg:inline">
               {" "}John 15:5
             </span>
           </p>
-              <div className="space-y-4 text-lg font-normal leading-8 text-brand-dark/70">
+              <div className="space-y-4 text-lg font-normal leading-8 text-foreground/70">
               <p>
                 For years, our connect groups have been the most incredible
                 source of family, friendship and love — it&apos;s genuinely

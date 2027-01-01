@@ -77,7 +77,46 @@ export function rateWithCount(summary: InTimeSummary) {
     : `${summary.rate}% · ${summary.hits} of ${summary.judged}`;
 }
 
-export function HowCounted() {
+/** One line of a popover key: a sample on the left, then what it means. */
+export function KeyItem({
+  sample,
+  children,
+}: {
+  sample: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <li className="flex items-start gap-3">
+      <span aria-hidden className="flex w-16 shrink-0 justify-end">
+        {sample}
+      </span>
+      <span>{children}</span>
+    </li>
+  );
+}
+
+/** A short piece of a chart line with a point on it, as drawn on this tab. */
+function LineSample({ color, hollow = false }: { color: string; hollow?: boolean }) {
+  return (
+    <svg width="40" height="12" viewBox="0 0 40 12" className="mt-1 shrink-0">
+      <line x1="2" y1="6" x2="38" y2="6" stroke={color} strokeWidth="2" />
+      <circle
+        cx="20"
+        cy="6"
+        r={hollow ? 4 : 3}
+        fill={hollow ? "var(--card)" : color}
+        stroke={color}
+        strokeWidth="2"
+      />
+    </svg>
+  );
+}
+
+/**
+ * The "How are these counted?" popover. `children` adds a section at the top
+ * about the tab it's on, such as how to read the Groups table.
+ */
+export function HowCounted({ children }: { children?: React.ReactNode } = {}) {
   return (
     <Popover>
       <PopoverTrigger
@@ -86,8 +125,11 @@ export function HowCounted() {
         <InfoIcon aria-hidden />
         How are these counted?
       </PopoverTrigger>
-      <PopoverPopup align="end" className="w-[min(28rem,calc(100vw-2rem))]">
+      <PopoverPopup align="end" className="w-[min(28rem,calc(100vw-2rem))] text-pretty">
         <PopoverTitle className="text-base">How are these counted?</PopoverTitle>
+        {children ? (
+          <div className="mt-2 mb-4 border-b pb-4 text-sm">{children}</div>
+        ) : null}
         <p className="mt-1 text-muted-foreground text-sm">
           Each measure counts from the day someone asked to join. A request
           only counts once we know how it turned out.
@@ -215,12 +257,39 @@ export function TeamTab({
     <div className="mt-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <TabHeading>How quickly are we following up?</TabHeading>
-        <HowCounted />
+        <HowCounted>
+          <h3 className="font-medium">Reading this tab</h3>
+          <ul className="mt-2 space-y-2 text-muted-foreground">
+            {inTimeMeasureKeys.map((key) => (
+              <KeyItem key={key} sample={<LineSample color={lineColors[key]} />}>
+                <span className="font-medium text-foreground">
+                  {inTimeMeasures[key].label}
+                </span>
+                : {inTimeMeasures[key].description}
+              </KeyItem>
+            ))}
+            <KeyItem sample={<LineSample color="var(--muted-foreground)" hollow />}>
+              <span className="font-medium text-foreground">In progress</span>:
+              a hollow point is this {filters.by}, which isn&apos;t over yet. More
+              of its requests count as their limits pass.
+            </KeyItem>
+          </ul>
+          <ul className="mt-3 list-disc space-y-1 pl-4 text-muted-foreground">
+            <li>
+              The figure in brackets on each card, such as &ldquo;(73% last
+              year)&rdquo;, is the same dates a year earlier. It shows once stage
+              dates cover the whole of that year.
+            </li>
+            <li>
+              Stage dates were first recorded in January&nbsp;2026, so this tab
+              starts there.
+            </li>
+          </ul>
+        </HowCounted>
       </div>
       <Scope>
         {who} requests made {describeRange(counted)}, each counted from the day
-        they asked. Stage dates were first recorded in January 2026, so this
-        tab starts there.
+        they asked.
       </Scope>
 
       {!data.measuresAvailable ? (

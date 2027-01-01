@@ -32,32 +32,22 @@ If you have access to SendGrid settings:
 2. Disable **Click Tracking** for transactional emails
 3. Or create a specific template that doesn't use click tracking
 
-### Option 3: Use the Updated Redirect Page
+### Option 3: Why Client-Side `upn` Unwrapping Is Not Used
 
-The `verify-email.html` page has been updated to handle SendGrid tracking URLs by:
-- Detecting when it's a tracking URL (checks for `upn` parameter)
-- Waiting for SendGrid's redirect to complete
-- Extracting the final destination URL
-- Redirecting to the app with all parameters preserved
-
-This should work, but Option 1 (disabling tracking) is cleaner and more reliable.
+`apps/web/public/auth/verify-email.html` intentionally does **not** decode or follow `upn`/`redirect`/`url` tracking parameters client-side, because redirecting to arbitrary URLs from query or hash parameters creates open-redirect and XSS risks. Use Option 1 or Option 2 to disable click tracking for verification emails.
 
 ## Testing
 
 After making changes:
 
 1. Send a test verification email
-2. Check the email link - it should either:
-   - Go directly to `https://vineme.app/verify-email?access_token=...` (if tracking disabled)
-   - Or go through the tracking URL and then redirect properly (if using Option 3)
-
+2. Check the email link - it should go directly to `https://vineme.app/verify-email?access_token=...` (with click tracking disabled)
 3. The link should open the VineMe app with all parameters preserved
 
 ## Current Implementation
 
-The `public/auth/verify-email.html` page now:
-- Handles both direct links and SendGrid tracking URLs
-- Extracts query parameters correctly
+The `apps/web/public/auth/verify-email.html` page:
+- Extracts Supabase verification query and hash parameters (`access_token`, `refresh_token`, `email`, `type`, and validated relative `redirect` paths)
 - Redirects to the app via deep link: `vineme://auth/verify-email?access_token=...&refresh_token=...`
 
 ## Additional Notes

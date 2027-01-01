@@ -9,6 +9,8 @@ import * as Font from 'expo-font';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryProvider } from '@/providers/QueryProvider';
 import { AuthProvider } from '@/providers/AuthProvider';
+import { AnalyticsProvider } from '@/providers/AnalyticsProvider';
+import { NotificationRealtimeProvider } from '@/providers/NotificationRealtimeProvider';
 import { ThemeProvider } from '@/theme/provider';
 import { useAuthStore } from '@/stores/auth';
 import { STORAGE_KEYS } from '@/utils/constants';
@@ -108,10 +110,14 @@ function RootLayoutNav() {
     const inTabsGroup = segments[0] === '(tabs)';
     const inOnboarding = segments[1] === 'onboarding';
     const inOnboardingLoader = segments[1] === 'onboarding-loader';
+    const inVerifyEmail = inAuthGroup && segments[1] === 'verify-email';
     const inPhoneAuthFlow =
       segments[1] === 'phone-signup' ||
       segments[1] === 'phone-login' ||
       segments[1] === 'verify-otp';
+    // Dev-only screens (e.g. /dev/design-system), wherever the 🐞 DevTools
+    // are available. Reachable signed in or out.
+    const inDevScreens = segments[0] === 'dev' && devToolsEnabled();
     // Allow detail stacks outside of tabs (e.g., /group/[id], /event/[id], /admin/*)
     const inAllowedStacks =
       segments[0] === 'group' ||
@@ -127,11 +133,7 @@ function RootLayoutNav() {
       segments[0] === 'referral-landing' ||
       // Allow friends page outside of tabs
       segments[0] === 'friends' ||
-      // Allow styling system pages (for development/debugging)
-      segments[0] === 'styling-system-example' ||
-      segments[0] === 'styling-system-example-simple' ||
-      segments[0] === 'styling-system-demo' ||
-      segments[0] === 'styling-system-performance-demo';
+      inDevScreens;
 
     // Onboarding is done when profile exists and onboarding_complete === true on server.
     // If there is no profile yet, we must force onboarding regardless of any persisted flag.
@@ -152,6 +154,11 @@ function RootLayoutNav() {
     }
 
     if (user) {
+      // Allow signed-in users to finish email verification without eviction
+      if (inVerifyEmail) {
+        return;
+      }
+
       // User is authenticated
       if (!isOnboardingDone && !(inOnboarding || inOnboardingLoader)) {
         const target = inPhoneAuthFlow
@@ -164,7 +171,7 @@ function RootLayoutNav() {
         // User completed onboarding, go to main app
         router.replace('/(tabs)');
       }
-    } else if (!inAuthGroup) {
+    } else if (!inAuthGroup && !inDevScreens) {
       if (__DEV__) console.log('[NavDebug] redirect -> /(auth)/welcome');
       // User is not signed in and not in auth group, redirect to welcome
       router.replace('/(auth)/welcome');
@@ -172,7 +179,7 @@ function RootLayoutNav() {
   }, [user, userProfile, segments, isInitialized, onboardingCompleted]);
 
   return (
-    <>
+    <NotificationRealtimeProvider>
       <OfflineBanner />
       <Stack
         screenOptions={{
@@ -207,7 +214,7 @@ function RootLayoutNav() {
         />
       </Stack>
       {devToolsEnabled() && <DevToolsOverlay />}
-    </>
+    </NotificationRealtimeProvider>
   );
 }
 
@@ -224,7 +231,9 @@ function RootLayout() {
           <ThemeProvider initialTheme="light">
             <QueryProvider>
               <AuthProvider>
-                <RootLayoutNav />
+                <AnalyticsProvider>
+                  <RootLayoutNav />
+                </AnalyticsProvider>
               </AuthProvider>
             </QueryProvider>
           </ThemeProvider>

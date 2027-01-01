@@ -9,7 +9,7 @@ Last verified against code: 2026-11-23
 | | Local | Preview / staging | Production |
 | --- | --- | --- | --- |
 | **Mobile** | `apps/mobile/.env` | expo.dev environment variables, `preview` and `development` environments (dev project values) | expo.dev environment variables, `production` environment |
-| **Web** | `apps/web/.env.local` | Vercel preview environment variables | Vercel production environment variables |
+| **Web** | `apps/web/.env.local` | Vercel Preview environment variables (dev project). Vercel `staging` environment: production URL and publishable key only ([website staging](./deployment.md#website-staging-real-data)) | Vercel production environment variables |
 | **Edge Functions** | `supabase/functions/.env` (the Supabase CLI's default) | Dev project `iacvrqgbtfnqkfserxmo` → Edge Functions → Secrets ([ADR-0011](../decisions/0011-separate-dev-supabase-project.md)) | Supabase dashboard → Edge Functions → Secrets, or `supabase secrets set` |
 | **Database (Vault, settings)** | Created by migrations, overridden by `supabase/seed.sql` | Dev project: created by migrations; `edge_functions_base_url` points at the dev project | Created by migrations; some set by hand (see [Database](#database-vault-secrets-and-settings)) |
 
@@ -30,7 +30,7 @@ Last verified against code: 2026-11-23
 7. **ChurchSuite mocks** (only for ChurchSuite work): `docker-compose.yml` reads a root `.env` file, so create one (it can be empty) before `docker compose up churchsuite mocks`.
 8. Sign in with a test phone number from `[auth.sms.test_otp]` in `supabase/config.toml`. The named seed accounts are listed in [Dummy data](./dummy-data.md). Twilio isn't needed locally: its values in `config.toml` are placeholders.
 
-Then run `npm run dev:mobile` or `npm run dev:web`.
+Then run `npm run dev:mobile` or `npm run dev:web`. To load the app on a real phone, follow [Run the app from your laptop](./run-the-app-from-your-laptop.md).
 
 ## Mobile app
 
@@ -43,10 +43,12 @@ Variables starting `EXPO_PUBLIC_` are bundled into the app, so **anyone with the
 | `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` | For maps | Google Maps SDK key, injected at build time by `app.config.ts` and `plugins/withGoogleMapsApiKey.js` | Google Cloud Console. Restrict it to the app's package and bundle ID |
 | `EXPO_PUBLIC_MAPBOX_TOKEN` | Optional | Address and place search (`services/location.ts`). Without it, search falls back to the device's geocoder (`expo-location`) | Mapbox account. Use a public `pk.` token, never a secret `sk.` one |
 | `EXPO_PUBLIC_SENTRY_DSN` | Optional | Error reporting. Falls back to the DSN in `utils/globalErrorHandler.ts` | Sentry project settings |
+| `EXPO_PUBLIC_POSTHOG_KEY` | Optional | PostHog project key (public, write-only). Without it analytics is off and no consent prompt shows. Set it in the EAS `production` environment only | PostHog → Project settings → Project API key |
+| `EXPO_PUBLIC_POSTHOG_HOST` | Optional | Defaults to `https://eu.i.posthog.com`. Keep it on the EU host | — |
 | `EXPO_PUBLIC_ENABLE_PUSH` | Optional | `true` lets Android fetch a push token even without `google-services.json` | — |
 | `APP_VARIANT` | Build | `development` builds "VineMe (Dev)" (`com.pilotlight.vineme.dev`); `preview` builds "VineMe (Preview)" (`com.pilotlight.vineme.preview`); unset builds the live app. Set by the EAS profiles | — |
 | `USE_EXPO_GO` | Optional | `true` drops native config that Expo Go can't use | — |
-| `GOOGLE_SERVICES_JSON_2` | Android push | Path to `google-services.json`, provided as an EAS file variable | Firebase console. _TODO: confirm it's set in EAS_ |
+| `GOOGLE_SERVICES_JSON_2` | Android push | Path to `google-services.json`, provided as an EAS file variable | Firebase console, project "Vineme" (`vineme-chtf3v`). Set in all three EAS environments (checked 18 Dec 2026). The file must hold a client for every package name (`com.pilotlight.vineme`, `.dev`, `.preview`). EAS file variables are limited to 4 KiB and can't be edited in place: delete and recreate the variable, and minify the JSON first if the download is bigger |
 | `DEBUG_GOOGLE_MAPS_PLUGIN` | Optional | `true` logs what the Maps config plugin does | — |
 
 ## Web app
@@ -58,6 +60,8 @@ Only `NEXT_PUBLIC_*` variables reach the browser. The rest are server-only and m
 | `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase API URL | Local: `supabase status`. Prod: Supabase dashboard → Project Settings → API |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Public anon key | As above |
 | `NEXT_PUBLIC_SENTRY_DSN` | Optional | Error reporting. Falls back to the DSN in the Sentry config files | Sentry project `vineme-web` |
+| `NEXT_PUBLIC_POSTHOG_KEY` | Optional | PostHog project key (public, write-only). Without it analytics is off and no banner shows. Set it in Vercel Production only | PostHog → Project settings → Project API key |
+| `NEXT_PUBLIC_POSTHOG_HOST` | Optional | Defaults to `https://eu.i.posthog.com`. Keep it on the EU host | — |
 | `SUPABASE_SERVICE_ROLE_KEY` | Contact form | **Secret.** Server-only, used by `app/api/contact/route.ts` | Supabase dashboard → API. Local: `supabase status` |
 | `SENDGRID_API_KEY` | Contact form | **Secret.** Sends contact-form email | SendGrid. _TODO: confirm who holds the account_ |
 | `CONTACT_FROM_EMAIL` | Contact form | Sender address. The form returns an error without it | A SendGrid-verified sender |

@@ -16,16 +16,16 @@ export function LegalPageLayout({
     <>
       <article className="px-5 py-10 sm:px-6 lg:py-16">
         <div className="mx-auto w-full max-w-3xl">
-          <p className="text-sm font-bold text-brand-dark/60">
+          <p className="text-sm font-bold text-foreground/60">
             VineMe International Limited
           </p>
-          <h1 className="mt-2 font-heading text-3xl font-black text-brand-dark sm:text-4xl">
+          <h1 className="mt-2 font-heading text-3xl font-black text-foreground sm:text-4xl">
             {documentTitle}
           </h1>
-          <p className="mt-2 text-sm text-brand-dark/60">
+          <p className="mt-2 text-sm text-foreground/60">
             Last updated: {lastUpdated}
           </p>
-          <div className="mt-10 space-y-5 text-base leading-7 text-brand-dark/85">
+          <div className="mt-10 space-y-5 text-base leading-7 text-foreground/85">
             {children}
           </div>
         </div>
@@ -71,6 +71,6 @@ export function LegalLi({ children }: { children: ReactNode }) {
 
 export function LegalAddress({ children }: { children: ReactNode }) {
   return (
-    <address className="not-italic text-brand-dark/85">{children}</address>
+    <address className="not-italic text-foreground/85">{children}</address>
   );
 }
