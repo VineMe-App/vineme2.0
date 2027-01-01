@@ -227,7 +227,6 @@ export default function ChurchStep({
       church_id: REQUESTED_CHURCH_ID,
       service_id: REQUESTED_SERVICE_ID,
       newcomer: false,
-      roles: ['user', 'church_admin'],
     });
 
     if (!profileUpdated) {

@@ -42,7 +42,6 @@ interface AuthState {
     church_id?: string;
     service_id?: string;
     newcomer?: boolean;
-    roles?: string[];
     onboarding_complete?: boolean;
   }) => Promise<boolean>;
   clearError: () => void;
@@ -282,7 +281,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     church_id?: string;
     service_id?: string;
     newcomer?: boolean;
-    roles?: string[];
     onboarding_complete?: boolean;
     avatar_url?: string;
     bio?: string;
