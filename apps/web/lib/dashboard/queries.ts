@@ -175,10 +175,14 @@ type PersonRow = {
   pending_requests: number;
   needs_attention_requests: number;
   needs_help: boolean;
+  /** Missing until the view's `current_groups` migration (#593) has run. */
+  current_groups?: string[];
 };
 
 const personColumns =
   "person_id, person_name, person_avatar_url, signed_up_at, is_new, newcomer, is_admin, is_leader, role, outcome, furthest_stage, requests, pending_requests, needs_attention_requests, needs_help";
+
+const personColumnsWithGroups = `${personColumns}, current_groups`;
 
 const roleLabels: Record<PersonRow["role"], string> = {
   admin: people.admin.label,
@@ -209,25 +213,6 @@ type RequestRow = {
   follow_up: FollowUpState | null;
 };
 
-type MembershipRow = {
-  id: string;
-  role: string;
-  status: string;
-  journey_status: number | null;
-  created_at: string;
-  groups: Maybe<{ title: string; status: string }>;
-};
-
-/** What the person view doesn't hold: the bio, and requests for the drawer. */
-type MemberDetailRow = {
-  id: string;
-  bio: string | null;
-  group_memberships: MembershipRow[];
-};
-
-const memberDetailColumns =
-  "id, bio, group_memberships(id, role, status, journey_status, created_at, groups(title, status))";
-
 /** The outcome's label, shown on Members and Overview. */
 export function outcomeLabel(outcome: PersonOutcome): string {
   if (outcome === "connected") return outcomes.connected.label;
@@ -237,9 +222,7 @@ export function outcomeLabel(outcome: PersonOutcome): string {
   return "Check data";
 }
 
-function toMember(person: PersonRow, detail: MemberDetailRow | undefined): Member {
-  const memberships = detail?.group_memberships ?? [];
-
+function toMember(person: PersonRow): Member {
   return {
     id: person.person_id,
     name: person.person_name || "Unnamed",
@@ -252,14 +235,7 @@ function toMember(person: PersonRow, detail: MemberDetailRow | undefined): Membe
     pendingRequests: person.pending_requests,
     needsAttentionCount: person.needs_attention_requests,
     needsHelp: person.needs_help,
-    groups: [
-      ...new Set(
-        memberships
-          .filter((m) => m.status === "active")
-          .map((m) => one(m.groups)?.title)
-          .filter((title): title is string => Boolean(title)),
-      ),
-    ].sort((a, b) => a.localeCompare(b)),
+    groups: person.current_groups ?? null,
     joined: formatMonthYear(person.signed_up_at),
     joinedAt: person.signed_up_at,
     joinedOn: new Date(person.signed_up_at).toLocaleDateString("en-GB", {
@@ -268,49 +244,13 @@ function toMember(person: PersonRow, detail: MemberDetailRow | undefined): Membe
       year: "numeric",
     }),
     isNew: person.is_new,
-    bio: detail?.bio?.trim() ?? "",
     isNewcomer: person.newcomer,
-    memberships: [...memberships]
-      .sort((a, b) => b.created_at.localeCompare(a.created_at))
-      .map((m) => ({
-        id: m.id,
-        group: one(m.groups)?.title ?? "Unknown group",
-        groupClosed: one(m.groups)?.status === "closed",
-        role: m.role,
-        status: m.status,
-        stage: m.journey_status,
-      })),
   };
 }
 
-/**
- * Bios and requests, keyed by user ID: for these people, or with no IDs, for
- * everyone at the church and service (the same people as `dashboard_people`).
- */
-async function fetchMemberDetails(
-  { supabase, churchId, serviceId }: AdminContextValue,
-  ids?: string[],
-): Promise<Map<string, MemberDetailRow>> {
-  const rows = ids
-    ? ids.length === 0
-      ? []
-      : await supabase
-          .from("users")
-          .select(memberDetailColumns)
-          .in("id", ids)
-          .then((result) => {
-            check(result);
-            return (result.data ?? []) as unknown as MemberDetailRow[];
-          })
-    : await fetchAllRows<MemberDetailRow>((from, to, includeCount) => {
-        let query = supabase
-          .from("users")
-          .select(memberDetailColumns, includeCount ? { count: "exact" } : undefined)
-          .eq("church_id", churchId);
-        if (serviceId) query = query.eq("service_id", serviceId);
-        return query.order("id", { ascending: true }).range(from, to);
-      });
-  return new Map(rows.map((row) => [row.id, row]));
+/** Postgres "column does not exist": the view hasn't been updated yet. */
+function isMissingColumn(error: unknown) {
+  return (error as { code?: string } | null)?.code === "42703";
 }
 
 /**
@@ -320,24 +260,32 @@ async function fetchMemberDetails(
  * page cover everyone.
  */
 export async function fetchMembers(admin: AdminContextValue): Promise<Member[]> {
-  const [rows, details] = await Promise.all([
+  const load = (columns: string) =>
     fetchAllRows<PersonRow>((from, to, includeCount) =>
       inScope(
         admin.supabase
           .from("dashboard_people")
-          .select(personColumns, includeCount ? { count: "exact" } : undefined),
+          .select(columns, includeCount ? { count: "exact" } : undefined),
         admin,
       )
         .order("signed_up_at", { ascending: false })
         .order("person_id", { ascending: true })
         .range(from, to),
-    ),
-    fetchMemberDetails(admin),
-  ]);
-  return rows.map((row) => toMember(row, details.get(row.person_id)));
+    );
+
+  const rows = await load(personColumnsWithGroups).catch((error) => {
+    // The website can go live before the migration does. Show everyone without
+    // their groups until then, rather than no one.
+    if (!isMissingColumn(error)) throw error;
+    return load(personColumns);
+  });
+  return rows.map(toMember);
 }
 
-/** One person, by user ID, shaped like a row on the Members page. */
+/**
+ * One person, by user ID, for the member drawer. Their groups are null: the
+ * drawer lists those from their history.
+ */
 export async function fetchMember(
   admin: AdminContextValue,
   userId: string,
@@ -349,9 +297,25 @@ export async function fetchMember(
     .eq("person_id", userId)
     .maybeSingle();
   check(result);
-  if (!result.data) return null;
-  const details = await fetchMemberDetails(admin, [userId]);
-  return toMember(result.data as unknown as PersonRow, details.get(userId));
+  return result.data ? toMember(result.data as unknown as PersonRow) : null;
+}
+
+/**
+ * One person's bio, or "" without one. Loaded when the member drawer opens, so
+ * the browser never holds bios for people the admin hasn't opened.
+ */
+export async function fetchMemberBio(
+  { supabase, churchId }: AdminContextValue,
+  userId: string,
+): Promise<string> {
+  const result = await supabase
+    .from("users")
+    .select("bio")
+    .eq("id", userId)
+    .eq("church_id", churchId)
+    .maybeSingle();
+  check(result);
+  return result.data?.bio?.trim() ?? "";
 }
 
 type MemberRequestRow = {
@@ -513,10 +477,6 @@ export async function fetchOverview(
   check(mostOpen);
 
   const rows = (mostOpen.data ?? []) as unknown as PersonRow[];
-  const details = await fetchMemberDetails(
-    admin,
-    rows.map((row) => row.person_id),
-  );
 
   const isThisWeek = (timestamp: string | null) =>
     timestamp !== null && new Date(timestamp) >= monday;
@@ -537,7 +497,7 @@ export async function fetchOverview(
       ).length,
       signUps: people.filter((row) => isThisWeek(row.signed_up_at)).length,
     },
-    mostOpen: rows.map((row) => toMember(row, details.get(row.person_id))),
+    mostOpen: rows.map(toMember),
   };
 }
 
@@ -1096,11 +1056,6 @@ type InsightsGroupRow = {
   title: string;
   at_capacity: boolean;
 };
-
-/** Postgres "column does not exist": the view hasn't been updated yet. */
-function isMissingColumn(error: unknown) {
-  return (error as { code?: string } | null)?.code === "42703";
-}
 
 /**
  * Every request for Insights, including the followed up in time columns in a

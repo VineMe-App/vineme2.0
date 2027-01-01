@@ -122,19 +122,6 @@ export interface Group {
   longitude: number | null;
 }
 
-export interface MemberGroup {
-  /** The request (group membership) id. */
-  id: string;
-  group: string;
-  /** The group has been closed (`groups.status = 'closed'`). */
-  groupClosed: boolean;
-  role: string;
-  /** pending, active (Added), inactive (Left) or archived. */
-  status: string;
-  /** `journey_status`: empty, 1, 2 or 3. */
-  stage: number | null;
-}
-
 export interface Member {
   id: string;
   name: string;
@@ -153,14 +140,15 @@ export interface Member {
   needsAttentionCount: number;
   /** Pressed "I can't find a group" and it hasn't been resolved. */
   needsHelp: boolean;
-  /** Groups they're in now (active memberships), A to Z. */
-  groups: string[];
+  /**
+   * Groups they're in now (active memberships), A to Z, from
+   * `dashboard_people.current_groups`. Null when not loaded: outside the Members
+   * page, or while the database doesn't have the column yet.
+   */
+  groups: string[] | null;
   joined: string;
   joinedOn: string;
-  bio: string;
   isNewcomer: boolean;
-  /** Every request the person has made, in any status, newest first. */
-  memberships: MemberGroup[];
   /** ISO timestamp, for sorting. */
   joinedAt: string;
   /** Signed up in the last 30 days (New), from `dashboard_people.is_new`. */

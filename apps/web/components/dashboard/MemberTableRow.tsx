@@ -49,8 +49,21 @@ export function MemberTableRow({
           {member.role}
         </Badge>
       </TableCell>
-      <TableCell title={member.groups.join(", ") || undefined}>
-        <Count value={member.groups.length} />
+      <TableCell
+        title={
+          member.groups
+            ? member.groups.join(", ") || undefined
+            : "This will appear once the latest database update is live."
+        }
+      >
+        {member.groups ? (
+          <Count value={member.groups.length} />
+        ) : (
+          <span className="text-muted-foreground">
+            <span aria-hidden>–</span>
+            <span className="sr-only">Not available yet</span>
+          </span>
+        )}
       </TableCell>
       <TableCell>
         <Count value={member.pendingRequests} />

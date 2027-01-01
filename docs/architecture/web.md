@@ -34,7 +34,7 @@ flowchart LR
 
 ### Returning to dashboard pages
 
-The dashboard layout owns a TanStack Query client and in-memory view preferences. Changing the admin, church or service remounts that boundary. Signing out discards the session. Query keys also include all three identifiers. No dashboard results or search terms go into browser storage. Private contact lookups stay in the open page.
+The dashboard layout owns a TanStack Query client and in-memory view preferences. Changing the admin, church or service remounts that boundary. Signing out discards the session. Query keys also include all three identifiers. No dashboard results or search terms go into browser storage. Private contact lookups stay in the open page. Members and Overview load only what their tables show, from `dashboard_people`. A person's bio, phone number and request history are read when their drawer opens, for that person only.
 
 Fresh results are reused for 30 seconds on Overview and Follow-ups, two minutes on Members and Groups, and five minutes on Insights and Profile. Stale results refresh in the background on return or tab focus. Inactive queries expire after ten minutes. A read that hits the database statement timeout is tried once more before the page shows an error; other errors show at once. A successful bio edit updates the profile cache. A 120 ms navigation hover or focus starts a read unless the browser requests reduced data use.
 

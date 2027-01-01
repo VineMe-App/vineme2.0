@@ -890,12 +890,6 @@ describe("dashboard query loaders", () => {
       needs_help: false,
     }));
 
-    const userDetailsDataset = Array.from({ length: peopleCount }, (_, i) => ({
-      id: `p-${String(i).padStart(4, "0")}`,
-      bio: `Bio ${i}`,
-      group_memberships: [],
-    }));
-
     const requestsDataset = Array.from({ length: requestCount }, (_, i) => ({
       request_id: `r-${String(i).padStart(4, "0")}`,
       person_id: `p-${String(i).padStart(4, "0")}`,
@@ -952,8 +946,6 @@ describe("dashboard query loaders", () => {
       switch (call.table) {
         case "dashboard_people":
           return sliceOf(peopleDataset);
-        case "users":
-          return sliceOf(userDetailsDataset);
         case "dashboard_requests":
           return sliceOf(requestsDataset);
         case "group_membership_notes": {

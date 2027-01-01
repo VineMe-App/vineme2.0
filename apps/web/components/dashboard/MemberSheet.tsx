@@ -23,6 +23,7 @@ import { useAdmin } from "@/lib/dashboard/admin-context";
 import {
   fetchContactPhone,
   fetchMember,
+  fetchMemberBio,
   fetchMemberHistory,
 } from "@/lib/dashboard/queries";
 import type {
@@ -51,6 +52,11 @@ type HistoryState =
 type PhoneState =
   | { status: "loading" }
   | { status: "ready"; phone: string }
+  | { status: "error" };
+
+type BioState =
+  | { status: "loading" }
+  | { status: "ready"; bio: string }
   | { status: "error" };
 
 export function MemberSheet({ member, open, onOpenChange }: MemberSheetProps) {
@@ -198,6 +204,18 @@ function MemberDetails({ member }: { member: Member }) {
       isMounted = false;
     };
   }, [admin, member.id]);
+
+  // Their bio, also only for the person whose drawer is open.
+  const [bioState, setBioState] = useState<BioState>({ status: "loading" });
+  useEffect(() => {
+    let isMounted = true;
+    fetchMemberBio(admin, member.id)
+      .then((bio) => isMounted && setBioState({ status: "ready", bio }))
+      .catch(() => isMounted && setBioState({ status: "error" }));
+    return () => {
+      isMounted = false;
+    };
+  }, [admin, member.id]);
   const closeReview = useCallback(() => setReviewId(null), []);
 
   return (
@@ -261,9 +279,17 @@ function MemberDetails({ member }: { member: Member }) {
             >
               About
             </h3>
-            <p className="mt-1 whitespace-pre-line text-sm leading-relaxed">
-              {member.bio || "They have not added a bio yet."}
-            </p>
+            {bioState.status === "ready" ? (
+              <p className="mt-1 whitespace-pre-line text-sm leading-relaxed">
+                {bioState.bio || "They have not added a bio yet."}
+              </p>
+            ) : (
+              <EmptyLine>
+                {bioState.status === "loading"
+                  ? "Looking up their bio..."
+                  : "We could not look up their bio."}
+              </EmptyLine>
+            )}
           </section>
 
           <MemberRequests

@@ -143,7 +143,7 @@ function Members() {
   const checkData = members.filter((m) => m.outcome === "check_data").length;
 
   const groupOptions: Option[] = useMemo(() => {
-    const names = [...new Set(members.flatMap((m) => m.groups))].sort((a, b) =>
+    const names = [...new Set(members.flatMap((m) => m.groups ?? []))].sort((a, b) =>
       a.localeCompare(b),
     );
     return [
@@ -159,9 +159,9 @@ function Members() {
         (!filter || memberFilters[filter](member)) &&
         (role === "all" || member.role === role) &&
         (groupFilter.value === "all" ||
-          member.groups.includes(groupFilter.value)) &&
+          member.groups?.includes(groupFilter.value)) &&
         (!needle ||
-          [member.name, member.role, member.status, ...member.groups].some(
+          [member.name, member.role, member.status, ...(member.groups ?? [])].some(
             (value) => value.toLowerCase().includes(needle),
           )),
     )
