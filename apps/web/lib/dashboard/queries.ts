@@ -439,48 +439,69 @@ export async function fetchMemberHistory(
 /** How many people the Overview's "Most open requests" table lists. */
 const MOST_OPEN = 5;
 
+type OverviewPersonRow = Pick<
+  PersonRow,
+  "person_id" | "signed_up_at" | "needs_help"
+>;
+
+type OverviewRequestRow = Pick<RequestRow, "status" | "follow_up"> & {
+  requested_at: string;
+  added_at: string | null;
+  archived_at: string | null;
+};
+
+/**
+ * The Overview's numbers. Reads each view as few times as it can and counts
+ * the rows here: one query per number overloaded the database until some
+ * timed out (#613).
+ */
 export async function fetchOverview(
   admin: AdminContextValue,
 ): Promise<OverviewData> {
   const { supabase, churchId } = admin;
-  const count = { count: "exact", head: true } as const;
-  const countPeople = () =>
-    inScope(supabase.from("dashboard_people").select("person_id", count), admin);
-  const countRequests = () =>
-    inScope(
-      supabase.from("dashboard_requests").select("request_id", count),
-      admin,
-    );
-  const countGroups = () =>
-    supabase
-      .from("groups")
-      .select("id", count)
-      .eq("church_id", churchId)
-      .eq("status", "approved");
-  const monday = startOfPeriod(new Date(), "week").toISOString();
+  const monday = startOfPeriod(new Date(), "week");
+  const since = monday.toISOString();
 
-  const [
-    totalPeople,
-    needsHelp,
-    signUps,
-    pending,
-    needAttention,
-    newRequests,
-    resolved,
-    groups,
-    groupsAtCapacity,
-    mostOpen,
-  ] = await Promise.all([
-    countPeople(),
-    countPeople().eq("needs_help", true),
-    countPeople().gte("signed_up_at", monday),
-    countRequests().eq("status", "pending"),
-    countRequests().eq("follow_up", "needs_attention"),
-    countRequests().gte("requested_at", monday),
-    // Resolved is added or archived; Attended is still pending.
-    countRequests().or(`added_at.gte.${monday},archived_at.gte.${monday}`),
-    countGroups(),
-    countGroups().eq("at_capacity", true),
+  const [people, requests, groups, mostOpen] = await Promise.all([
+    fetchAllRows<OverviewPersonRow>((from, to, includeCount) =>
+      inScope(
+        supabase
+          .from("dashboard_people")
+          .select(
+            "person_id, signed_up_at, needs_help",
+            includeCount ? { count: "exact" } : undefined,
+          ),
+        admin,
+      )
+        .order("person_id", { ascending: true })
+        .range(from, to),
+    ),
+    // Only requests that are pending or changed this week, not the history.
+    fetchAllRows<OverviewRequestRow>((from, to, includeCount) =>
+      inScope(
+        supabase
+          .from("dashboard_requests")
+          .select(
+            "request_id, status, follow_up, requested_at, added_at, archived_at",
+            includeCount ? { count: "exact" } : undefined,
+          ),
+        admin,
+      )
+        .or(
+          `status.eq.pending,requested_at.gte.${since},added_at.gte.${since},archived_at.gte.${since}`,
+        )
+        .order("request_id", { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllRows<{ at_capacity: boolean | null }>((from, to, includeCount) =>
+      supabase
+        .from("groups")
+        .select("id, at_capacity", includeCount ? { count: "exact" } : undefined)
+        .eq("church_id", churchId)
+        .eq("status", "approved")
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
     inScope(supabase.from("dashboard_people").select(personColumns), admin)
       .gt("pending_requests", 0)
       .order("pending_requests", { ascending: false })
@@ -489,18 +510,7 @@ export async function fetchOverview(
       .order("person_id", { ascending: true })
       .limit(MOST_OPEN),
   ]);
-  check(
-    totalPeople,
-    needsHelp,
-    signUps,
-    pending,
-    needAttention,
-    newRequests,
-    resolved,
-    groups,
-    groupsAtCapacity,
-    mostOpen,
-  );
+  check(mostOpen);
 
   const rows = (mostOpen.data ?? []) as unknown as PersonRow[];
   const details = await fetchMemberDetails(
@@ -508,17 +518,24 @@ export async function fetchOverview(
     rows.map((row) => row.person_id),
   );
 
+  const isThisWeek = (timestamp: string | null) =>
+    timestamp !== null && new Date(timestamp) >= monday;
+
   return {
-    totalPeople: totalPeople.count ?? 0,
-    needsHelp: needsHelp.count ?? 0,
-    pendingRequests: pending.count ?? 0,
-    needAttention: needAttention.count ?? 0,
-    groups: groups.count ?? 0,
-    groupsAtCapacity: groupsAtCapacity.count ?? 0,
+    totalPeople: people.length,
+    needsHelp: people.filter((row) => row.needs_help).length,
+    pendingRequests: requests.filter((row) => row.status === "pending").length,
+    needAttention: requests.filter((row) => row.follow_up === "needs_attention")
+      .length,
+    groups: groups.length,
+    groupsAtCapacity: groups.filter((row) => row.at_capacity).length,
     thisWeek: {
-      newRequests: newRequests.count ?? 0,
-      resolved: resolved.count ?? 0,
-      signUps: signUps.count ?? 0,
+      newRequests: requests.filter((row) => isThisWeek(row.requested_at)).length,
+      // Resolved is added or archived; Attended is still pending.
+      resolved: requests.filter(
+        (row) => isThisWeek(row.added_at) || isThisWeek(row.archived_at),
+      ).length,
+      signUps: people.filter((row) => isThisWeek(row.signed_up_at)).length,
     },
     mostOpen: rows.map((row) => toMember(row, details.get(row.person_id))),
   };

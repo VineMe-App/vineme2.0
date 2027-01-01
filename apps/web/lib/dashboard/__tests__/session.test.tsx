@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { QueryClient } from "@tanstack/react-query";
 import { it, expect, vi } from "vitest";
 import { AdminProvider, type AdminContextValue } from "../admin-context";
-import { DashboardSession, usePageState } from "../session";
+import { DashboardSession, retryTimeoutOnce, usePageState } from "../session";
 import { dashboardOptions, useDashboardQuery } from "../use-dashboard-query";
 import { fetchMembers } from "../queries";
 
@@ -113,4 +113,41 @@ it("keeps stale results on screen while revisiting and refreshes in the backgrou
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   }
+});
+
+it.each([
+  ["a statement timeout once", "57014", "ready-all", 2],
+  ["no access error", "42501", "error-all", 1],
+])("retries %s", async (_name, code, text, reads) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.useFakeTimers();
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    vi.mocked(fetchMembers).mockClear();
+    vi.mocked(fetchMembers).mockRejectedValueOnce({ code });
+    await act(async () => {
+      root.render(
+        <AdminProvider value={admin}>
+          <DashboardSession>
+            <Members />
+          </DashboardSession>
+        </AdminProvider>,
+      );
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
+    });
+    expect(host.textContent).toBe(text);
+    expect(fetchMembers).toHaveBeenCalledTimes(reads);
+  } finally {
+    act(() => root.unmount());
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("gives up after the second timeout", () => {
+  expect(retryTimeoutOnce(0, { code: "57014" })).toBe(true);
+  expect(retryTimeoutOnce(1, { code: "57014" })).toBe(false);
 });
