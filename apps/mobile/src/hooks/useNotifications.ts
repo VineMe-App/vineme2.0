@@ -12,6 +12,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '@/utils/constants';
 import {
   registerForPushNotifications,
+  registerForPushNotificationsIfEnabled,
   unregisterFromPushNotifications,
   handleNotificationResponse,
   getNotificationSettings,
@@ -73,7 +74,7 @@ export const useNotifications = () => {
   // Register for notifications when user is authenticated
   useEffect(() => {
     if (user?.id && (onboardingCompleted || hasPushToken === false)) {
-      registerForPushNotifications(user.id);
+      registerForPushNotificationsIfEnabled(user.id);
     }
 
     return () => {
@@ -956,14 +957,23 @@ export const useNotificationSettings = (userId?: string) => {
 
   // Update settings mutation
   const updateSettingsMutation = useMutation({
-    mutationFn: (
+    mutationFn: async (
       newSettings: Partial<
         Omit<
           NotificationSettings,
           'id' | 'user_id' | 'created_at' | 'updated_at'
         >
       >
-    ) => updateEnhancedNotificationSettings(userId!, newSettings),
+    ) => {
+      // The service reports failure as false; throw so callers don't tell the
+      // user their choice was saved when it wasn't.
+      const saved = await updateEnhancedNotificationSettings(
+        userId!,
+        newSettings
+      );
+      if (!saved) throw new Error('Failed to save notification settings');
+      return saved;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ['notification-settings', 'enhanced', userId],
@@ -988,7 +998,7 @@ export const useNotificationSettings = (userId?: string) => {
     [settings, updateSettingsMutation]
   );
 
-  // Bulk setting updates
+  // Bulk setting updates. Rejects if the save fails.
   const updateSettings = useCallback(
     (
       newSettings: Partial<
@@ -998,7 +1008,7 @@ export const useNotificationSettings = (userId?: string) => {
         >
       >
     ) => {
-      updateSettingsMutation.mutate(newSettings);
+      return updateSettingsMutation.mutateAsync(newSettings);
     },
     [updateSettingsMutation]
   );
