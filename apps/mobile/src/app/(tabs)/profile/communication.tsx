@@ -43,6 +43,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authService } from '@/services/auth';
 import { supabase } from '@/services/supabase';
 import { useAnalyticsConsentStore } from '@/stores/analyticsConsent';
+import { LEGAL_URLS } from '@/utils/constants';
 
 export default function CommunicationAndSecurityScreen() {
   const {
@@ -810,9 +811,7 @@ export default function CommunicationAndSecurityScreen() {
           <TouchableOpacity
             style={styles.policyLink}
             onPress={() => {
-              Linking.openURL(
-                'https://hexagonal-aunt-16f.notion.site/VineMe-T-Cs-40a1160f674f4e87837f70e8513b558a'
-              );
+              Linking.openURL(LEGAL_URLS.terms);
             }}
             activeOpacity={0.7}
           >
@@ -822,9 +821,7 @@ export default function CommunicationAndSecurityScreen() {
           <TouchableOpacity
             style={styles.policyLink}
             onPress={() => {
-              Linking.openURL(
-                'https://hexagonal-aunt-16f.notion.site/VineMe-Privacy-Policy-1b7eccb261fd4a4fa053f8c5d09bd7ca'
-              );
+              Linking.openURL(LEGAL_URLS.privacyPolicy);
             }}
             activeOpacity={0.7}
           >
