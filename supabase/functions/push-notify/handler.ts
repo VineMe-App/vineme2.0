@@ -89,7 +89,7 @@ export async function handlePushNotify(
     if (settingsError) {
       console.error('Error fetching notification settings:', settingsError);
       return new Response(
-        JSON.stringify({ ok: false, error: settingsError }),
+        JSON.stringify({ ok: false, error: 'Internal server error' }),
         { status: 500 },
       );
     }
@@ -108,9 +108,10 @@ export async function handlePushNotify(
 
     if (error) {
       console.error('Error fetching push tokens:', error);
-      return new Response(JSON.stringify({ ok: false, error }), {
-        status: 500,
-      });
+      return new Response(
+        JSON.stringify({ ok: false, error: 'Internal server error' }),
+        { status: 500 },
+      );
     }
 
     const pushTokens = (tokens || [])
@@ -149,8 +150,10 @@ export async function handlePushNotify(
     return new Response(JSON.stringify({ ok: true, result }), { status: 200 });
   } catch (e) {
     console.error('push-notify error:', e);
-    return new Response(JSON.stringify({ ok: false, error: String(e) }), {
-      status: 500,
-    });
+    // Logged above; the caller gets no internals.
+    return new Response(
+      JSON.stringify({ ok: false, error: 'Internal server error' }),
+      { status: 500 },
+    );
   }
 }

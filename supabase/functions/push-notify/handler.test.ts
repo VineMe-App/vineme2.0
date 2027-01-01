@@ -71,6 +71,8 @@ test('no settings row: the default is on, so the push is sent', async () => {
 
 test('settings cannot be read: fails without sending', async () => {
   const { invoke, sent } = harness(null, { message: 'boom' });
-  assert.equal((await invoke()).status, 500);
+  const res = await invoke();
+  assert.equal(res.status, 500);
+  assert.equal((await res.text()).includes('boom'), false);
   assert.equal(sent.length, 0);
 });
