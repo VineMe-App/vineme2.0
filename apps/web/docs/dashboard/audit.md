@@ -238,6 +238,7 @@ order by 1, 2, 3;
 | Leaders | Role `leader` | Role `leader` or `admin`, as in `dashboard_requests` | None today: there are no `admin` memberships. |
 | Values | Labels ("Not yet connected") | Values (`not_yet_connected`), for the terms file to turn into labels | None. |
 | Role | Admin, leader and congregation as separate columns | Also one `role`: Admin, then Leader, then Newcomer or Existing member | None. |
+| Current groups | Not in `people.sql` | `current_groups`: titles of their active memberships, A to Z, no repeats, closed groups included (added in `20270101141500_add_current_groups_to_dashboard_people.sql`) | None. |
 | Needs attention | Not in `people.sql` | Taken from `dashboard_requests` | Counts only requests to groups in the reader's service, as Follow-ups does. Read as `postgres`, it counts every service. |
 
 `outcome` is `check_data` for anyone with an added or left request that never reached Attended (`data_errors`). There were none on 22 October, so Connected + Not yet connected + Archived + No requests = All members. If a `check_data` row ever appears, it's a data error to fix, not a fifth outcome.
