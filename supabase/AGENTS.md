@@ -15,6 +15,7 @@ Shared Postgres schema, Row-Level Security (RLS), `seed.sql`, `config.toml`, and
 
 - **Views:** Every Postgres view queried by the app or dashboard must set `WITH (security_invoker = true)` so RLS policies apply per signed-in user and church.
 - **Tables:** Enable RLS on all new tables and scope policies explicitly by church/service. Never leak data across churches.
+- **Join tables:** Give a table that links two others its own `id` primary key, with the pair as a unique constraint. If the primary key contains both foreign keys, PostgREST sees a second relationship between those tables and existing embeds such as `users` → `churches` fail with PGRST201, in live app versions too. `supabase/tests/api_join_ambiguity.test.sql` checks this for users, groups, churches and services.
 - **Sensitive auth fields:** Never expose `auth.users` email addresses to client roles—read emails server-side only.
 
 ## Edge Functions (`supabase/functions/`)
