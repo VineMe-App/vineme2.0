@@ -214,7 +214,6 @@ export default function OnboardingFlow() {
         church_id: requestedChurch ? REQUESTED_CHURCH_ID : data.church_id,
         service_id: requestedChurch ? REQUESTED_SERVICE_ID : data.service_id,
         newcomer: isLookingForGroup, // remain newcomer if looking for a group
-        roles: requestedChurch ? ['user', 'church_admin'] : undefined,
         onboarding_complete: true, // explicitly mark onboarding complete
         avatar_url: data.avatar_url,
         bio: data.bio?.trim() ? data.bio.trim() : undefined,

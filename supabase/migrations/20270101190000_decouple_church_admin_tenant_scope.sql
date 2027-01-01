@@ -2,10 +2,14 @@
 -- into a dedicated, service-role-managed public.church_admins table.
 --
 -- Built on top of the latest dev schema (including 20261218131200–20261218131502,
--- 20261219130000, 20261220160000, and 20270101141500):
--- 1. Create public.church_admins(user_id, church_id, service_id) with RLS
---    enabled, SELECT allowed only for a user's own rows, and no client
---    INSERT/UPDATE/DELETE grants. Backfill from existing church_admin users.
+-- 20261219130000, 20261220160000, 20270101141500, 20270101170000, and
+-- 20270101180000):
+-- 1. Create public.church_admins(user_id, church_id, service_id) with a
+--    composite foreign key to public.services(id, church_id) ON DELETE SET NULL
+--    (service_id), RLS enabled, SELECT allowed only for a user's own rows, and
+--    no client INSERT/UPDATE/DELETE grants. Backfill from existing church_admin
+--    users, skipping the #620 placeholder church and leaving service_id NULL
+--    where it does not belong to church_id.
 -- 2. Add SECURITY DEFINER helpers public.current_user_is_church_admin(),
 --    public.is_church_admin_of(uuid), and public.is_service_admin_of(uuid),
 --    and update public.is_church_admin_for_group(gid uuid, uid uuid) as
@@ -29,13 +33,33 @@ begin;
 -- ---------------------------------------------------------------------------
 -- 1. public.church_admins table, RLS, grants, and backfill
 -- ---------------------------------------------------------------------------
+-- Support composite foreign key (service_id, church_id) -> services(id, church_id)
+-- so church_admins.service_id must belong to church_admins.church_id.
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conrelid = 'public.services'::regclass
+      and conname = 'services_id_church_id_unique'
+  ) then
+    alter table public.services
+      add constraint services_id_church_id_unique unique (id, church_id);
+  end if;
+end;
+$$;
+
 create table if not exists public.church_admins (
   user_id uuid not null references public.users (id) on delete cascade,
   church_id uuid not null references public.churches (id) on delete cascade,
-  service_id uuid references public.services (id) on delete set null,
+  service_id uuid,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  primary key (user_id, church_id)
+  primary key (user_id, church_id),
+  constraint church_admins_service_church_fkey
+    foreign key (service_id, church_id)
+    references public.services (id, church_id)
+    on delete set null (service_id)
 );
 
 comment on table public.church_admins is
@@ -60,11 +84,26 @@ create policy "church_admins_select_own" on public.church_admins
   using (user_id = (select auth.uid()));
 
 -- Backfill from existing public.users rows containing church_admin in roles.
+-- Skip the #620 "Requested church" placeholder (c7796e35-ebf2-460a-a2a3-9e1c053b4561):
+-- people who request a church are normal users until the team sets theirs up.
+-- Leave service_id NULL where users.service_id does not belong to users.church_id.
 insert into public.church_admins (user_id, church_id, service_id)
-select u.id, u.church_id, u.service_id
+select
+  u.id,
+  u.church_id,
+  case
+    when exists (
+      select 1
+      from public.services s
+      where s.id = u.service_id
+        and s.church_id = u.church_id
+    ) then u.service_id
+    else null
+  end as service_id
 from public.users u
 where 'church_admin' = any (u.roles)
   and u.church_id is not null
+  and u.church_id <> 'c7796e35-ebf2-460a-a2a3-9e1c053b4561'::uuid
 on conflict (user_id, church_id) do update
   set service_id = excluded.service_id,
       updated_at = now();

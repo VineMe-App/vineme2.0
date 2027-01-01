@@ -13,6 +13,7 @@ A first draft from the schema. _TODO: add who can see each item (from RLS), the 
 | Phone number, email | `auth.users` (Supabase Auth) | Phone is the sign-in method ([ADR-0003](../decisions/0003-phone-first-authentication.md)) |
 | Name, bio, avatar, gender | `public.users`, Storage (avatars) | `gender` added in `20260701190432_add_gender_to_users.sql` for the Focus Festival app; VineMe doesn't use it |
 | Church and service | `users.church_id`, `users.service_id` | **Special category:** implies religious belief |
+| Church admin assignments | `public.church_admins` (`user_id`, `church_id`, `service_id`) | **Special category:** implies religious belief and administrative role at a church. Service-role managed; admins can only read their own rows ([ADR-0026](../decisions/0026-church-admins-tenant-scope-table.md)) |
 | Group memberships and join requests | `group_memberships` | **Special category** |
 | Follow-up notes | `group_membership_notes` | Free text written by leaders and clergy, so it could contain anything |
 | Needs help | `users.cannot_find_group*` | |

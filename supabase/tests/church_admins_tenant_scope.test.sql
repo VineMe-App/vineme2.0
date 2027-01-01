@@ -8,7 +8,7 @@
 
 begin;
 
-select plan(26);
+select plan(29);
 
 -- ---------------------------------------------------------------------------
 -- 1. Schema, RLS, grant, and helper function checks
@@ -325,6 +325,11 @@ select lives_ok(
 reset role;
 
 -- 23. Add Member A as a church admin of Church A using the runbook's SQL steps
+--     (start with service_id = null on users to prove the runbook syncs it too)
+update public.users
+set service_id = null
+where id = '33333333-aaaa-4333-8333-333333333333'::uuid;
+
 insert into public.church_admins (user_id, church_id, service_id)
 values (
   '33333333-aaaa-4333-8333-333333333333'::uuid,
@@ -336,9 +341,13 @@ on conflict (user_id, church_id) do update
       updated_at = now();
 
 update public.users
-set roles = array_append(coalesce(roles, array['user']::text[]), 'church_admin')
-where id = '33333333-aaaa-4333-8333-333333333333'::uuid
-  and not ('church_admin' = any (coalesce(roles, '{}'::text[])));
+set roles = case
+      when 'church_admin' = any (coalesce(roles, '{}'::text[])) then roles
+      else array_append(coalesce(roles, array['user']::text[]), 'church_admin')
+    end,
+    church_id = 'aaaaaaaa-1111-4aaa-8aaa-aaaaaaaaaaa1'::uuid,
+    service_id = 'aaaaaaaa-1111-4aaa-8aaa-aaaaaaaaaa11'::uuid
+where id = '33333333-aaaa-4333-8333-333333333333'::uuid;
 
 select ok(
   exists (
@@ -349,10 +358,20 @@ select ok(
   )
   and (
     select 'church_admin' = any (roles)
+      and church_id = 'aaaaaaaa-1111-4aaa-8aaa-aaaaaaaaaaa1'::uuid
+      and service_id = 'aaaaaaaa-1111-4aaa-8aaa-aaaaaaaaaa11'::uuid
     from public.users
     where id = '33333333-aaaa-4333-8333-333333333333'
+  )
+  and not exists (
+    select 1
+    from public.church_admins ca
+    join public.users u on u.id = ca.user_id
+    where ca.user_id = '33333333-aaaa-4333-8333-333333333333'
+      and (u.church_id is distinct from ca.church_id
+        or u.service_id is distinct from ca.service_id)
   ),
-  'Runbook add step inserts into public.church_admins and adds church_admin to users.roles'
+  'Runbook add step inserts into public.church_admins and keeps users.roles, church_id, and service_id in step'
 );
 
 -- 24. Re-running the add step (e.g. for a second church) is idempotent on users.roles (no duplicate)
@@ -450,6 +469,68 @@ select ok(
       )
   ),
   'Runbook remove step clears church_admin from users.roles once last church_admins row is deleted'
+);
+
+-- ---------------------------------------------------------------------------
+-- 5. Composite foreign key: service_id must belong to church_id, and
+--    deleting a service sets only service_id to NULL
+-- ---------------------------------------------------------------------------
+-- 27. Inserting a mismatched (church_id, service_id) pair is refused
+select throws_ok(
+  $$
+    insert into public.church_admins (user_id, church_id, service_id)
+    values (
+      '33333333-aaaa-4333-8333-333333333333'::uuid,
+      'aaaaaaaa-1111-4aaa-8aaa-aaaaaaaaaaa1'::uuid,
+      'bbbbbbbb-2222-4bbb-8bbb-bbbbbbbbbb22'::uuid
+    )
+  $$,
+  '23503',
+  null,
+  'public.church_admins refuses a service_id that belongs to a different church_id'
+);
+
+-- 28. Inserting a row with NULL service_id is allowed
+select lives_ok(
+  $$
+    insert into public.church_admins (user_id, church_id, service_id)
+    values (
+      '33333333-aaaa-4333-8333-333333333333'::uuid,
+      'aaaaaaaa-1111-4aaa-8aaa-aaaaaaaaaaa1'::uuid,
+      null
+    )
+  $$,
+  'public.church_admins allows a NULL service_id for church-wide admins'
+);
+
+-- 29. Deleting a referenced service sets service_id to NULL without deleting the church_admins row
+insert into public.services (id, church_id, name, day_of_week, start_time, location)
+values (
+  'aaaaaaaa-1111-4aaa-8aaa-aaaaaaaaaa99'::uuid,
+  'aaaaaaaa-1111-4aaa-8aaa-aaaaaaaaaaa1'::uuid,
+  'Temporary Service A',
+  'Sunday',
+  '17:00',
+  '{"text": "1 Alpha St"}'::jsonb
+);
+
+update public.church_admins
+set service_id = 'aaaaaaaa-1111-4aaa-8aaa-aaaaaaaaaa99'::uuid
+where user_id = '33333333-aaaa-4333-8333-333333333333'::uuid
+  and church_id = 'aaaaaaaa-1111-4aaa-8aaa-aaaaaaaaaaa1'::uuid;
+
+delete from public.services
+where id = 'aaaaaaaa-1111-4aaa-8aaa-aaaaaaaaaa99'::uuid;
+
+select ok(
+  exists (
+    select 1
+    from public.church_admins
+    where user_id = '33333333-aaaa-4333-8333-333333333333'::uuid
+      and church_id = 'aaaaaaaa-1111-4aaa-8aaa-aaaaaaaaaaa1'::uuid
+      and service_id is null
+  ),
+  'Deleting a service clears church_admins.service_id via ON DELETE SET NULL (service_id) while keeping the row'
 );
 
 select * from finish();

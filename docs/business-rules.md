@@ -14,6 +14,12 @@ Last verified against code: 2026-11-21
 | A group always keeps at least one leader. The last leader can't leave, and can't delete their account. | `services/groups.ts` (leave); `SOLE_LEADER` check in `delete_my_account` (initial schema migration) | |
 | Creating a group makes the creator its leader, and the group starts as `pending` until a church admin approves it. | `services/groupCreation.ts` | Admins can approve, deny or close |
 
+## Accounts
+
+| Rule | Enforced in | Notes |
+| --- | --- | --- |
+| People choose their church and service while onboarding and can't change them afterwards. The VineMe team moves anyone who needs it. | `guard_users_protected_columns()` (latest in `20270101170000_lock_church_and_service_after_onboarding.sql`) | Someone who was referred can still pick a different church while onboarding. Decided in [#544](https://github.com/VineMe-App/vineme2.0/issues/544) |
+
 ## Referrals
 
 | Rule | Enforced in | Notes |
