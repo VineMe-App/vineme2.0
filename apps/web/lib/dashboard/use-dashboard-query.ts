@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useAdmin, type AdminContextValue } from "./admin-context";
 import {
   fetchOverview,
@@ -68,6 +68,18 @@ export function useDashboardQuery<T>(fetcher: Fetcher<T>): QueryState<T> {
   return query.isError
     ? { status: "error", data: null }
     : { status: "loading", data: null };
+}
+
+/**
+ * Loads every page's numbers again after a change is saved. Resolves once the
+ * page on screen is up to date; the others reload when they're next opened.
+ */
+export function useRefreshDashboard() {
+  const client = useQueryClient();
+  return useCallback(
+    () => client.invalidateQueries({ queryKey: ["dashboard"] }),
+    [client],
+  );
 }
 
 // Short pointer crossings shouldn't trigger expensive dashboard reads.

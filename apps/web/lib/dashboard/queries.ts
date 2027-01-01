@@ -320,6 +320,7 @@ export async function fetchMemberBio(
 
 type MemberRequestRow = {
   request_id: string;
+  person_name: string | null;
   group_title: string;
   group_status: string;
   role: string;
@@ -348,7 +349,7 @@ export async function fetchMemberHistory(
     admin.supabase
       .from("dashboard_requests")
       .select(
-        "request_id, group_title, group_status, role, status, stage, requested_at, reached_out_at, spoken_to_at, attended_at, last_action_at, follow_up, archived_at, archive_reason",
+        "request_id, person_name, group_title, group_status, role, status, stage, requested_at, reached_out_at, spoken_to_at, attended_at, last_action_at, follow_up, archived_at, archive_reason",
       ),
     admin,
   )
@@ -379,18 +380,19 @@ export async function fetchMemberHistory(
   if (requests.length === 0) return { requests, notes: [] };
 
   const groupOf = new Map(requests.map((request) => [request.id, request.group]));
-  const notesResult = await admin.supabase
-    .from("group_membership_notes")
-    .select(
-      "membership_id, note_type, note_text, previous_journey_status, new_journey_status, new_role, reason, created_at, creator:users!group_membership_notes_created_by_user_id_fkey(name)",
-    )
-    .in("membership_id", [...groupOf.keys()])
-    .order("created_at", { ascending: false });
-  check(notesResult);
+  const noteRows = await withNoteColumns(async (columns) => {
+    const result = await admin.supabase
+      .from("group_membership_notes")
+      .select(columns)
+      .in("membership_id", [...groupOf.keys()])
+      .order("created_at", { ascending: false });
+    check(result);
+    return (result.data ?? []) as unknown as NoteRow[];
+  });
 
-  const notes = ((notesResult.data ?? []) as unknown as NoteRow[])
+  const notes = noteRows
     .map((note): MemberNote | null => {
-      const entry = historyEntry(note);
+      const entry = historyEntry(note, rows[0].person_name);
       return entry
         ? { ...entry, group: groupOf.get(note.membership_id) ?? "Unknown group" }
         : null;
@@ -670,6 +672,7 @@ const FOLLOW_UP_NOTE_TYPES = [
   "request_archived",
   "member_left",
   "role_change",
+  "clergy_note",
 ] as const;
 
 const followUpRequestColumns =
@@ -678,8 +681,25 @@ const followUpRequestColumns =
 const pendingChartRequestColumns =
   "request_id, group_title, stage, reached_out_at, spoken_to_at, attended_at, follow_up";
 
-const followUpNoteColumns =
-  "membership_id, note_type, note_text, previous_journey_status, new_journey_status, new_role, reason, created_at, creator:users!group_membership_notes_created_by_user_id_fkey(name), groups!inner(church_id)";
+const noteBaseColumns =
+  "membership_id, note_type, note_text, previous_journey_status, new_journey_status, new_role, reason, created_at, creator:users!group_membership_notes_created_by_user_id_fkey(name)";
+
+const noteColumns = `${noteBaseColumns}, spoken_to, acted_as`;
+
+/**
+ * Reads notes with who they acted as and the "spoken to them" tick, or without
+ * where the database doesn't have those columns yet.
+ */
+async function withNoteColumns<T>(
+  load: (columns: string) => Promise<T>,
+): Promise<T> {
+  try {
+    return await load(noteColumns);
+  } catch (error) {
+    if (!isMissingColumn(error)) throw error;
+    return load(noteBaseColumns);
+  }
+}
 
 type PendingChartRequestRow = Pick<
   RequestRow,
@@ -702,10 +722,38 @@ type NoteRow = {
   reason: string | null;
   created_at: string;
   creator: Maybe<{ name: string | null }>;
+  spoken_to?: boolean;
+  acted_as?: string | null;
 };
 
+/** Text the app and `set_join_request_stage` write for a stage change. It repeats the heading. */
+const AUTOMATIC_STAGE_TEXT = new Set([
+  "Reached out",
+  "Spoken to",
+  "Attended Group",
+  "Reset to not contacted",
+  "Reset to reached out",
+  "Reset to spoken to",
+]);
+
+/** What `add_clergy_note` saves when the tick has no note with it. */
+const SPOKEN_TO_ONLY = "Spoke to them";
+
 /** One recorded note as a history line, or null for types the drawer doesn't show. */
-function historyEntry(note: NoteRow): FollowUpHistoryEntry | null {
+function historyEntry(
+  note: NoteRow,
+  personName: string | null,
+): FollowUpHistoryEntry | null {
+  const entry = describeNote(note, personName);
+  return entry && note.acted_as === "admin"
+    ? { ...entry, byClergy: true }
+    : entry;
+}
+
+function describeNote(
+  note: NoteRow,
+  personName: string | null,
+): FollowUpHistoryEntry | null {
   const by = one(note.creator)?.name?.trim() || undefined;
   const at = note.created_at;
   const detail = note.note_text || undefined;
@@ -721,11 +769,24 @@ function historyEntry(note: NoteRow): FollowUpHistoryEntry | null {
         kind: "stage",
         stage: note.new_journey_status ?? 0,
         text: back ? `Moved back to ${to}` : to,
-        detail,
+        detail: detail && !AUTOMATIC_STAGE_TEXT.has(detail) ? detail : undefined,
       };
     }
     case "manual":
       return note.note_text ? { at, by, kind: "note", text: note.note_text } : null;
+    case "clergy_note":
+      return {
+        at,
+        by,
+        kind: "note",
+        title: note.spoken_to
+          ? `Spoke to ${personName?.trim() || "them"}`
+          : "Clergy note",
+        text:
+          note.spoken_to && note.note_text === SPOKEN_TO_ONLY
+            ? ""
+            : (note.note_text ?? ""),
+      };
     case "request_archived":
       return {
         at,
@@ -809,7 +870,7 @@ function toFollowUp(row: RequestRow, notes: NoteRow[], now: number): FollowUp {
         text: "Requested to join",
       },
       ...history
-        .map(historyEntry)
+        .map((note) => historyEntry(note, row.person_name))
         .filter((entry): entry is FollowUpHistoryEntry => entry !== null),
     ],
     requestedOn: formatDay(row.requested_at),
@@ -831,9 +892,6 @@ function toFollowUp(row: RequestRow, notes: NoteRow[], now: number): FollowUp {
       ? formatDay(lastJourneyNote.created_at)
       : undefined,
     lastUpdateNote: lastJourneyNote?.note_text ?? undefined,
-    // Only notes added on screen this visit. Saved notes are in `history`.
-    notes: [],
-    outcome: "active" as const,
   };
 }
 
@@ -887,20 +945,22 @@ export async function fetchFollowUpById(
   if (!result.data) return null;
 
   const row = result.data as unknown as RequestRow;
-  const notes = await fetchAllRows<NoteRow>((from, to, includeCount) =>
-    supabase
-      .from("group_membership_notes")
-      .select(
-        followUpNoteColumns,
-        includeCount ? { count: "exact" } : undefined,
-      )
-      .eq("groups.church_id", churchId)
-      .eq("membership_id", requestId)
-      .in("note_type", [...FOLLOW_UP_NOTE_TYPES])
-      .gte("created_at", row.requested_at)
-      .order("created_at", { ascending: true })
-      .order("id", { ascending: true })
-      .range(from, to),
+  const notes = await withNoteColumns((columns) =>
+    fetchAllRows<NoteRow>((from, to, includeCount) =>
+      supabase
+        .from("group_membership_notes")
+        .select(
+          `${columns}, groups!inner(church_id)`,
+          includeCount ? { count: "exact" } : undefined,
+        )
+        .eq("groups.church_id", churchId)
+        .eq("membership_id", requestId)
+        .in("note_type", [...FOLLOW_UP_NOTE_TYPES])
+        .gte("created_at", row.requested_at)
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
   );
 
   return toFollowUp(row, notes, Date.now());
@@ -950,22 +1010,24 @@ export async function fetchFollowUps(
     chunks.push(membershipIds.slice(i, i + NOTES_MEMBERSHIP_CHUNK_SIZE));
   }
 
-  const noteChunks = await Promise.all(
-    chunks.map((chunk) =>
-      fetchAllRows<NoteRow>((from, to, includeCount) =>
-        supabase
-          .from("group_membership_notes")
-          .select(
-            followUpNoteColumns,
-            includeCount ? { count: "exact" } : undefined,
-          )
-          .eq("groups.church_id", churchId)
-          .in("membership_id", chunk)
-          .in("note_type", [...FOLLOW_UP_NOTE_TYPES])
-          .gte("created_at", minRequestedAt)
-          .order("created_at", { ascending: true })
-          .order("id", { ascending: true })
-          .range(from, to),
+  const noteChunks = await withNoteColumns((columns) =>
+    Promise.all(
+      chunks.map((chunk) =>
+        fetchAllRows<NoteRow>((from, to, includeCount) =>
+          supabase
+            .from("group_membership_notes")
+            .select(
+              `${columns}, groups!inner(church_id)`,
+              includeCount ? { count: "exact" } : undefined,
+            )
+            .eq("groups.church_id", churchId)
+            .in("membership_id", chunk)
+            .in("note_type", [...FOLLOW_UP_NOTE_TYPES])
+            .gte("created_at", minRequestedAt)
+            .order("created_at", { ascending: true })
+            .order("id", { ascending: true })
+            .range(from, to),
+        ),
       ),
     ),
   );

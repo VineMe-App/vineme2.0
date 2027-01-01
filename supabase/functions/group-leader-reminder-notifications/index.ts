@@ -47,7 +47,9 @@ export default {
     // created_at on group_memberships is when the request was first
     // submitted — fine as the reference point for journey_status 0/null
     // (never contacted), but for 1/2 we need when it actually transitioned
-    // into that status, which only group_membership_notes records.
+    // into that status, which only group_membership_notes records. A clergy
+    // note ticked "I've spoken to them" restarts the wait too, as it does on
+    // the dashboard, so leaders aren't nudged about someone just spoken to.
     const membershipIdsNeedingNoteLookup = (allPendingMemberships ?? [])
       .filter((m) => m.journey_status === 1 || m.journey_status === 2)
       .map((m) => m.id);
@@ -55,12 +57,13 @@ export default {
     // Newest-first, so the first note seen for a given (membership_id,
     // new_journey_status) pair is the most recent transition into it.
     const latestJourneyChangeAtByKey = new Map<string, string>();
+    const latestSpokenToAtByMembership = new Map<string, string>();
     if (membershipIdsNeedingNoteLookup.length > 0) {
       const { data: journeyNotes, error: journeyNotesError } =
         await ctx.supabaseAdmin
           .from("group_membership_notes")
-          .select("membership_id, new_journey_status, created_at")
-          .eq("note_type", "journey_status_change")
+          .select("membership_id, new_journey_status, spoken_to, created_at")
+          .or("note_type.eq.journey_status_change,spoken_to.is.true")
           .in("membership_id", membershipIdsNeedingNoteLookup)
           .order("created_at", { ascending: false });
 
@@ -72,6 +75,15 @@ export default {
       }
 
       for (const note of journeyNotes ?? []) {
+        if (note.spoken_to) {
+          if (!latestSpokenToAtByMembership.has(note.membership_id)) {
+            latestSpokenToAtByMembership.set(
+              note.membership_id,
+              note.created_at,
+            );
+          }
+          continue;
+        }
         const key = `${note.membership_id}:${note.new_journey_status}`;
         if (!latestJourneyChangeAtByKey.has(key)) {
           latestJourneyChangeAtByKey.set(key, note.created_at);
@@ -89,11 +101,18 @@ export default {
       // Fall back to created_at if there's no note (journey_status is
       // null/0, or the note write failed — see createJourneyChangeNote,
       // which is best-effort).
-      const referenceTimestamp =
+      const stageChangedAt =
         latestJourneyChangeAtByKey.get(`${m.id}:${m.journey_status}`) ??
         m.created_at;
+      // Only looked up for journey_status 1 and 2: someone not contacted yet
+      // stays on their first-contact clock whatever clergy have noted.
+      const spokenToAt = latestSpokenToAtByMembership.get(m.id);
+      const lastActionMs = Math.max(
+        new Date(stageChangedAt).getTime(),
+        spokenToAt ? new Date(spokenToAt).getTime() : 0,
+      );
 
-      return now - new Date(referenceTimestamp).getTime() >= delayMs;
+      return now - lastActionMs >= delayMs;
     });
 
     // Look up the active leader(s) for every group that has a pending

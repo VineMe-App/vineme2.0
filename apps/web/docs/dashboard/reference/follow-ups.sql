@@ -40,7 +40,8 @@ with latest_note as (
 	, created_at
 	, min(case when new_status = 'active' then created_at end) over (partition by membership_id) as first_activated_at
 	from group_membership_notes
-	where note_type = 'manual' -- leaders' notes. Clergy notes marked "spoken to them" join this list once FU-6 adds them; plain clergy notes never do
+	where note_type = 'manual' -- leaders' notes
+	   or spoken_to -- clergy notes marked "I've spoken to them"; plain clergy notes never count
 	   or new_journey_status > coalesce(previous_journey_status, 0)
 	   or new_status is distinct from previous_status
 )

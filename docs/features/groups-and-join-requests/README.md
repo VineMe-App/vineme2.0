@@ -23,6 +23,8 @@
 - Someone who left (`inactive`) or was archived can ask to rejoin by setting their own row back to `pending`, but only as a `member`. A former leader rejoins as a member and has to be promoted again.
 - The app can't change a membership's `id`, `group_id` or `user_id`, and only leaders, church admins and superadmins can change its `role` (anyone can step themselves down to `member`). See the access control notes in [backend.md](../../architecture/backend.md#access-control).
 
+- Church admins act on requests from the Clergy Dashboard through one database function per action, which saves the change and its history note together. See the RPC table in [backend.md](../../architecture/backend.md#access-control).
+
 ## Not built yet
 
 | Capability | Today | Open question |

@@ -25,6 +25,8 @@ export interface FollowUpHistoryEntry {
   /** ISO timestamp. */
   at: string;
   kind: "requested" | "stage" | "note" | "status";
+  /** The heading for a note, when it isn't just "Note". */
+  title?: string;
   /** What happened, or the note itself when `kind` is "note". */
   text: string;
   /** Anything written alongside it, e.g. the note on a stage change. */
@@ -35,6 +37,8 @@ export interface FollowUpHistoryEntry {
   result?: "added" | "left" | "archived";
   /** Who made it, when `group_membership_notes.created_by_user_id` names someone we can see. */
   by?: string;
+  /** They acted as a church admin, not as the group's leader. */
+  byClergy?: boolean;
 }
 
 export interface FollowUp {
@@ -76,8 +80,6 @@ export interface FollowUp {
   /** Date and text of the latest journey_status_change note, if any. */
   lastUpdatedOn?: string;
   lastUpdateNote?: string;
-  notes: string[];
-  outcome: "active" | "added" | "archived";
 }
 
 export interface GroupPerson {

@@ -36,16 +36,14 @@ function HistoryMarker({ entry }: { entry: Pick<FollowUpHistoryEntry, "kind" | "
 /**
  * One line of a request's history: what happened, then when, where and who.
  * Any note text sits in a box underneath. `context` names the group in the
- * member drawer. `when` replaces the date, for something not saved yet.
+ * member drawer.
  */
 export function HistoryEntry({
   entry,
   context,
-  when,
 }: {
-  entry: Omit<FollowUpHistoryEntry, "at"> & { at?: string };
+  entry: FollowUpHistoryEntry;
   context?: string;
-  when?: string;
 }) {
   const isNote = entry.kind === "note";
   const detail = isNote ? entry.text : entry.detail;
@@ -56,13 +54,15 @@ export function HistoryEntry({
       </span>
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-foreground">
-          {isNote ? "Note" : entry.text}
+          {isNote ? (entry.title ?? "Note") : entry.text}
         </p>
         <p className="mt-0.5 text-muted-foreground text-xs">
           {[
             context,
-            when ?? (entry.at ? formatHistoryDate(entry.at) : undefined),
-            entry.by ? `by ${entry.by}` : undefined,
+            formatHistoryDate(entry.at),
+            entry.by
+              ? `by ${entry.by}${entry.byClergy ? " (clergy)" : ""}`
+              : undefined,
           ]
             .filter(Boolean)
             .join(" · ")}

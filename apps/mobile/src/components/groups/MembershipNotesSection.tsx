@@ -15,6 +15,9 @@ import {
 } from '../../hooks/useGroupMembershipNotes';
 import type { GroupMembershipNoteWithUser } from '../../types/database';
 
+/** What the dashboard saves when clergy tick "I've spoken to them" and write nothing. */
+const SPOKEN_TO_ONLY = 'Spoke to them';
+
 interface MembershipNotesSectionProps {
   membershipId: string;
   groupId: string;
@@ -128,9 +131,27 @@ export const MembershipNotesSection: React.FC<MembershipNotesSectionProps> = ({
         );
       case 'role_change':
         return `Role changed: ${note.previous_role} → ${note.new_role}`;
+      case 'clergy_note':
+        return note.spoken_to
+          ? `Spoke to ${note.user?.name || 'them'}`
+          : note.note_text || '';
       case 'manual':
       default:
         return note.note_text || '';
+    }
+  };
+
+  /** Anything written alongside the description, shown underneath it. */
+  const getNoteDetail = (note: GroupMembershipNoteWithUser) => {
+    const text = note.note_text?.trim();
+    switch (note.note_type) {
+      case 'request_archived':
+      case 'member_left':
+        return text;
+      case 'clergy_note':
+        return note.spoken_to && text !== SPOKEN_TO_ONLY ? text : undefined;
+      default:
+        return undefined;
     }
   };
 
@@ -172,6 +193,7 @@ export const MembershipNotesSection: React.FC<MembershipNotesSectionProps> = ({
             <View style={styles.notesList}>
               {notes.map((note) => {
                 const icon = getNoteIcon(note.note_type);
+                const detail = getNoteDetail(note);
                 return (
                   <View key={note.id} style={styles.noteItem}>
                     <View style={styles.noteIconContainer}>
@@ -181,16 +203,12 @@ export const MembershipNotesSection: React.FC<MembershipNotesSectionProps> = ({
                       <Text style={styles.noteText}>
                         {getNoteDescription(note)}
                       </Text>
-                      {(note.note_type === 'request_archived' ||
-                        note.note_type === 'member_left') &&
-                        note.note_text?.trim() && (
-                          <Text style={styles.noteSubtext}>
-                            {note.note_text}
-                          </Text>
-                        )}
+                      {detail ? (
+                        <Text style={styles.noteSubtext}>{detail}</Text>
+                      ) : null}
                       <View style={styles.noteMeta}>
                         <Text style={styles.noteAuthor}>
-                          {note.created_by?.name || 'Unknown'}
+                          {`${note.created_by?.name || 'Unknown'}${note.acted_as === 'admin' ? ' (clergy)' : ''}`}
                         </Text>
                         <Text style={styles.noteDot}>•</Text>
                         <Text style={styles.noteTimestamp}>

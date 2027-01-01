@@ -15,7 +15,7 @@ A first draft from the schema. _TODO: add who can see each item (from RLS), the 
 | Church and service | `users.church_id`, `users.service_id` | **Special category:** implies religious belief |
 | Church admin assignments | `public.church_admins` (`user_id`, `church_id`, `service_id`) | **Special category:** implies religious belief and administrative role at a church. Service-role managed; admins can only read their own rows ([ADR-0026](../decisions/0026-church-admins-tenant-scope-table.md)) |
 | Group memberships and join requests | `group_memberships` | **Special category** |
-| Follow-up notes | `group_membership_notes` | Free text written by leaders and clergy, so it could contain anything |
+| Follow-up notes | `group_membership_notes` | Free text written by leaders and clergy, so it could contain anything. Each note records who wrote it and whether they acted as the group's leader or as clergy (`acted_as`). The group's active leaders and church admins for that service can read them. The person they're about can't see them in the app, but they're that person's data, so include them if someone asks for a copy. Deleted with the membership, the group or the author's account |
 | Needs help | `users.cannot_find_group*` | |
 | Vulnerable person flag | `users.is_vulnerable` | Safeguarding data, owned by ChurchSuite ([ADR-0005](../decisions/0005-churchsuite-source-of-truth-for-vulnerable-flag.md)) |
 | Referrals | `referrals`, plus an account created for the referred person | Entered by someone else, see below |

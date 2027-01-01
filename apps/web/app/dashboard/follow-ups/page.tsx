@@ -12,6 +12,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Accordion } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs";
+import { FollowUpConfirm } from "@/components/dashboard/FollowUpConfirm";
 import { FollowUpGuide } from "@/components/dashboard/FollowUpGuide";
 import {
   FollowUpLeaderSection,
@@ -21,23 +22,21 @@ import {
 import { FollowUpSheet } from "@/components/dashboard/FollowUpSheet";
 import { MemberSheetById } from "@/components/dashboard/MemberSheet";
 import {
-  addFollowUpNote,
   compareByAttention,
   compareByUrgency,
   getFollowUpSection,
   getFollowUpStage,
   type FollowUpSectionId,
   type FollowUpStage,
-  toggleFollowUpStep,
 } from "@/lib/dashboard/follow-up-utils";
 import { useAdmin } from "@/lib/dashboard/admin-context";
 import { fetchContactPhone, fetchFollowUps } from "@/lib/dashboard/queries";
-import type {
-  FollowUp,
-  FollowUpState,
-  FollowUpStep,
-} from "@/lib/dashboard/types";
-import { useDashboardQuery } from "@/lib/dashboard/use-dashboard-query";
+import type { FollowUp, FollowUpState } from "@/lib/dashboard/types";
+import type { FollowUpChange } from "@/lib/dashboard/follow-up-actions";
+import {
+  useDashboardQuery,
+  useRefreshDashboard,
+} from "@/lib/dashboard/use-dashboard-query";
 import { cn } from "@/lib/utils";
 import { DashboardPage } from "@/components/dashboard/DashboardPage";
 import {
@@ -118,12 +117,23 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
     ? (initialPeople.find((person) => person.groupId === groupFilterId)
         ?.group ?? null)
     : null;
-  // Keep unsaved edits and private contact lookups local to this visit.
-  const [edits, setEdits] = useState<Record<string, Partial<FollowUp>>>({});
+  const refresh = useRefreshDashboard();
+  // Keep private contact lookups local to this visit.
+  const [phones, setPhones] = useState<Record<string, string>>({});
   const people = useMemo(
-    () => initialPeople.map((person) => ({ ...person, ...edits[person.id] })),
-    [initialPeople, edits],
+    () =>
+      initialPeople.map((person) =>
+        person.id in phones
+          ? { ...person, phone: phones[person.id], phoneLookedUp: true }
+          : person,
+      ),
+    [initialPeople, phones],
   );
+  // "Add to group" on a card, waiting to be confirmed. The drawer has its own.
+  const [adding, setAdding] = useState<{
+    person: FollowUp;
+    change: FollowUpChange;
+  } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   // The person whose member drawer is open, from a follow-up drawer's name.
@@ -144,10 +154,7 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
       .catch(() => "")
       .then((phone) => {
         if (!isMounted) return;
-        setEdits((current) => ({
-          ...current,
-          [target.id]: { ...current[target.id], phone, phoneLookedUp: true },
-        }));
+        setPhones((current) => ({ ...current, [target.id]: phone }));
       });
 
     return () => {
@@ -155,47 +162,18 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
     };
   }, [admin, people, selectedId]);
 
-  const updatePerson = (id: string, update: (person: FollowUp) => FollowUp) => {
-    const person = initialPeople.find((row) => row.id === id);
-    if (!person) return;
-    setEdits((current) => {
-      const before = { ...person, ...current[id] };
-      const patch = Object.fromEntries(
-        Object.entries(update(before)).filter(
-          ([key, value]) => before[key as keyof FollowUp] !== value,
-        ),
-      );
-      return { ...current, [id]: { ...current[id], ...patch } };
-    });
-  };
-
   const handleSelect = (id: string) => {
     setSelectedId(id);
     setIsSheetOpen(true);
   };
 
-  const handleToggleStep = (id: string, step: FollowUpStep) => {
-    updatePerson(id, (person) => toggleFollowUpStep(person, step));
-  };
-
-  const handleAddNote = (id: string, note: string) => {
-    updatePerson(id, (person) => addFollowUpNote(person, note));
-  };
-
   const handleAddToGroup = (id: string) => {
-    updatePerson(id, (person) => ({ ...person, outcome: "added" }));
-    setIsSheetOpen(false);
-  };
-
-  const handleArchive = (id: string) => {
-    updatePerson(id, (person) => ({ ...person, outcome: "archived" }));
-    setIsSheetOpen(false);
+    const person = people.find((row) => row.id === id);
+    if (person) setAdding({ person, change: { type: "add" } });
   };
 
   const activePeople = people.filter(
-    (person) =>
-      person.outcome === "active" &&
-      (!groupFilterId || person.groupId === groupFilterId),
+    (person) => !groupFilterId || person.groupId === groupFilterId,
   );
   const bySection = (sectionId: FollowUpSectionId) =>
     activePeople.filter((person) => getFollowUpSection(person) === sectionId);
@@ -360,14 +338,19 @@ function FollowUpsView({ initialPeople }: { initialPeople: FollowUp[] }) {
         person={selectedPerson}
         open={isSheetOpen}
         onOpenChange={setIsSheetOpen}
-        onToggleStep={handleToggleStep}
-        onAddNote={handleAddNote}
-        onAddToGroup={handleAddToGroup}
-        onArchive={handleArchive}
+        onRefresh={refresh}
+        onResolved={() => setIsSheetOpen(false)}
         onOpenPerson={(userId) => {
           setIsSheetOpen(false);
           setMemberUserId(userId);
         }}
+      />
+      <FollowUpConfirm
+        person={adding?.person ?? null}
+        change={adding?.change ?? null}
+        onClose={() => setAdding(null)}
+        onSaved={refresh}
+        onOutOfDate={() => void refresh()}
       />
       <MemberSheetById userId={memberUserId} onClose={closeMember} />
     </DashboardPage>
