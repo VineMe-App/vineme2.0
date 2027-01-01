@@ -37,6 +37,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { AuthLoadingAnimation } from '@/components/auth/AuthLoadingAnimation';
 import { Input } from '@/components/ui/Input';
 import { AppVersionInfo } from '@/components/ui/AppVersionInfo';
+import { LegalLinks } from '@/components/ui/LegalLinks';
 // Admin dashboard summary moved to /admin route
 
 export default function ProfileScreen() {
@@ -509,6 +510,7 @@ export default function ProfileScreen() {
           />
         </View>
 
+        <LegalLinks />
         <AppVersionInfo />
 
         {/* Bottom spacing to ensure content is visible above navbar */}

@@ -6,6 +6,13 @@ export const APP_CONFIG = {
   description: 'Connect with your church community',
 } as const;
 
+// Terms and Privacy Policy, served by apps/web (`/legal/*`). Link to these
+// rather than typing the URLs into a screen.
+export const LEGAL_URLS = {
+  terms: 'https://getvineme.app/legal/end-user-terms',
+  privacyPolicy: 'https://getvineme.app/legal/privacy-policy',
+} as const;
+
 export const DAYS_OF_WEEK = [
   'Sunday',
   'Monday',

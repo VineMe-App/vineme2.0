@@ -467,7 +467,7 @@ export const NOT_SHOWN: [string, string][] = [
   ['OptimizedImage', 'Needs a real image URL.'],
   ['OfflineBanner', 'Only shows when the phone is offline.'],
   ['NotificationItem, NotificationsPanel', 'Need real notification data.'],
-  ['AppVersionInfo', 'Shown at the bottom of the Profile tab.'],
+  ['AppVersionInfo, LegalLinks', 'Shown at the bottom of the Profile tab.'],
 ];
 
 export function NotShownSection() {
