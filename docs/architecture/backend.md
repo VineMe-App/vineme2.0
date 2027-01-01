@@ -43,7 +43,7 @@ erDiagram
   categories ||--o{ events : groups
 ```
 
-Other tables: `new_church_requests`, `tickets`, `feature_flag` / `feature_flag_user_ids` (supaflag), and a `focus_festival` schema that belongs to a separate app and isn't used by VineMe (see [features/focus-festival](../features/focus-festival/README.md)).
+Other tables: `new_church_requests` (someone who requests a church while onboarding joins a hidden placeholder church as a normal user, until the VineMe team sets theirs up), `tickets`, `feature_flag` / `feature_flag_user_ids` (supaflag), and a `focus_festival` schema that belongs to a separate app and isn't used by VineMe (see [features/focus-festival](../features/focus-festival/README.md)).
 
 ### Status columns worth knowing
 
