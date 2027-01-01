@@ -141,7 +141,7 @@ Checks passing doesn't prove the change works. Try it like a user would.
 | 📱 Mobile | [Scan the QR code](./test-a-pr-on-your-phone.md) in VineMe (Dev) |
 | 💻 Web or dashboard | Open the Vercel preview link on the PR |
 
-Sign in as an invented person: 🐞 → **Users** in VineMe (Dev), or locally with their phone number and OTP `123456` ([test accounts](./dummy-data.md)). Note in the PR what you tried.
+Sign in as an invented person: 🐞 → **Users** in VineMe (Dev), or locally with their phone number and OTP `123456` ([test accounts](./dummy-data.md)). If earlier testing has changed the dummy data on dev, [reset it](./dummy-data.md#reset-the-dev-data) first. Note in the PR what you tried.
 
 ## 7. Merge into dev
 

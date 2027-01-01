@@ -46,7 +46,7 @@ jobs:
             CHANGED_FILES="$(git diff --name-only "${BEFORE_SHA}..${GITHUB_SHA}" 2>/dev/null || echo "supabase/fallback")"
           fi
 
-          if printf '%s\n' "$CHANGED_FILES" | grep -qE '^(supabase/|scripts/check-db-security\.sql$|scripts/check-migration-compat\.mjs$|scripts/skip-migrations-on-dev\.sh$|\.github/workflows/supabase-check\.yml$)'; then
+          if printf '%s\n' "$CHANGED_FILES" | grep -qE '^(supabase/|scripts/check-db-security\.sql$|scripts/(test-)?reset-dev-data\.(sql|sh)$|scripts/check-migration-compat\.mjs$|scripts/skip-migrations-on-dev\.sh$|\.github/workflows/supabase-check\.yml$)'; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "Supabase-related files changed; running full DB security check."
           else
@@ -166,6 +166,13 @@ jobs:
           else
             echo "No pgTAP tests under supabase/tests/*.sql yet; skipping supabase test db."
           fi
+
+      # Last, because it leaves test logins in the database.
+      - name: Test the dev data reset
+        run: |
+          set -euo pipefail
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"' | head -n 1)"
+          scripts/test-reset-dev-data.sh "$DB_URL"
 
       - name: Stop local Supabase
         if: always()

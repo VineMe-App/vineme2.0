@@ -1,0 +1,66 @@
+# The "Reset dev data" button: Actions > Reset dev data > Run workflow.
+#
+# Puts the dummy data on VineMe Dev Database (iacvrqgbtfnqkfserxmo) back to its starting
+# state and keeps the team's own logins. What it does and keeps: scripts/reset-dev-data.sql.
+# Guide: docs/guides/dummy-data.md.
+#
+# Only ever run by hand, so it can't wipe something a teammate is halfway through testing.
+# It uses the same supabase-dev secrets as supabase-deploy.yml, which only open dev.
+
+name: Reset dev data
+
+on:
+  workflow_dispatch:
+
+# Same group as supabase-deploy.yml on dev, so a reset waits for a running deploy.
+concurrency:
+  group: supabase-deploy-dev
+  cancel-in-progress: false
+  queue: max
+
+permissions:
+  contents: read
+
+jobs:
+  reset:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: supabase-dev
+    env:
+      PROJECT_REF: iacvrqgbtfnqkfserxmo
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          # Keep in step with supabase-deploy.yml.
+          version: 3.5.0
+
+      # GitHub's runners can't reach the database's IPv6 address, so go through the
+      # project's pooler. Linking saves its address.
+      - name: Link dev project
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase link --project-ref "$PROJECT_REF"
+
+      - name: Reset the dummy data
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          PGSSLMODE: require
+        run: |
+          set -euo pipefail
+          POOLER_HOST="$(grep -oE '[a-z0-9-]+\.pooler\.supabase\.com' supabase/.temp/pooler-url | head -n 1)" || {
+            echo "::error::Couldn't find the dev project's pooler address. Nothing was changed."
+            exit 1
+          }
+          # Port 5432 is the pooler's session mode. The username names the dev project.
+          psql -X -h "$POOLER_HOST" -p 5432 -U "postgres.$PROJECT_REF" -d postgres \
+            -f scripts/reset-dev-data.sql | tee result.txt
+          {
+            echo "### Dev data is reset"
+            echo '```'
+            cat result.txt
+            echo '```'
+            echo "Seeded people are signed out on every device, so sign in again to test."
+          } >> "$GITHUB_STEP_SUMMARY"

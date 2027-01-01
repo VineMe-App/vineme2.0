@@ -18,7 +18,8 @@ flowchart LR
 4. If tables or views changed, regenerate types: `npm run db:types`.
 5. Check it won't break app versions people already have: `node scripts/check-migration-compat.mjs supabase/migrations/<file>.sql`.
 6. If it touches policies, RLS, grants, `SECURITY DEFINER` functions or views, add a pgTAP test in `supabase/tests/` and run `supabase test db` ([Testing](./testing/README.md#where-tests-go-and-what-ci-runs)).
-7. Open the PR. `supabase-gate` runs the same checks in CI.
+7. If it inserts rows, include the file in `scripts/reset-dev-data.sql` too, or a [dev data reset](./dummy-data.md#reset-the-dev-data) would lose them. CI fails if you forget.
+8. Open the PR. `supabase-gate` runs the same checks in CI.
 
 ::: danger Never apply it yourself
 Don't run the migration on the dev or production database, by CLI, dashboard or an agent's Supabase connector. The `Supabase Deploy` workflow applies it on merge ([Deployment §5](./deployment.md#_5-deploying-database-migrations-edge-functions-supabase)).
