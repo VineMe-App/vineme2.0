@@ -7,8 +7,8 @@
 --
 -- Kept: the team's own logins, meaning accounts without the seed flag that have signed
 -- in at least once. Their profile keeps its name, photo and roles, and goes back into
--- the same demo church as Alex Admin with sign-up complete. Everything else in the
--- public and focus_festival tables is replaced by supabase/seed.sql.
+-- the same demo church as Alex Admin with sign-up complete. Church admins stay admins.
+-- Everything else in the public and focus_festival tables is replaced by supabase/seed.sql.
 
 \set ON_ERROR_STOP on
 \set QUIET on
@@ -100,6 +100,17 @@ SELECT t.id, 'Team', 'Member', a.church_id, a.service_id, true
   FROM team_logins t, public.users a JOIN auth.users au ON au.id = a.id
  WHERE au.phone = '447700900001' AND t.id NOT IN (SELECT id FROM team_profiles);
 ALTER TABLE public.users ENABLE TRIGGER sync_churchsuite_contact_on_insert;
+-- Church admin access lives in church_admins, and has to match the roles column. The
+-- seed adds the dummy admins' rows. Skipped until #538 has added the table.
+DO $$
+BEGIN
+  IF to_regclass('public.church_admins') IS NOT NULL THEN
+    INSERT INTO public.church_admins (user_id, church_id, service_id)
+    SELECT u.id, u.church_id, u.service_id
+      FROM public.users u JOIN team_logins USING (id)
+     WHERE 'church_admin' = ANY (u.roles);
+  END IF;
+END $$;
 
 -- Last check before anything is saved.
 DO $$
