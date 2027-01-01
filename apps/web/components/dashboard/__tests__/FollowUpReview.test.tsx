@@ -1,4 +1,5 @@
 import { act } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminContextValue } from "@/lib/dashboard/admin-context";
@@ -28,7 +29,8 @@ vi.mock("@/lib/dashboard/admin-context", () => ({
   useAdmin: () => mockAdmin,
 }));
 
-vi.mock("@/lib/dashboard/queries", () => ({
+vi.mock("@/lib/dashboard/queries", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   fetchFollowUpById: (...args: unknown[]) => fetchFollowUpByIdMock(...args),
   fetchFollowUps: (...args: unknown[]) => fetchFollowUpsMock(...args),
   fetchContactPhone: (...args: unknown[]) => fetchContactPhoneMock(...args),
@@ -38,16 +40,21 @@ vi.mock("@/components/dashboard/FollowUpSheet", () => ({
   FollowUpSheet: ({
     person,
     open,
+    onRefresh,
   }: {
     person: FollowUp | null;
     open: boolean;
+    onRefresh: () => Promise<unknown>;
   }) =>
     open && person ? (
       <div data-testid="follow-up-sheet">
         <span>{person.name}</span>
         <span>{person.phone}</span>
         <span>{person.progress.reachedOut}</span>
-        <span>{person.notes.join("|")}</span>
+        <span>{(person.history ?? []).map((entry) => entry.text).join("|")}</span>
+        <button type="button" onClick={() => void onRefresh()}>
+          Refresh
+        </button>
       </div>
     ) : null,
 }));
@@ -72,16 +79,28 @@ const sampleFollowUp: FollowUp = {
     invited: null,
     attended: null,
   },
-  notes: ["Sent welcome message"],
-  outcome: "active",
+  history: [
+    {
+      at: "2026-04-02T10:00:00.000Z",
+      kind: "note",
+      text: "Sent welcome message",
+    },
+  ],
 };
 
 describe("FollowUpReview", () => {
   let container: HTMLDivElement;
   let root: Root;
+  let client: QueryClient;
+  const review = (props: React.ComponentProps<typeof FollowUpReview>) => (
+    <QueryClientProvider client={client}>
+      <FollowUpReview {...props} />
+    </QueryClientProvider>
+  );
 
   beforeEach(() => {
     vi.clearAllMocks();
+    client = new QueryClient();
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
@@ -98,7 +117,7 @@ describe("FollowUpReview", () => {
     const onClose = vi.fn();
 
     await act(async () => {
-      root.render(<FollowUpReview requestId="req-42" onClose={onClose} />);
+      root.render(review({ requestId: "req-42", onClose }));
       await Promise.resolve();
       await Promise.resolve();
     });
@@ -121,7 +140,7 @@ describe("FollowUpReview", () => {
     const onClose = vi.fn();
 
     await act(async () => {
-      root.render(<FollowUpReview requestId="req-missing" onClose={onClose} />);
+      root.render(review({ requestId: "req-missing", onClose }));
       await Promise.resolve();
       await Promise.resolve();
     });
@@ -130,5 +149,27 @@ describe("FollowUpReview", () => {
     expect(fetchContactPhoneMock).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(container.querySelector('[data-testid="follow-up-sheet"]')).toBeNull();
+  });
+
+  it("loads the request, the dashboard and the caller's data again after a save", async () => {
+    fetchFollowUpByIdMock.mockResolvedValueOnce(sampleFollowUp);
+    fetchContactPhoneMock.mockResolvedValue("+44 7700 900123");
+    const onSaved = vi.fn();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+
+    await act(async () => {
+      root.render(review({ requestId: "req-42", onClose: vi.fn(), onSaved }));
+    });
+    fetchFollowUpByIdMock.mockResolvedValueOnce({
+      ...sampleFollowUp,
+      progress: { ...sampleFollowUp.progress, reachedOut: "9 Apr" },
+    });
+    await act(async () => container.querySelector("button")?.click());
+
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["dashboard"] });
+    const sheet = container.querySelector('[data-testid="follow-up-sheet"]');
+    expect(sheet?.textContent).toContain("9 Apr");
+    expect(sheet?.textContent).toContain("+44 7700 900123");
   });
 });

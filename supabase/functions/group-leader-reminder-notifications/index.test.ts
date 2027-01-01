@@ -103,3 +103,18 @@ test('migration revokes PUBLIC/anon/authenticated EXECUTE and grants only to pos
     /GRANT EXECUTE ON FUNCTION public\.reschedule_group_leader_reminder_notifications\(\)\s+TO postgres;/i
   );
 });
+
+test('a clergy note ticked "spoken to them" restarts the reminder wait', () => {
+  const source = fs.readFileSync(EDGE_FUNCTION_PATH, 'utf8');
+
+  assert.match(
+    source,
+    /\.or\(\s*["']note_type\.eq\.journey_status_change,spoken_to\.is\.true["']\s*\)/,
+    'must read ticked clergy notes as well as stage changes'
+  );
+  assert.match(
+    source,
+    /Math\.max\(\s*new Date\(stageChangedAt\)\.getTime\(\),\s*spokenToAt \? new Date\(spokenToAt\)\.getTime\(\) : 0,?\s*\)/,
+    'must wait from the later of the stage change and the ticked note'
+  );
+});

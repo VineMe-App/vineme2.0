@@ -193,6 +193,8 @@ function MemberDetails({ member }: { member: Member }) {
   const phone = phoneState.status === "ready" ? phoneState.phone : "";
   const [reviewId, setReviewId] = useState<string | null>(null);
   const [history, setHistory] = useState<HistoryState>({ status: "loading" });
+  // Goes up when a change is saved from here, to load their history again.
+  const [historyVersion, setHistoryVersion] = useState(0);
 
   // Every request and note, loaded when the drawer opens.
   useEffect(() => {
@@ -203,7 +205,7 @@ function MemberDetails({ member }: { member: Member }) {
     return () => {
       isMounted = false;
     };
-  }, [admin, member.id]);
+  }, [admin, member.id, historyVersion]);
 
   // Their bio, also only for the person whose drawer is open.
   const [bioState, setBioState] = useState<BioState>({ status: "loading" });
@@ -217,6 +219,10 @@ function MemberDetails({ member }: { member: Member }) {
     };
   }, [admin, member.id]);
   const closeReview = useCallback(() => setReviewId(null), []);
+  const reloadHistory = useCallback(
+    () => setHistoryVersion((version) => version + 1),
+    [],
+  );
 
   return (
     <>
@@ -300,7 +306,11 @@ function MemberDetails({ member }: { member: Member }) {
         </div>
       </SheetPanel>
 
-      <FollowUpReview requestId={reviewId} onClose={closeReview} />
+      <FollowUpReview
+        requestId={reviewId}
+        onClose={closeReview}
+        onSaved={reloadHistory}
+      />
     </>
   );
 }

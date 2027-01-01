@@ -62,12 +62,14 @@ type MockNoteRow = {
   note_text: string | null;
   new_journey_status: number | null;
   created_at: string;
+  spoken_to?: boolean;
+  acted_as?: string;
 };
 
 function createFollowUpMockSupabase(fixture: {
   requests: MockRequestRow[];
   notes: MockNoteRow[];
-}) {
+}, missingNoteColumns: string[] = []) {
   const queries: RecordedQuery[] = [];
 
   function matchesFilter(
@@ -157,6 +159,17 @@ function createFollowUpMockSupabase(fixture: {
         returnedRows: isMaybeSingle ? (data ? 1 : 0) : projected.length,
         payloadBytes,
       });
+
+      if (
+        table === "group_membership_notes" &&
+        missingNoteColumns.some((column) => selectCols.includes(column))
+      ) {
+        return Promise.resolve({
+          data: null,
+          error: { code: "42703" },
+          count: null,
+        });
+      }
 
       return Promise.resolve({
         data,
@@ -411,10 +424,55 @@ describe("dashboard follow-up queries", () => {
           "request_archived",
           "member_left",
           "role_change",
+          "clergy_note",
         ],
       },
       { op: "gte", column: "created_at", value: "2026-04-01T10:00:00.000Z" },
     ]);
+  });
+
+  it("marks clergy notes and admins' changes in the history", async () => {
+    const at = (day: number) => `2026-04-0${day}T10:00:00.000Z`;
+    const { supabase } = createFollowUpMockSupabase({
+      requests: [makeRequest()],
+      notes: [
+        makeNote({ id: "1", note_type: "clergy_note", note_text: "Left a voicemail", created_at: at(2), acted_as: "admin" }),
+        makeNote({ id: "2", note_type: "clergy_note", note_text: "Spoke to them", created_at: at(3), acted_as: "admin", spoken_to: true }),
+        makeNote({ id: "3", note_type: "clergy_note", note_text: "Coming on Tuesday", created_at: at(4), acted_as: "admin", spoken_to: true }),
+        makeNote({ id: "4", note_type: "journey_status_change", note_text: "Spoken to", new_journey_status: 2, created_at: at(5), acted_as: "admin" }),
+        makeNote({ id: "5", note_text: "Leader note", created_at: at(6), acted_as: "leader" }),
+      ],
+    });
+
+    const person = await fetchFollowUpById(makeAdmin(supabase), "req-1");
+
+    expect(
+      person?.history
+        ?.slice(1)
+        .map(({ title, text, byClergy }) => [title, text, byClergy]),
+    ).toEqual([
+      ["Clergy note", "Left a voicemail", true],
+      ["Spoke to Alex Smith", "", true],
+      ["Spoke to Alex Smith", "Coming on Tuesday", true],
+      [undefined, "Spoken to", true],
+      [undefined, "Leader note", undefined],
+    ]);
+  });
+
+  it("still shows notes where the database has no clergy note columns yet", async () => {
+    const { supabase, queries } = createFollowUpMockSupabase(
+      { requests: [makeRequest()], notes: [makeNote()] },
+      ["spoken_to", "acted_as"],
+    );
+
+    const person = await fetchFollowUpById(makeAdmin(supabase), "req-1");
+    const [listed] = await fetchFollowUps(makeAdmin(supabase));
+
+    expect(savedNotes(person)).toEqual(["Spoke after service"]);
+    expect(savedNotes(listed)).toEqual(["Spoke after service"]);
+    expect(
+      queries.filter((query) => query.select.includes("acted_as")),
+    ).toHaveLength(2);
   });
 
   it("fetchFollowUpById returns null without querying notes when request is missing or non-pending", async () => {

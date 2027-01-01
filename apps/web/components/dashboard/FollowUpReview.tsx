@@ -1,14 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { FollowUpSheet } from "@/components/dashboard/FollowUpSheet";
 import { useAdmin } from "@/lib/dashboard/admin-context";
-import {
-  addFollowUpNote,
-  toggleFollowUpStep,
-} from "@/lib/dashboard/follow-up-utils";
 import { fetchContactPhone, fetchFollowUpById } from "@/lib/dashboard/queries";
 import type { FollowUp } from "@/lib/dashboard/types";
+import { useRefreshDashboard } from "@/lib/dashboard/use-dashboard-query";
 
 /**
  * Opens the follow-up drawer for one pending request, from anywhere (for
@@ -17,11 +14,14 @@ import type { FollowUp } from "@/lib/dashboard/types";
 export function FollowUpReview({
   requestId,
   onClose,
+  onSaved,
   onOpenPerson = onClose,
 }: {
   /** The pending request to show, or null when closed. */
   requestId: string | null;
   onClose: () => void;
+  /** Something saved, so anything loaded outside the dashboard's queries is old. */
+  onSaved?: () => void;
   /**
    * What the person's name does. By default it goes back to the member drawer
    * this was opened from.
@@ -57,8 +57,22 @@ export function FollowUpReview({
     };
   }, [admin, requestId, onClose]);
 
-  const update = (change: (current: FollowUp) => FollowUp) =>
-    setPerson((current) => (current ? change(current) : current));
+  const refreshDashboard = useRefreshDashboard();
+  const handleRefresh = useCallback(async () => {
+    if (!requestId) return;
+    onSaved?.();
+    const [found] = await Promise.all([
+      fetchFollowUpById(admin, requestId).catch(() => null),
+      refreshDashboard(),
+    ]);
+    // Null once they've been added or archived. The phone number doesn't change.
+    if (!found) return;
+    setPerson((current) =>
+      current?.id === found.id
+        ? { ...found, phone: current.phone, phoneLookedUp: true }
+        : current,
+    );
+  }, [admin, requestId, onSaved, refreshDashboard]);
 
   return (
     <FollowUpSheet
@@ -67,14 +81,8 @@ export function FollowUpReview({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      onToggleStep={(_, step) =>
-        update((current) => toggleFollowUpStep(current, step))
-      }
-      onAddNote={(_, note) =>
-        update((current) => addFollowUpNote(current, note))
-      }
-      onAddToGroup={onClose}
-      onArchive={onClose}
+      onRefresh={handleRefresh}
+      onResolved={onClose}
       onOpenPerson={onOpenPerson}
     />
   );

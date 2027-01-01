@@ -9,7 +9,7 @@ Taken on 29 October 2026, read-only. Nothing in the code or the database was cha
 
 ## The short version
 
-- **The dashboard writes nothing.** Ticking a stage, adding a note, "Add to group" and "Archive" on Follow-ups only change what's on screen, and are lost on refresh. The only write in the whole dashboard is the admin's own bio on Profile.
+- **The dashboard writes nothing.** Ticking a stage, adding a note, "Add to group" and "Archive" on Follow-ups only change what's on screen, and are lost on refresh. The only write in the whole dashboard is the admin's own bio on Profile. _Fixed since: these all save as of January 2027 (#419, #383, #415)._
 - **Most numbers count something different from the glossary**, mainly because each page has its own rules and no page excludes test accounts. The biggest gaps: Members loads only the newest 500 people; Reports' "Attended" drops anyone who has since left or been archived; Follow-ups never flags Attended requests and adds a 30-day cap of its own.
 - **Some data is invented.** The pet tags come from a hash of the group ID, and "Accessible" is hard-coded to one group's name.
 - **Metabase reconciles exactly** with `people.sql` once three things are accounted for: 2 members with no last name, 2 people whose only request was to the closed group, and Metabase's case-sensitive test-account filter (which happens to make no difference today).

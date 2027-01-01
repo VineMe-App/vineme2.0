@@ -13,6 +13,8 @@ Last verified against code: 2026-11-21
 | Re-requesting a group reuses the old membership row and resets it to `pending` with `journey_status = null`. | `services/joinRequests.ts` | `created_at` is reset so it appears at the top of the leader's list |
 | A group always keeps at least one leader. The last leader can't leave, and can't delete their account. | `services/groups.ts` (leave); `SOLE_LEADER` check in `delete_my_account` (initial schema migration) | |
 | Creating a group makes the creator its leader, and the group starts as `pending` until a church admin approves it. | `services/groupCreation.ts` | Admins can approve, deny or close |
+| On the Clergy Dashboard, church admins can move, add or archive requests to groups in their own church, after confirming they're acting on the leader's behalf. The change and its history note save together, and people get the same messages as when a leader does it. | `set_join_request_stage()`, `add_join_request_to_group()`, `archive_join_request()` | Wording of the messages is open in [#617](https://github.com/VineMe-App/vineme2.0/issues/617) |
+| Only church admins write clergy notes, and the group's leaders can read them. Nobody is notified. | `add_clergy_note()` and an insert policy on `group_membership_notes` | Decided in [#415](https://github.com/VineMe-App/vineme2.0/issues/415) |
 
 ## Accounts
 

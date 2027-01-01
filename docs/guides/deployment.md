@@ -57,7 +57,7 @@ Real data is messy, and it shows design problems that dummy data hides. So there
 - **Data:** the production Supabase project, through `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the production publishable key) set on `staging` only. There's no service role key, SendGrid key or PostHog key, so it can't bypass RLS, send contact-form email or send analytics. RLS shows each person only what they'd see in the live dashboard, and no data is copied.
 - **Who can open it:** Vercel team members only (Standard Deployment Protection; the team is Jacob and Olly). There's no custom domain, because custom domains skip protection. Don't make Vercel share links for staging, and remember that anyone added to the Vercel team gets staging access too.
 - **Address:** `vineme-website-env-staging-vineme.vercel.app` (Vercel login needed). Sign in with your normal production account. Production sends email sign-in codes, so no Supabase redirect URL is needed.
-- **Everything is real.** Approving a join request, writing a note or editing a group on staging changes production and can notify real people.
+- **Everything is real.** Moving, adding or archiving a join request, writing a note or editing a group on staging changes production and can notify real people.
 - **Schema lag:** staging runs `dev` code on production's schema, which is behind `dev` until the next release applies the migrations. A page that breaks on staging may just be waiting for a migration; check the pending list in the last `Release` run summary.
 - Sentry tags staging errors `staging` (from `VERCEL_TARGET_ENV`), so they don't count as production.
 

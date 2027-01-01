@@ -52,8 +52,9 @@ Lines marked **Decision needed** are recommendations waiting for sign-off. The m
 | Archived | Closed with a reason (status `archived`). |
 | Resolved | Added or Archived. |
 | Archive reasons | No longer interested, Not contactable, Not suitable for group, Group at capacity, and any others where the app defines them (`ARCHIVE_REASONS` in `apps/mobile/src/components/groups/ArchiveRequestModal.tsx`). Read the list from that definition. Until both apps use `@vineme/shared`, the dashboard keeps one copy in `lib/dashboard/archive-reasons.ts`, and a test fails if the two differ. |
-| Last action | The latest of: a stage moving forward (by a leader or clergy), a status change, a leader's note (`note_type` `manual`; the type doesn't prove who wrote it, since some manual notes come from people who aren't leaders of that group, and DEV-7 records who and in what role), or a clergy note marked "spoken to them". Other clergy notes don't count, so a note alone can't make an untouched request look on track. Counted in calendar days. |
-| Clergy note | A note added by clergy in the dashboard (FU-6), stored with its own note type so it never counts as a leader's note. It can be marked "spoken to them", which resets the clock without changing the stage. |
+| Last action | The latest of: a stage moving forward (by a leader or clergy), a status change, a leader's note (`note_type` `manual`; older ones don't prove who wrote it, since some come from people who aren't leaders of that group; `acted_as` records the role on notes since January 2027), or a clergy note marked "spoken to them". Other clergy notes don't count, so a note alone can't make an untouched request look on track. Counted in calendar days. |
+| Clergy note | A note about a request, added by clergy in the dashboard and stored with its own note type (`clergy_note`), so it never counts as a leader's note. The group's leaders can see it, and aren't notified. Ticking "I've spoken to [name]" (`spoken_to`) resets the clock without changing the stage, and shows in the history as "Spoke to [name]". |
+| (clergy) | Shown after a name in a request's history when that person acted as a church admin, not as the group's leader (`acted_as = 'admin'`). |
 
 ## Outcomes: who got connected
 

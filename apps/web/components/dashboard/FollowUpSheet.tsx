@@ -1,6 +1,11 @@
 "use client";
 
 import { PlusIcon } from "lucide-react";
+import {
+  asSaveError,
+  FollowUpConfirm,
+  SaveErrorAlert,
+} from "@/components/dashboard/FollowUpConfirm";
 import { HistoryEntry } from "@/components/dashboard/HistoryEntry";
 import { PersonAvatar } from "@/components/dashboard/PersonAvatar";
 import { useEffect, useState } from "react";
@@ -36,15 +41,21 @@ import {
 } from "@/components/dashboard/ContactBlock";
 import { useAdmin } from "@/lib/dashboard/admin-context";
 import { ARCHIVE_REASONS } from "@/lib/dashboard/archive-reasons";
+import {
+  type FollowUpChange,
+  type FollowUpSaveError,
+  MAX_NOTE_LENGTH,
+  saveClergyNote,
+} from "@/lib/dashboard/follow-up-actions";
 import { fetchContactPhone } from "@/lib/dashboard/queries";
 import type { FollowUp, FollowUpStep } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
 import { stages } from "@/lib/dashboard/terms";
 
-const steps: { id: FollowUpStep; label: string }[] = [
-  { id: "reachedOut", label: stages.reachedOut.label },
-  { id: "invited", label: stages.spokenTo.label },
-  { id: "attended", label: stages.attended.label },
+const steps: { id: FollowUpStep; stage: number; label: string }[] = [
+  { id: "reachedOut", stage: 1, label: stages.reachedOut.label },
+  { id: "invited", stage: 2, label: stages.spokenTo.label },
+  { id: "attended", stage: 3, label: stages.attended.label },
 ];
 
 const archiveReasons = ARCHIVE_REASONS.map((reason) => ({
@@ -56,10 +67,13 @@ interface FollowUpSheetProps {
   person: FollowUp | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onToggleStep: (id: string, step: FollowUpStep) => void;
-  onAddNote: (id: string, note: string) => void;
-  onAddToGroup: (id: string) => void;
-  onArchive: (id: string, reason: string) => void;
+  /**
+   * Loads the request again after something saved, or turned out to be out of
+   * date. Resolves once what's on screen is current.
+   */
+  onRefresh: () => Promise<unknown>;
+  /** They were added or archived, so the request is no longer pending. */
+  onResolved: () => void;
   /** When set, the person's name opens their member drawer. */
   onOpenPerson?: (userId: string) => void;
 }
@@ -70,11 +84,16 @@ export function FollowUpSheet({
   onOpenChange,
   ...handlers
 }: FollowUpSheetProps) {
+  // Once added or archived, a request leaves the list. Keep showing it while
+  // the drawer closes.
+  const [shown, setShown] = useState(person);
+  if (person && person !== shown) setShown(person);
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetPopup className="sm:max-w-lg">
-        {person ? (
-          <FollowUpEditor key={person.id} person={person} {...handlers} />
+        {shown ? (
+          <FollowUpEditor key={shown.id} person={shown} {...handlers} />
         ) : null}
       </SheetPopup>
     </Sheet>
@@ -83,15 +102,19 @@ export function FollowUpSheet({
 
 function FollowUpEditor({
   person,
-  onToggleStep,
-  onAddNote,
-  onAddToGroup,
-  onArchive,
+  onRefresh,
+  onResolved,
   onOpenPerson,
 }: Omit<FollowUpSheetProps, "person" | "open" | "onOpenChange"> & {
   person: FollowUp;
 }) {
+  const admin = useAdmin();
+  const [change, setChange] = useState<FollowUpChange | null>(null);
   const [note, setNote] = useState("");
+  const [spokenTo, setSpokenTo] = useState(false);
+  const [isSavingNote, setIsSavingNote] = useState(false);
+  const [noteError, setNoteError] = useState<FollowUpSaveError | null>(null);
+  const firstName = person.name.split(" ")[0];
   const [archiveReason, setArchiveReason] = useState(archiveReasons[0]);
   const nextStep = getFirstOpenStep(person);
   const canAddToGroup = Boolean(person.progress.attended);
@@ -112,11 +135,24 @@ function FollowUpEditor({
     ? `Referred by ${person.referredBy}${person.referralNote ? `: “${person.referralNote}”` : ""}`
     : undefined;
 
-  const handleAddNote = () => {
-    const trimmed = note.trim();
-    if (!trimmed) return;
-    onAddNote(person.id, trimmed);
-    setNote("");
+  // The tick can be saved on its own.
+  const canAddNote = Boolean(note.trim()) || spokenTo;
+  const handleAddNote = async () => {
+    if (!canAddNote || isSavingNote) return;
+    setIsSavingNote(true);
+    setNoteError(null);
+    try {
+      await saveClergyNote(admin, person.id, note, spokenTo);
+      setNote("");
+      setSpokenTo(false);
+      await onRefresh();
+    } catch (caught) {
+      const failure = asSaveError(caught);
+      setNoteError(failure);
+      if (failure.isOutOfDate) await onRefresh();
+    } finally {
+      setIsSavingNote(false);
+    }
   };
 
   return (
@@ -152,7 +188,10 @@ function FollowUpEditor({
               <p className="text-muted-foreground text-sm">{contactMessage}</p>
             ) : null}
           </div>
-          <ContactActions row={contact} className="max-sm:w-full max-sm:ps-15" />
+          <ContactActions
+            row={contact}
+            className="max-sm:w-full max-sm:ps-15"
+          />
         </div>
       </SheetHeader>
 
@@ -190,7 +229,11 @@ function FollowUpEditor({
                       <Checkbox
                         checked={Boolean(date)}
                         onCheckedChange={() =>
-                          onToggleStep(person.id, step.id)
+                          // Unticking goes back to the stage before.
+                          setChange({
+                            type: "stage",
+                            toStage: date ? step.stage - 1 : step.stage,
+                          })
                         }
                       />
                       <span className="flex-1 font-medium">{step.label}</span>
@@ -210,9 +253,6 @@ function FollowUpEditor({
                 );
               })}
             </ul>
-            <p className="mt-2 text-muted-foreground text-xs">
-              Ticking a box here isn&rsquo;t saved yet.
-            </p>
           </section>
 
           <section aria-labelledby="sheet-history">
@@ -233,41 +273,62 @@ function FollowUpEditor({
                   }
                 />
               ))}
-              {person.notes.map((entry, index) => (
-                <HistoryEntry
-                  key={`new-${entry}-${index}`}
-                  entry={{ kind: "note", text: entry }}
-                  when="Today · not saved yet"
-                />
-              ))}
             </ol>
           </section>
 
-          <Field>
-            <FieldLabel>Add a note</FieldLabel>
-            <div className="flex w-full gap-2">
-              <Input
-                name="note"
-                value={note}
-                placeholder="Send a note to this group's leaders"
-                onChange={(event) => setNote(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    handleAddNote();
-                  }
-                }}
+          <div className="space-y-3">
+            <Field>
+              <FieldLabel>Add a note</FieldLabel>
+              <div className="flex w-full gap-2">
+                <Input
+                  name="note"
+                  value={note}
+                  maxLength={MAX_NOTE_LENGTH}
+                  placeholder="Write a note"
+                  onChange={(event) => setNote(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      handleAddNote();
+                    }
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleAddNote}
+                  disabled={!canAddNote}
+                  loading={isSavingNote}
+                >
+                  Add
+                </Button>
+              </div>
+              <FieldDescription>
+                This group&rsquo;s leaders can see your note. They won&rsquo;t
+                get a notification.
+              </FieldDescription>
+            </Field>
+            <label className="flex cursor-pointer items-start gap-3 text-sm">
+              <Checkbox
+                className="mt-0.5"
+                checked={spokenTo}
+                onCheckedChange={setSpokenTo}
               />
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleAddNote}
-                disabled={!note.trim()}
-              >
-                Add
-              </Button>
-            </div>
-          </Field>
+              <span>
+                <span className="font-medium">
+                  I&rsquo;ve spoken to {firstName}
+                </span>
+                {spokenTo ? (
+                  <span className="block text-muted-foreground text-xs">
+                    {(person.stage ?? 0) > 0
+                      ? "This restarts the follow-up clock. It doesn’t change where they are."
+                      : `They’re still ${stages.notContacted.label}. Tick ${stages.reachedOut.label} above to restart the clock.`}
+                  </span>
+                ) : null}
+              </span>
+            </label>
+            {noteError ? <SaveErrorAlert error={noteError} /> : null}
+          </div>
         </div>
       </SheetPanel>
 
@@ -276,7 +337,7 @@ function FollowUpEditor({
           size="xl"
           className="w-full"
           disabled={!canAddToGroup}
-          onClick={() => onAddToGroup(person.id)}
+          onClick={() => setChange({ type: "add" })}
         >
           <PlusIcon aria-hidden />
           Add to group
@@ -310,7 +371,9 @@ function FollowUpEditor({
             <Button
               type="button"
               variant="destructive-outline"
-              onClick={() => onArchive(person.id, archiveReason.value)}
+              onClick={() =>
+                setChange({ type: "archive", reason: archiveReason.value })
+              }
             >
               Archive
             </Button>
@@ -320,6 +383,17 @@ function FollowUpEditor({
           </FieldDescription>
         </Field>
       </SheetFooter>
+
+      <FollowUpConfirm
+        person={person}
+        change={change}
+        onClose={() => setChange(null)}
+        onSaved={async (saved) => {
+          await onRefresh();
+          if (saved.type !== "stage") onResolved();
+        }}
+        onOutOfDate={() => void onRefresh()}
+      />
     </>
   );
 }

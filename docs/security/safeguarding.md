@@ -15,7 +15,9 @@ Last verified against code: 2026-12-20
 | Are requests vetted before reaching leaders? | No. Requests go straight to leaders. | [groups & join requests](../features/groups-and-join-requests/README.md#not-built-yet) |
 | Vulnerable people | `users.is_vulnerable`, from the ChurchSuite tag, synced daily | [ADR-0005](../decisions/0005-churchsuite-source-of-truth-for-vulnerable-flag.md) |
 | Under-18s | No age or date of birth is stored, so the app can't check age. | `users` table |
-| Log of who viewed or changed records | Stage changes and notes are recorded in `group_membership_notes`. Views are not logged, and notes don't yet record the author's role (dashboard issue DEV-7). | |
+| Log of who viewed or changed records | Stage changes and notes are recorded in `group_membership_notes`. Each one records who made it and, since `20270101200000_save_follow_ups_and_clergy_notes.sql`, whether they acted as the group's leader or as a church admin. Views are not logged. | `group_membership_notes.created_by_user_id`, `acted_as` |
+| Who sees clergy's notes about a request? | The group's active leaders, and church admins for the group's service. Not other members, other groups' leaders, other churches or the person themselves. The note box says leaders can see it. Nobody is notified. Clergy should keep safeguarding concerns out of these notes, because leaders can read them. | RLS on `group_membership_notes`, `supabase/tests/follow_up_actions.test.sql`, [#415](https://github.com/VineMe-App/vineme2.0/issues/415) |
+| Who can change a join request? | The group's leaders, in the app, and church admins for groups in their own church, in the app or the dashboard. | `is_church_admin_for_group`, [backend.md](../architecture/backend.md#access-control) |
 | In-app messaging | None. Groups link out to WhatsApp (`groups.whatsapp_link`), where the church has no oversight. | [product/vineme-vs-jovo.md](../product/vineme-vs-jovo.md#safeguarding-compared) |
 
 ## Checks to do

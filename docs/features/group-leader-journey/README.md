@@ -32,6 +32,8 @@
 | Spoken to | 14 days | moving into that stage |
 | Attended | No reminder yet | |
 
+At Reached out and Spoken to, a clergy note ticked "I've spoken to them" restarts the count. Leaders see clergy notes in the request's Notes list, marked "(clergy)", and aren't notified about them.
+
 The function already sends one notification per group with a count ("3 pending join requests for your group"). It runs daily at 09:00 UTC by default (`group_leader_reminder_notifications_schedule` in Vault), but production can be changed by hand. It also needs the `app.settings.sb_secret_key` database setting, which no migration sets. See [environment setup](../../guides/environment-setup.md#database-vault-secrets-and-settings).
 
 > **Watch out:** these limits differ from the Clergy Dashboard's (6, 10, 14 and 30 days, in [the dashboard glossary](../../../apps/web/docs/dashboard/glossary.md#follow-up-states-and-time-limits)). Grouped reminders should state which limits they use, so there aren't three different sets.

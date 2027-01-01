@@ -101,7 +101,8 @@ export type GroupMembershipNoteType =
   | 'request_archived' // pending -> archived (rejected before joining)
   | 'member_left' // active -> inactive (left or removed)
   | 'journey_status_change' // Journey status updated (1, 2, 3) while pending
-  | 'role_change'; // Role changed while active
+  | 'role_change' // Role changed while active
+  | 'clergy_note'; // Written by clergy on the dashboard (add_clergy_note)
 
 export interface GroupMembershipNote {
   id: string;
@@ -122,6 +123,11 @@ export interface GroupMembershipNote {
 
   // Reason (for archiving or leaving)
   reason?: string | null;
+
+  // Clergy ticked "I've spoken to them" (clergy_note only)
+  spoken_to?: boolean;
+  // Set by the database: whether the author led the group or acted as a church admin
+  acted_as?: 'leader' | 'admin' | null;
 
   created_at: string;
 }

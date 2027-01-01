@@ -126,6 +126,12 @@ export function FollowUpGuide() {
               is still at {stages.notContacted.label}: move it to{" "}
               {stages.reachedOut.label} first.
             </p>
+            <p>
+              Clergy can move, add and archive requests here on a leader&rsquo;s
+              behalf, and add their own notes. A clergy note only resets the
+              timer if you tick &lsquo;I&rsquo;ve spoken to&rsquo; them. The
+              group&rsquo;s leaders can see clergy notes in the app.
+            </p>
           </GuideSection>
 
           <GuideSection title="In short">
@@ -137,10 +143,6 @@ export function FollowUpGuide() {
             </p>
           </GuideSection>
 
-          <p className="border-t pt-4 text-xs">
-            Ticking stages, adding notes, adding to a group and archiving on
-            this page aren&rsquo;t saved yet.
-          </p>
         </div>
       </PopoverPopup>
     </Popover>
