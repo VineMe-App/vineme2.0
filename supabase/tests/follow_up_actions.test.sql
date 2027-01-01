@@ -59,6 +59,10 @@ begin
     (v_ned, 'Ned', 'Neighbour', v_church_a, v_service_a, array['user']::text[]),
     (v_old, 'Olive', 'Older', v_church_a, v_service_a, array['user']::text[]);
 
+  insert into public.church_admins (user_id, church_id, service_id) values
+    (v_admin_a, v_church_a, v_service_a),
+    (v_admin_b, v_church_b, v_service_b);
+
   insert into public.groups (id, title, description, meeting_day, meeting_time, location, service_id, church_id, status, created_by) values
     (v_alpha, 'Alpha', 'A group', 'Tuesday', '19:00', '{"address": "Example"}'::jsonb, v_service_a, v_church_a, 'approved', v_lead),
     (v_gamma, 'Gamma', 'A group', 'Tuesday', '19:00', '{"address": "Example"}'::jsonb, v_service_a, v_church_a, 'approved', v_other);

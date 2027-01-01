@@ -504,8 +504,8 @@ with people as materialized (
 		select case when gm.joined_at >= gm.created_at then gm.joined_at end as joined_at
 	) j
 	where (
-		-- Signed-in church admins see their own service's requests.
-		(public.current_user_has_role('church_admin') and g.service_id = public.current_user_service_id())
+		-- Signed-in church admins see their assigned service's requests via church_admins.
+		public.is_service_admin_of(g.service_id)
 		-- Database roles that already bypass row-level security (the SQL editor, Metabase,
 		-- server code) see every service, so they can filter by service_id themselves.
 		or current_user in ('postgres', 'service_role')
