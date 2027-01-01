@@ -109,6 +109,7 @@ sequenceDiagram
   participant D as Device
   SRC->>DB: INSERT notification
   DB->>EF: Database webhook
+  EF->>DB: Read push_notifications setting (stop if off)
   EF->>DB: Read user_push_tokens
   EF->>EX: POST /api/v2/push/send
   EX-->>D: Push

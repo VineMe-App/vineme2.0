@@ -33,6 +33,9 @@ Last verified against code: 2026-11-21
 | --- | --- | --- |
 | Declining a friend request sends **no** notification, for privacy. | No `friend_request_declined` type exists in `services/notifications.ts` | Don't add one |
 | Leaders get reminders about stale pending requests after 3 / 7 / 14 days. | `group-leader-reminder-notifications` | See [backend.md](./architecture/backend.md#join-request-lifecycle) |
+| Switching a notification off in Communication & Security stops it everywhere. "Enable push notifications" off stops all pushes and stays off after a restart. | `fn_create_notification_for_user`, `create-referred-user`, `push-notify`, `registerForPushNotificationsIfEnabled` | [#262](https://github.com/VineMe-App/vineme2.0/issues/262) |
+| A leader who switches "Join requests" off gets no reminders either, so isn't nudged about people waiting. | `group-leader-reminder-notifications/recipients.ts` | Jacob, 2027-01-01 ([#262](https://github.com/VineMe-App/vineme2.0/issues/262)) |
+| People are told when someone they referred joins a group. There is no toggle for this yet. | `notify_on_group_membership_change()` (`referral_updates`, on by default) | Jacob, 2027-01-01 ([#262](https://github.com/VineMe-App/vineme2.0/issues/262)). Opening the settings screen must not change it |
 
 ## Safeguarding
 

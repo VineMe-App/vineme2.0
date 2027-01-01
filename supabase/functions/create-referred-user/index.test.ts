@@ -47,6 +47,7 @@ interface MockHarnessOptions {
   existingReferral?: { id: string; referred_by_user_id: string } | null;
   existingMembership?: { id: string } | null;
   groupLeaders?: Array<{ user_id: string }>;
+  leaderSettings?: Array<{ user_id: string; join_requests: boolean }>;
 }
 
 function createMockHarness(options: MockHarnessOptions = {}) {
@@ -121,7 +122,7 @@ function createMockHarness(options: MockHarnessOptions = {}) {
         return { data: options.groupLeaders ?? [], error: null };
       }
       if (table === 'user_notification_settings') {
-        return { data: [], error: null };
+        return { data: options.leaderSettings ?? [], error: null };
       }
       return { data: null, error: null };
     };
@@ -628,4 +629,29 @@ test('existing unverified user resend keeps redirect=/profile/communication whil
       ?.redirectTo,
     'https://vineme.app/auth/verify-email?redirect=/onboarding&email=newfriend%40example.com'
   );
+});
+
+test('referral_received skips leaders with "Join requests" off', async () => {
+  const { calls, invoke } = createMockHarness({
+    group: { id: 'group-1', church_id: 'church-a', title: 'Alpha' },
+    groupLeaders: [{ user_id: 'leader-on' }, { user_id: 'leader-muted' }],
+    leaderSettings: [
+      { user_id: 'leader-on', join_requests: true },
+      { user_id: 'leader-muted', join_requests: false },
+    ],
+  });
+  const { status } = await invoke({
+    email: 'friend@example.test',
+    firstName: 'Fran',
+    lastName: 'Friend',
+    groupId: 'group-1',
+    referrerId: 'referrer-1',
+  } as CreateReferredUserPayload);
+
+  assert.equal(status, 200);
+  const recipients = calls.inserts
+    .filter((insert) => insert.table === 'notifications')
+    .flatMap((insert) => insert.payload as Array<{ user_id: string }>)
+    .map((row) => row.user_id);
+  assert.deepEqual(recipients, ['leader-on']);
 });

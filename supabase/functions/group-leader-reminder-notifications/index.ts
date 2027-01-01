@@ -5,6 +5,7 @@
 // Setup type definitions for built-in Supabase Runtime APIs
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "@supabase/server";
+import { fetchMutedLeaderIds } from "./recipients.ts";
 
 console.log("Hello from Functions!");
 
@@ -119,7 +120,18 @@ export default {
         );
       }
 
+      const { mutedLeaderIds, error: settingsError } =
+        await fetchMutedLeaderIds(
+          ctx.supabaseAdmin,
+          (leaderMemberships ?? []).map((leader) => leader.user_id),
+        );
+
+      if (settingsError) {
+        return Response.json({ error: settingsError.message }, { status: 500 });
+      }
+
       for (const leader of leaderMemberships ?? []) {
+        if (mutedLeaderIds.has(leader.user_id)) continue;
         const leaderIds = leadersByGroupId.get(leader.group_id) ?? [];
         leaderIds.push(leader.user_id);
         leadersByGroupId.set(leader.group_id, leaderIds);

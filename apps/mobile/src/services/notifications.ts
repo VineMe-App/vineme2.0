@@ -207,6 +207,19 @@ export const registerForPushNotifications = async (
 };
 
 /**
+ * Register on app start, unless the user has switched push notifications off in
+ * Communication & Security. If the setting can't be read we register anyway:
+ * the push-notify Edge Function checks it again before sending.
+ */
+export const registerForPushNotificationsIfEnabled = async (
+  userId: string
+): Promise<void> => {
+  const settings = await getEnhancedNotificationSettings(userId);
+  if (settings?.push_notifications === false) return;
+  await registerForPushNotifications(userId);
+};
+
+/**
  * Read stored Expo push token if available
  */
 export const getStoredPushToken = async (): Promise<string | null> => {

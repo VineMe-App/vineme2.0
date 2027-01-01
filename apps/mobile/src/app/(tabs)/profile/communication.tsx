@@ -131,11 +131,7 @@ export default function CommunicationAndSecurityScreen() {
   });
   const [hasNotifChanges, setHasNotifChanges] = useState(false);
   const [pushGranted, setPushGranted] = useState<boolean | null>(null);
-  const hasDisabledReferralsRef = useRef(false);
   const hasSyncedSettingsRef = useRef(false);
-  const referralDisableTimeoutRef = useRef<ReturnType<
-    typeof setTimeout
-  > | null>(null);
 
   useEffect(() => {
     checkPermissions()
@@ -163,31 +159,7 @@ export default function CommunicationAndSecurityScreen() {
     hasSyncedSettingsRef.current = true;
   }, [settings, hasNotifChanges]);
 
-  // Disable referral_updates once when settings load (if enabled)
-  useEffect(() => {
-    if (settings?.referral_updates && !hasDisabledReferralsRef.current) {
-      hasDisabledReferralsRef.current = true;
-      // Defer to next tick to break render cycle
-      referralDisableTimeoutRef.current = setTimeout(() => {
-        updateSettings({ referral_updates: false });
-        referralDisableTimeoutRef.current = null;
-      }, 100);
-    }
-    return () => {
-      if (referralDisableTimeoutRef.current) {
-        clearTimeout(referralDisableTimeoutRef.current);
-        referralDisableTimeoutRef.current = null;
-      }
-    };
-    // Only depend on settings existence, not its contents to prevent loop
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [!!settings]);
-
   const toggleNotif = (key: keyof typeof localNotif) => {
-    if (referralDisableTimeoutRef.current) {
-      clearTimeout(referralDisableTimeoutRef.current);
-      referralDisableTimeoutRef.current = null;
-    }
     setLocalNotif((prev) => ({ ...prev, [key]: !prev[key] }));
     setHasNotifChanges(true);
   };
@@ -218,11 +190,7 @@ export default function CommunicationAndSecurityScreen() {
         }
       }
 
-      // Always set referral_updates to false (temporarily disabled)
-      await updateSettings({
-        ...localNotif,
-        referral_updates: false,
-      });
+      await updateSettings({ ...localNotif });
       Alert.alert('Saved', 'Notification settings updated.');
       setHasNotifChanges(false);
     } catch (e) {
