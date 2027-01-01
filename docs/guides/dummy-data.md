@@ -68,7 +68,7 @@ The dev project (`iacvrqgbtfnqkfserxmo`, [ADR-0011](../decisions/0011-separate-d
 | What | After a reset |
 | --- | --- |
 | Dummy churches, people, groups, requests and notes | Back to what `seed.sql` on `dev` says. Pat Fresh hasn't signed up |
-| Team logins (not seeded, and signed in at least once) | Kept, with name, photo and roles. Sign-up is complete, at St Aidan's. Their groups, friends, requests and notification settings are cleared |
+| Team logins (not seeded, and signed in at least once) | Kept, with name, photo and roles, including church admin access. Sign-up is complete, at St Aidan's. Their groups, friends, requests and notification settings are cleared |
 | Anything else added while testing, including people who were referred | Gone |
 | Uploaded photos in Storage | Left there, no longer linked to anything |
 

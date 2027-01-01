@@ -55,6 +55,12 @@ for run in 1 2; do
   [ "$(sql "select string_agg(u.first_name || u.roles::text || c.name || u.onboarding_complete, ';' order by u.id)
               from public.users u join public.churches c on c.id = u.church_id where u.id in $TEAM")" \
     = "Kept{user,church_admin}St Aidan's Church (Demo)true;Team{user}St Aidan's Church (Demo)true" ] || fail "run $run: team logins not put back"
+  if [ -n "$(sql "select to_regclass('public.church_admins')")" ]; then
+    [ "$(sql "select count(*) from public.users u full join public.church_admins c on c.user_id = u.id
+                where (coalesce('church_admin' = any (u.roles), false)) <> (c.user_id is not null)
+                   or (c.user_id is not null and (c.church_id, c.service_id) is distinct from (u.church_id, u.service_id))")" = 0 ] \
+      || fail "run $run: a church admin lost their admin access"
+  fi
   [ "$(sql "select count(*) from auth.users where raw_app_meta_data->>'seed' is distinct from 'true'")" = 2 ] || fail "run $run: wrong accounts kept"
   [ "$(sql "select count(*) from pg_trigger where tgenabled = 'D' and not tgisinternal")" = 0 ] || fail "run $run: a trigger was left off"
 done
